@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000">
+<title>pixelmosher</title>
+<style>
+  :root { --fg:#e8e8e8; --dim:#8a8a8a; --acc:#ff2e88; --bg:rgba(10,10,12,.78); }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:#000; color:var(--fg);
+    font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; overflow:hidden; }
+  #out { position:fixed; inset:0; width:100%; height:100%; object-fit:contain; touch-action:none; }
+  /* videos must stay "visible" or iOS stops decoding them */
+  video { position:fixed; left:0; top:0; width:2px; height:2px; opacity:.01; pointer-events:none; }
+  #start { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:14px; padding:24px; text-align:center; background:#000; z-index:5; }
+  #start h1 { margin:0; font-size:28px; letter-spacing:.08em; }
+  #start h1 span { color:var(--acc); }
+  #start p { max-width:30em; color:var(--dim); margin:0; }
+  #msg { color:#ffb347 !important; min-height:1.4em; }
+  button, select { font:inherit; color:var(--fg); background:#1b1b1f; border:1px solid #333;
+    border-radius:10px; padding:10px 14px; }
+  button:active, button.on { background:var(--acc); border-color:var(--acc); color:#000; }
+  #go { font-size:18px; padding:14px 28px; background:var(--acc); color:#000; border:none; }
+  #hud { position:fixed; top:env(safe-area-inset-top,0); left:0; right:0; padding:8px 12px;
+    font-size:12px; color:var(--dim); pointer-events:none; text-shadow:0 1px 2px #000; }
+  #hud b { color:var(--fg); font-weight:normal; }
+  #bar { position:fixed; left:0; right:0; bottom:0; display:flex; flex-wrap:wrap; gap:8px;
+    justify-content:center; padding:10px 10px calc(10px + env(safe-area-inset-bottom,0)); background:var(--bg); }
+  #bar button { user-select:none; -webkit-user-select:none; }
+  #rec.on { background:#e33; border-color:#e33; color:#fff; }
+  #panel { position:fixed; right:10px; bottom:76px; width:min(330px, calc(100% - 20px));
+    background:var(--bg); border:1px solid #333; border-radius:14px; padding:12px 14px;
+    display:none; max-height:calc(100% - 140px); overflow:auto; }
+  #panel.show { display:block; }
+  #panel label { display:grid; grid-template-columns:1fr auto; gap:2px 10px; margin:8px 0; align-items:center; }
+  #panel label small { grid-column:1 / -1; color:var(--dim); font-size:11px; }
+  #panel input[type=range] { grid-column:1 / -1; width:100%; accent-color:var(--acc); }
+  #panel output { color:var(--acc); }
+  .hide { display:none !important; }
+</style>
+</head>
+<body>
+<canvas id="out"></canvas>
+<video id="vFront" playsinline muted autoplay></video>
+<video id="vRear" playsinline muted autoplay></video>
+
+<div id="start">
+  <h1>pixel<span>mosher</span></h1>
+  <p>The rear camera's motion drags the front camera's pixels around. Point the back of the phone at something moving, or wave the phone around, and your face melts.</p>
+  <button id="go">Start cameras</button>
+  <p id="msg"></p>
+</div>
+
+<div id="hud"></div>
+
+<div id="bar" class="hide">
+  <button id="key" title="Keyframe: reset to a clean image">⟲ Key</button>
+  <button id="bloom" title="Hold: repeat the current motion vectors">Bloom</button>
+  <button id="swap" class="hide" title="Swap which camera gives image and which gives motion">⇄ Swap</button>
+  <button id="resnap" class="hide" title="Take a new front-camera still">📸 Resnap</button>
+  <button id="rec">● Rec</button>
+  <button id="still">⤓ Still</button>
+  <button id="cfg">⚙</button>
+</div>
+
+<div id="panel">
+  <label>Strength <output id="o_strength"></output>
+    <input id="strength" type="range" min="0" max="4" step="0.05" value="1">
+    <small>How far the rear camera's motion pushes the pixels</small></label>
+  <label>Residual bleed <output id="o_bleed"></output>
+    <input id="bleed" type="range" min="0" max="1" step="0.01" value="0.2">
+    <small>Blocks where the rear view changes a lot let new pixels through</small></label>
+  <label>Residual source
+    <select id="resid"><option value="0">image cam</option><option value="1">motion cam</option><option value="2">none</option></select></label>
+  <label>Heal <output id="o_refresh"></output>
+    <input id="refresh" type="range" min="0" max="0.2" step="0.005" value="0">
+    <small>Blend a little clean image back in every frame</small></label>
+  <label>Auto keyframe (s) <output id="o_autoKey"></output>
+    <input id="autoKey" type="range" min="0" max="15" step="0.5" value="0">
+    <small>0 = never. Tap the image to keyframe by hand.</small></label>
+  <label>Block size
+    <select id="block"><option value="8">8 (fine)</option><option value="16">16 (chunky)</option></select></label>
+  <label>Search range <output id="o_range"></output>
+    <input id="range" type="range" min="2" max="12" step="1" value="6">
+    <small>Largest motion it can detect per frame (slower when higher)</small></label>
+  <label>Mirror image cam <input id="mirror" type="checkbox" checked></label>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ---------- settings ----------
+const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true };
+for (const k of ['strength','bleed','refresh','autoKey','range']) {
+  const el = $(k), out = $('o_' + k);
+  const upd = () => { S[k] = +el.value; out.textContent = el.value; };
+  el.addEventListener('input', upd); upd();
+}
+for (const k of ['resid','block']) $(k).addEventListener('change', e => { S[k] = +e.target.value; prevL = null; });
+$('mirror').addEventListener('change', e => S.mirror = e.target.checked);
+
+// ---------- state ----------
+const vF = $('vFront'), vR = $('vRear');
+const snap = document.createElement('canvas');
+let mode = null;           // 'dual' | 'snap' | 'self'
+let frontStream = null, rearStream = null, frontId = null, rearId = null;
+let swapped = false, busy = false, bloom = false, keyNext = true, lastKey = 0;
+const base = { width:{ ideal:640 }, height:{ ideal:480 }, frameRate:{ ideal:30 } };
+
+const stop = s => s && s.getTracks().forEach(t => t.stop());
+const gum = video => navigator.mediaDevices.getUserMedia({ audio:false, video });
+const devId = s => s && s.getVideoTracks()[0].getSettings().deviceId || null;
+
+async function attach(video, stream) {
+  video.srcObject = stream;
+  try { await video.play(); } catch (e) {}
+  const t0 = performance.now();
+  while (performance.now() - t0 < 4000) {
+    if (video.readyState >= 2 && video.videoWidth > 0) return true;
+    await sleep(50);
+  }
+  return false;
+}
+// a camera is "alive" if its track is live and frames keep coming
+async function alive(video, stream) {
+  if (!stream) return false;
+  const tr = stream.getVideoTracks()[0];
+  const a = video.currentTime;
+  await sleep(700);
+  return tr.readyState === 'live' && !tr.muted && video.currentTime !== a;
+}
+
+async function openRear(excludeId) {
+  try { return await gum({ ...base, facingMode:{ exact:'environment' } }); } catch (e) {}
+  // no "environment" camera (laptops etc): take any other camera
+  const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+  for (const d of devs) {
+    if (!d.deviceId || d.deviceId === excludeId) continue;
+    try { return await gum({ ...base, deviceId:{ exact:d.deviceId } }); } catch (e) {}
+  }
+  return null;
+}
+
+async function startCams() {
+  frontStream = await gum({ ...base, facingMode:'user' });
+  frontId = devId(frontStream);
+  await attach(vF, frontStream);
+
+  rearStream = await openRear(frontId);
+  if (rearStream) {
+    rearId = devId(rearStream);
+    await attach(vR, rearStream);
+    const [a, b] = await Promise.all([alive(vF, frontStream), alive(vR, rearStream)]);
+    if (a && b) { mode = 'dual'; return; }
+  }
+  // Both cameras at once didn't work. Try the rear on its own.
+  stop(rearStream); rearStream = null; vR.srcObject = null;
+  stop(frontStream); frontStream = null; vF.srcObject = null;
+  await sleep(200);
+  const r = await openRear(frontId);
+  if (r && devId(r) !== frontId) {
+    stop(r); mode = 'snap';
+    await snapFront();
+    return;
+  }
+  stop(r);
+  // only one camera: it moshes itself
+  frontStream = await gum({ ...base, facingMode:'user' });
+  await attach(vF, frontStream);
+  mode = 'self';
+}
+
+// snap mode: grab a still from the front cam, then run the rear cam live
+async function snapFront() {
+  busy = true;
+  hud('switching cameras…');
+  stop(rearStream); rearStream = null; vR.srcObject = null;
+  await sleep(150);
+  const s = await gum({ ...base, ...(frontId ? { deviceId:{ exact:frontId } } : { facingMode:'user' }) });
+  await attach(vF, s);
+  await sleep(600); // let exposure settle
+  snap.width = vF.videoWidth; snap.height = vF.videoHeight;
+  snap.getContext('2d').drawImage(vF, 0, 0);
+  stop(s); vF.srcObject = null;
+  await sleep(150);
+  rearStream = await gum({ ...base, ...(rearId ? { deviceId:{ exact:rearId } } : { facingMode:{ exact:'environment' } }) });
+  rearId = devId(rearStream);
+  await attach(vR, rearStream);
+  imgDirty = true; keyNext = true; prevL = null; busy = false;
+}
+
+const imgSrc = () => mode === 'snap' ? snap : (mode === 'dual' && swapped ? vR : vF);
+const motSrc = () => mode === 'self' ? vF : (mode === 'dual' && swapped ? vF : vR);
+const srcW = s => s.videoWidth || s.width, srcH = s => s.videoHeight || s.height;
+
+// ---------- WebGL ----------
+const cv = $('out');
+const gl = cv.getContext('webgl2', { preserveDrawingBuffer:true, antialias:false });
+const VS = `#version 300 es
+in vec2 p; out vec2 vUv;
+void main(){ vUv = vec2(p.x*.5+.5, .5-p.y*.5); gl_Position = vec4(p,0.,1.); }`;
+// uv space: (0,0) is the top-left of the image
+const FS_MOSH = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uPrev, uImg, uMot, uFlow;
+uniform vec2 uMotSize;
+uniform vec4 uImgCrop, uMotCrop;
+uniform float uStrength, uBleed, uRefresh, uKey;
+uniform int uResid; uniform bool uMirror;
+vec3 prevAt(vec2 uv){ return texture(uPrev, vec2(uv.x, 1.-uv.y)).rgb; }
+vec3 img(vec2 uv){ if(uMirror) uv.x = 1.-uv.x; return texture(uImg, uv*uImgCrop.xy + uImgCrop.zw).rgb; }
+vec3 mot(vec2 uv){ return texture(uMot, uv*uMotCrop.xy + uMotCrop.zw).rgb; }
+void main(){
+  vec4 f = texture(uFlow, vUv);
+  vec2 d = f.rg*255. - 128.;                       // motion vector, in motion-frame pixels
+  vec3 c = prevAt(clamp(vUv + d/uMotSize*uStrength, 0., 1.));
+  vec3 fresh = img(vUv);
+  float r = clamp(f.b*uBleed*4., 0., 1.);
+  if(uResid==0) c = mix(c, fresh, r);
+  else if(uResid==1) c = mix(c, mot(vUv), r);
+  c = mix(c, fresh, uRefresh);
+  if(uKey > .5) c = fresh;
+  o = vec4(c, 1.);
+}`;
+const FS_SHOW = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o; uniform sampler2D uTex;
+void main(){ o = texture(uTex, vec2(vUv.x, 1.-vUv.y)); }`;
+
+function prog(fs) {
+  const p = gl.createProgram();
+  for (const [t, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const nm = gl.getActiveUniform(p, i).name; u[nm] = gl.getUniformLocation(p, nm); }
+  return { p, u };
+}
+function tex(filter) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,255]));
+  return t;
+}
+let P_MOSH, P_SHOW, tImg, tMot, tFlow, fb = [], W = 0, H = 0, cur = 0, imgDirty = true;
+function initGL() {
+  if (!gl) throw new Error('WebGL2 is not available in this browser.');
+  P_MOSH = prog(FS_MOSH); P_SHOW = prog(FS_SHOW);
+  const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  tImg = tex(gl.LINEAR); tMot = tex(gl.LINEAR); tFlow = tex(gl.NEAREST);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+}
+function resize(w, h) {
+  W = w; H = h; cv.width = W; cv.height = H;
+  for (const f of fb) { gl.deleteTexture(f.t); gl.deleteFramebuffer(f.f); }
+  fb = [0, 1].map(() => {
+    const t = tex(gl.NEAREST);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    return { t, f };
+  });
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  keyNext = true; prevL = null;
+}
+// scale+offset that "cover"-fits a source of aspect sa into the output
+function crop(sw, sh) {
+  const sa = sw / sh, ta = W / H;
+  return sa > ta ? [ta / sa, 1, (1 - ta / sa) / 2, 0] : [1, sa / ta, 0, (1 - sa / ta) / 2];
+}
+
+// ---------- motion estimation (block matching on the motion camera) ----------
+const mc = document.createElement('canvas');
+const mx = mc.getContext('2d', { willReadFrequently:true });
+let MW = 0, MH = 0, prevL = null, curL = null, flow = null, GW = 0, GH = 0;
+
+function estimate(src) {
+  const B = S.block, R = S.range;
+  const mw = 192, mh = Math.max(B * 2, Math.round(mw * H / W / B) * B);
+  if (mw !== MW || mh !== MH || !prevL) {
+    MW = mw; MH = mh; mc.width = MW; mc.height = MH;
+    GW = MW / B; GH = MH / B;
+    flow = new Uint8Array(GW * GH * 4);
+    curL = new Uint8Array(MW * MH);
+  }
+  const [sx, sy, ox, oy] = crop(srcW(src), srcH(src));
+  mx.drawImage(src, ox * srcW(src), oy * srcH(src), sx * srcW(src), sy * srcH(src), 0, 0, MW, MH);
+  const d = mx.getImageData(0, 0, MW, MH).data;
+  for (let i = 0, j = 0; i < curL.length; i++, j += 4) curL[i] = (d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8;
+  if (!prevL || prevL.length !== curL.length) { prevL = curL.slice(); flow.fill(0); return false; }
+
+  const L = curL, P = prevL, BB = B * B;
+  for (let by = 0; by < GH; by++) for (let bx = 0; bx < GW; bx++) {
+    const x0 = bx * B, y0 = by * B;
+    const sad = (dx, dy, lim) => {
+      let s = 0;
+      for (let y = 0; y < B; y++) {
+        let a = (y0 + y) * MW + x0, b = (y0 + y + dy) * MW + x0 + dx;
+        for (let x = 0; x < B; x++) { const v = L[a + x] - P[b + x]; s += v < 0 ? -v : v; }
+        if (s >= lim) return s;
+      }
+      return s;
+    };
+    let best = sad(0, 0, 1e9), bdx = 0, bdy = 0;
+    if (best > BB * 4) {               // block changed: search for where it came from
+      for (let dy = -R; dy <= R; dy++) {
+        if (y0 + dy < 0 || y0 + dy + B > MH) continue;
+        for (let dx = -R; dx <= R; dx++) {
+          if ((!dx && !dy) || x0 + dx < 0 || x0 + dx + B > MW) continue;
+          const pen = (Math.abs(dx) + Math.abs(dy)) * B;   // prefer short vectors
+          const s = sad(dx, dy, best - pen) + pen;
+          if (s < best) { best = s; bdx = dx; bdy = dy; }
+        }
+      }
+    }
+    const k = (by * GW + bx) * 4;
+    flow[k] = 128 + bdx; flow[k + 1] = 128 + bdy;
+    flow[k + 2] = Math.min(255, best / BB * 2);      // residual
+    flow[k + 3] = 255;
+  }
+  const t = prevL; prevL = curL; curL = t;
+  return true;
+}
+
+// ---------- render loop ----------
+let lastMotT = -1, fps = 0, frames = 0, fpsT = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (busy || !mode) return;
+  const is = imgSrc(), ms = motSrc();
+  if (!srcW(is) || !srcW(ms)) return;
+
+  let w = srcW(is), h = srcH(is); const sc = Math.min(1, 960 / Math.max(w, h));
+  w = Math.round(w * sc); h = Math.round(h * sc);
+  if (w !== W || h !== H) resize(w, h);
+
+  if (is instanceof HTMLVideoElement || imgDirty) {
+    gl.bindTexture(gl.TEXTURE_2D, tImg);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, is);
+    imgDirty = false;
+  }
+  // only step the mosh when the motion camera delivers a new frame
+  if (ms.currentTime === lastMotT && !keyNext) return;
+  lastMotT = ms.currentTime;
+  const got = estimate(ms);
+  if (got && !bloom) {
+    gl.bindTexture(gl.TEXTURE_2D, tFlow);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GW, GH, 0, gl.RGBA, gl.UNSIGNED_BYTE, flow);
+  }
+  if (S.resid === 1) {
+    gl.bindTexture(gl.TEXTURE_2D, tMot);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ms);
+  }
+  if (S.autoKey > 0 && now - lastKey > S.autoKey * 1000) keyNext = true;
+
+  const src = fb[cur], dst = fb[cur ^ 1];
+  gl.useProgram(P_MOSH.p); const u = P_MOSH.u;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, dst.f); gl.viewport(0, 0, W, H);
+  const bind = (unit, t, name) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u[name], unit); };
+  bind(0, src.t, 'uPrev'); bind(1, tImg, 'uImg'); bind(2, tMot, 'uMot'); bind(3, tFlow, 'uFlow');
+  gl.uniform2f(u.uMotSize, MW, MH);
+  gl.uniform4fv(u.uImgCrop, crop(srcW(is), srcH(is)));
+  gl.uniform4fv(u.uMotCrop, crop(srcW(ms), srcH(ms)));
+  gl.uniform1f(u.uStrength, bloom ? Math.max(S.strength, 0.5) : S.strength);
+  gl.uniform1f(u.uBleed, bloom ? 0 : S.bleed);
+  gl.uniform1f(u.uRefresh, S.refresh);
+  gl.uniform1f(u.uKey, keyNext ? 1 : 0);
+  gl.uniform1i(u.uResid, S.resid);
+  gl.uniform1i(u.uMirror, S.mirror && is !== vR ? 1 : 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  if (keyNext) { keyNext = false; lastKey = now; }
+  cur ^= 1;
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
+  gl.useProgram(P_SHOW.p);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, dst.t); gl.uniform1i(P_SHOW.u.uTex, 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+  frames++;
+  if (now - fpsT > 1000) { fps = frames; frames = 0; fpsT = now; hud(); }
+}
+
+// ---------- UI ----------
+const MODE_TXT = {
+  dual: () => swapped ? 'both cams live · <b>front motion → rear pixels</b>' : 'both cams live · <b>rear motion → front pixels</b>',
+  snap: () => 'this browser can only run one camera at a time · <b>rear motion → front still</b> (📸 to resnap)',
+  self: () => 'only one camera found · <b>it moshes itself</b>',
+};
+function hud(txt) {
+  $('hud').innerHTML = txt || (mode ? `${MODE_TXT[mode]()} · ${fps} fps${bloom ? ' · <b>BLOOM</b>' : ''}` : '');
+}
+
+$('go').onclick = async () => {
+  const msg = $('msg');
+  if (!window.isSecureContext || !navigator.mediaDevices) {
+    msg.textContent = 'Camera access needs HTTPS (or localhost).'; return;
+  }
+  $('go').disabled = true; msg.textContent = 'Asking for camera access…';
+  try {
+    initGL();
+    await startCams();
+    $('start').classList.add('hide'); $('bar').classList.remove('hide');
+    $('swap').classList.toggle('hide', mode !== 'dual');
+    $('resnap').classList.toggle('hide', mode !== 'snap');
+    keyNext = true; hud();
+    requestAnimationFrame(frame);
+  } catch (e) {
+    console.error(e);
+    msg.textContent = (e && e.name === 'NotAllowedError') ? 'Camera permission was denied.' : 'Could not start: ' + (e.message || e);
+    $('go').disabled = false;
+  }
+};
+
+$('key').onclick = () => keyNext = true;
+cv.addEventListener('pointerdown', () => { keyNext = true; $('panel').classList.remove('show'); });
+const bl = $('bloom');
+const bloomOn = e => { e.preventDefault(); bloom = true; bl.classList.add('on'); hud(); };
+const bloomOff = () => { bloom = false; bl.classList.remove('on'); hud(); };
+bl.addEventListener('pointerdown', bloomOn);
+bl.addEventListener('pointerup', bloomOff); bl.addEventListener('pointerleave', bloomOff); bl.addEventListener('pointercancel', bloomOff);
+bl.addEventListener('contextmenu', e => e.preventDefault());
+$('swap').onclick = () => { swapped = !swapped; keyNext = true; prevL = null; hud(); };
+$('resnap').onclick = () => { if (!busy) snapFront().then(() => hud()).catch(e => hud('resnap failed: ' + e.message)); };
+$('cfg').onclick = () => $('panel').classList.toggle('show');
+
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+const stamp = () => new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+$('still').onclick = () => cv.toBlob(b => b && download(b, `mosh-${stamp()}.png`), 'image/png');
+
+let rec = null;
+$('rec').onclick = () => {
+  const btn = $('rec');
+  if (rec) { rec.stop(); return; }
+  if (!window.MediaRecorder || !cv.captureStream) { hud('recording is not supported in this browser'); return; }
+  const type = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']
+    .find(t => MediaRecorder.isTypeSupported(t)) || '';
+  const chunks = [];
+  rec = new MediaRecorder(cv.captureStream(30), type ? { mimeType:type, videoBitsPerSecond:8e6 } : {});
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  rec.onstop = () => {
+    const t = rec.mimeType || type || 'video/webm';
+    download(new Blob(chunks, { type:t }), `mosh-${stamp()}.${t.includes('mp4') ? 'mp4' : 'webm'}`);
+    rec = null; btn.classList.remove('on'); btn.textContent = '● Rec';
+  };
+  rec.start(250); btn.classList.add('on'); btn.textContent = '■ Stop';
+};
+})();
+</script>
+</body>
+</html>
