@@ -481,7 +481,7 @@ void main(){
 const FS_SORT = `#version 300 es
 precision highp float;
 out vec4 o;
-uniform sampler2D uSrc; uniform vec2 uRes; uniform float uParity, uThresh, uCols, uSeed;
+uniform sampler2D uSrc; uniform vec2 uRes; uniform float uParity, uThresh, uCols, uSeed, uStride;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float luma(vec4 c){ return dot(c.rgb, vec3(.299, .587, .114)); }
 void main(){
@@ -489,8 +489,9 @@ void main(){
   vec4 a = texelFetch(uSrc, p, 0);
   // only some columns sort (more with more amount), so it streaks instead of sorting everything
   if (hash(vec2(float(p.x), floor(uSeed / 30.))) > uCols) { o = a; return; }
-  bool lower = mod(float(p.y) + uParity, 2.) < 1.;     // the bottom half of a pair (texel rows run bottom-up)
-  int q = lower ? p.y + 1 : p.y - 1;
+  // pairs uStride rows apart (1 = neighbours; bigger strides move pixels further per pass)
+  bool lower = mod(floor(float(p.y)/uStride) + uParity, 2.) < 1.;   // bottom of a pair (texel rows run bottom-up)
+  int q = lower ? p.y + int(uStride) : p.y - int(uStride);
   if (q < 0 || q >= int(uRes.y)) { o = a; return; }
   vec4 b = texelFetch(uSrc, ivec2(p.x, q), 0);
   vec4 lo = lower ? a : b, hi = lower ? b : a;
@@ -506,7 +507,7 @@ in vec2 vUv; out vec4 o;
 uniform sampler2D uTex; uniform vec2 uRes;
 uniform float uVCrunch, uCBleed, uRGB, uTear, uSeed, uTime;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-vec3 at(vec2 uv){ return texture(uTex, vec2(fract(uv.x), 1.-uv.y)).rgb; }
+vec3 at(vec2 uv){ return texture(uTex, vec2(fract(uv.x), 1.-fract(uv.y))).rgb; }
 vec3 toY(vec3 c){ return vec3(dot(c, vec3(.299, .587, .114)), dot(c, vec3(-.169, -.331, .5)), dot(c, vec3(.5, -.419, -.081))); }
 vec3 toRGB(vec3 y){ return vec3(y.x + 1.402*y.z, y.x - .344*y.y - .714*y.z, y.x + 1.772*y.y); }
 // RGB split: red and blue drift apart from green
@@ -522,15 +523,18 @@ void main(){
   vec2 uv = vUv;
   // scanline tearing: bands of rows jump sideways (wrapping round), plus a rolling tracking band
   if (uTear > 0.) {
+    float k = uTear*uTear*uTear;                                          // the top end gets a lot more
+    uv.y += k*k*fract(uTime*.35)*1.;                                      // at full: the picture rolls (lost vertical hold)
     float row = uv.y*uRes.y;
     float bh = mix(40., 4., hash(vec2(floor(row/24.), uSeed)));          // uneven band heights
     float band = floor(row/bh);
     float h = hash(vec2(band, uSeed + 3.1));
-    float off = h < uTear*.5 ? (hash(vec2(band, uSeed + 9.7)) - .5)*uTear*.3 : 0.;
+    float off = h < uTear*.5 + k*.4 ? (hash(vec2(band, uSeed + 9.7)) - .5)*(uTear*.3 + k*.7) : 0.;
     float roll = fract(uTime*.15);                                        // tracking band rolls up the screen
-    float inRoll = smoothstep(.08, 0., abs(uv.y - (1. - roll)));
+    float inRoll = smoothstep(.08 + k*.12, 0., abs(fract(uv.y) - (1. - roll)));
     off += inRoll*uTear*(.04*sin(row*.9 + uTime*40.) + .06*(hash(vec2(row, uSeed)) - .5));
     off += uTear*.004*sin(row*.05 + uTime*6.);                            // gentle wobble everywhere
+    off += k*.03*(hash(vec2(floor(row), uSeed + 1.7)) - .5);              // per-row noise at the top end
     uv.x += off;
   }
   vec3 c = split(uv);
@@ -1024,15 +1028,19 @@ function frame(now) {
   if (ps > 0) {
     gl.useProgram(P_SORT.p); const su = P_SORT.u;
     gl.uniform2f(su.uRes, W, H);
-    gl.uniform1f(su.uThresh, 0.75 - ps * 0.65);
+    const k = ps * ps * ps;                           // the top end gets a lot more
+    gl.uniform1f(su.uThresh, 0.75 - ps * 0.65 - k * 0.12);
     gl.uniform1f(su.uCols, 0.25 + ps * 0.75);
     gl.uniform1f(su.uSeed, Math.floor(now / 33));
     gl.uniform1i(su.uSrc, 0); gl.activeTexture(gl.TEXTURE0);
-    const passes = S.mosh ? 2 + Math.round(ps * 10) : 4 + Math.round(ps * 28);   // no build-up when mosh is off
+    // more passes (and, high up, long strides) per frame; with mosh off nothing builds up, so even more
+    const passes = S.mosh ? 2 + Math.round(ps * 10 + k * 30) : 4 + Math.round(ps * 28 + k * 60);
+    const strides = [1, 2, 4, 8, 16].slice(0, 1 + Math.floor(k * 4.99));
     for (let i = 0; i < passes; i++) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb[cur ^ 1].f); gl.viewport(0, 0, W, H);
       gl.bindTexture(gl.TEXTURE_2D, fb[cur].t);
       gl.uniform1f(su.uParity, sortParity ^= 1);
+      gl.uniform1f(su.uStride, strides[i % strides.length]);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       cur ^= 1;
     }
