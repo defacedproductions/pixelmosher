@@ -155,6 +155,9 @@
 <div id="gpanel" class="panel">
   <h3>signals</h3>
   <canvas id="meters"></canvas>
+  <label>Sound strength <output id="o_astrength"></output>
+    <input id="astrength" type="range" min="0" max="4" step="0.05" value="1">
+    <small>How hard the sound shoves pixels. Separate from the main Strength.</small></label>
   <label>Preset <select id="preset"></select></label>
   <h3>routes</h3>
   <div id="routes"></div>
@@ -178,8 +181,8 @@ const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- settings ----------
-const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true };
-for (const k of ['strength','bleed','refresh','autoKey','range']) {
+const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1 };
+for (const k of ['strength','bleed','refresh','autoKey','range','astrength']) {
   const el = $(k), out = $('o_' + k);
   const upd = () => { S[k] = +el.value; out.textContent = el.value; };
   el.addEventListener('input', upd); upd();
@@ -311,10 +314,10 @@ void main(){ vUv = vec2(p.x*.5+.5, .5-p.y*.5); gl_Position = vec4(p,0.,1.); }`;
 const FS_MOSH = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
-uniform sampler2D uPrev, uImg, uMot, uFlow;
+uniform sampler2D uPrev, uImg, uMot, uFlow, uAFlow;
 uniform vec2 uMotSize;
 uniform vec4 uImgCrop, uMotCrop;
-uniform float uStrength, uBleed, uRefresh, uKey;
+uniform float uStrength, uStrengthA, uBleed, uRefresh, uKey;
 uniform int uResid; uniform bool uMirror;
 vec3 prevAt(vec2 uv){ return texture(uPrev, vec2(uv.x, 1.-uv.y)).rgb; }
 vec3 img(vec2 uv){ if(uMirror) uv.x = 1.-uv.x; return texture(uImg, uv*uImgCrop.xy + uImgCrop.zw).rgb; }
@@ -322,7 +325,10 @@ vec3 mot(vec2 uv){ return texture(uMot, uv*uMotCrop.xy + uMotCrop.zw).rgb; }
 void main(){
   vec4 f = texture(uFlow, vUv);
   vec2 d = f.rg*255. - 128.;                       // motion vector, in motion-frame pixels
-  vec3 c = prevAt(clamp(vUv + d/uMotSize*uStrength, 0., 1.));
+  vec4 fa = texture(uAFlow, vUv);                  // the sound's push, with its own strength
+  vec2 da = fa.rg*255. - 128.;
+  vec3 c = prevAt(clamp(vUv + (d*uStrength + da*uStrengthA)/uMotSize, 0., 1.));
+  if (uStrengthA > 0.) f.b = max(f.b, fa.b);
   vec3 fresh = img(vUv);
   float r = clamp(f.b*uBleed*4., 0., 1.);
   if(uResid==0) c = mix(c, fresh, r);
@@ -358,7 +364,7 @@ function tex(filter) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,255]));
   return t;
 }
-let P_MOSH, P_SHOW, tImg, tMot, tFlow, fb = [], W = 0, H = 0, cur = 0, imgDirty = true;
+let P_MOSH, P_SHOW, tImg, tMot, tFlow, tAFlow, fb = [], W = 0, H = 0, cur = 0, imgDirty = true;
 function initGL() {
   if (!gl) throw new Error('WebGL2 is not available in this browser.');
   if (P_MOSH) return;
@@ -366,7 +372,7 @@ function initGL() {
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  tImg = tex(gl.LINEAR); tMot = tex(gl.LINEAR); tFlow = tex(gl.NEAREST);
+  tImg = tex(gl.LINEAR); tMot = tex(gl.LINEAR); tFlow = tex(gl.NEAREST); tAFlow = tex(gl.NEAREST);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
 }
 function resize(w, h) {
@@ -398,7 +404,7 @@ function ensureFlowSize() {
   if (mw !== MW || mh !== MH || !prevL || !flow || flow.length !== (mw / B) * (mh / B) * 4) {
     MW = mw; MH = mh; mc.width = MW; mc.height = MH;
     GW = MW / B; GH = MH / B;
-    flow = new Uint8Array(GW * GH * 4); neutralFlow();
+    flow = new Uint8Array(GW * GH * 4); neutralFlow(); aflow = new Uint8Array(GW * GH * 4); neutralFlow(aflow);
     curL = new Uint8Array(MW * MH);
     return true;
   }
@@ -649,7 +655,8 @@ function setAP(name, v) {
 function cleanAudio() { if (G.link && gP) { gP.port.postMessage('clean'); gM.port.postMessage('clean'); } }
 
 // ---------- sound → motion: each frequency band shoves a strip of blocks ----------
-function neutralFlow() { for (let k = 0; k < flow.length; k += 4) { flow[k] = 128; flow[k + 1] = 128; flow[k + 2] = 0; flow[k + 3] = 255; } }
+let aflow = null;
+function neutralFlow(f = flow) { for (let k = 0; k < f.length; k += 4) { f[k] = 128; f[k + 1] = 128; f[k + 2] = 0; f[k + 3] = 255; } }
 function addAudioMotion(am, now) {
   if (!analyser) return;
   const R = S.range, hz = actx.sampleRate / 2 / fbuf.length, t = now / 1000;
@@ -661,9 +668,10 @@ function addAudioMotion(am, now) {
     for (let bx = 0; bx < GW; bx++) {
       const k = (by * GW + bx) * 4;
       const dy = Math.round(SIG.beat * am * R * 0.5 * Math.sin(bx * 0.9 + t * 3));
-      flow[k] = Math.max(0, Math.min(255, flow[k] + dx));
-      flow[k + 1] = Math.max(0, Math.min(255, flow[k + 1] + dy));
-      flow[k + 2] = Math.min(255, flow[k + 2] + e * am * 120);
+      aflow[k] = Math.max(0, Math.min(255, 128 + dx));
+      aflow[k + 1] = Math.max(0, Math.min(255, 128 + dy));
+      aflow[k + 2] = Math.min(255, e * am * 120);
+      aflow[k + 3] = 255;
     }
   }
 }
@@ -714,12 +722,20 @@ function frame(now) {
   let got;
   if (audioOnly) { ensureFlowSize(); neutralFlow(); got = true; }
   else got = estimate(ms);
-  const am = c01(T.amotion) + (audioOnly ? 1 : 0);
-  if (am > 0 && flow) { if (!got) neutralFlow(); addAudioMotion(am, now); got = true; }
   if (got && !bloomNow) {
     gl.bindTexture(gl.TEXTURE_2D, tFlow);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GW, GH, 0, gl.RGBA, gl.UNSIGNED_BYTE, flow);
   }
+  // the sound's own push ("sound shoves pixels"), separate from the camera/video motion
+  const am = c01(T.amotion) + (audioOnly ? 1 : 0);
+  if (am > 0 && aflow && !bloomNow) {
+    addAudioMotion(am, now);
+    gl.bindTexture(gl.TEXTURE_2D, tAFlow);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GW, GH, 0, gl.RGBA, gl.UNSIGNED_BYTE, aflow);
+  }
+  // with a song as the motion, the timeline's strength curve drives the sound's push
+  let aStrength = am > 0 ? S.astrength * (audioOnly && keys.length ? interp(vB.currentTime) : 1) : 0;
+  if (bloomNow && am > 0) aStrength = Math.max(aStrength, 0.5);
   if (S.resid === 1 && !audioOnly) {
     gl.bindTexture(gl.TEXTURE_2D, tMot);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ms);
@@ -730,11 +746,12 @@ function frame(now) {
   gl.useProgram(P_MOSH.p); const u = P_MOSH.u;
   gl.bindFramebuffer(gl.FRAMEBUFFER, dst.f); gl.viewport(0, 0, W, H);
   const bind = (unit, t, name) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u[name], unit); };
-  bind(0, src.t, 'uPrev'); bind(1, tImg, 'uImg'); bind(2, tMot, 'uMot'); bind(3, tFlow, 'uFlow');
+  bind(0, src.t, 'uPrev'); bind(1, tImg, 'uImg'); bind(2, tMot, 'uMot'); bind(3, tFlow, 'uFlow'); bind(4, tAFlow, 'uAFlow');
   gl.uniform2f(u.uMotSize, MW, MH);
   gl.uniform4fv(u.uImgCrop, crop(srcW(is), srcH(is)));
   gl.uniform4fv(u.uMotCrop, audioOnly ? [1, 1, 0, 0] : crop(srcW(ms), srcH(ms)));
   gl.uniform1f(u.uStrength, bloomNow ? Math.max(strength, 0.5) : strength);
+  gl.uniform1f(u.uStrengthA, aStrength);
   gl.uniform1f(u.uBleed, bloomNow ? 0 : c01(S.bleed + T.bleed));
   gl.uniform1f(u.uRefresh, S.refresh);
   gl.uniform1f(u.uKey, keyNext ? 1 : 0);

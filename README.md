@@ -45,6 +45,9 @@ Sound and picture glitch each other. The 🎚 panel connects **signals** to **ta
 | motion, picture change (from the motion source) | sound shoves pixels (each frequency band pushes a strip of the picture) |
 | | sound stutter, sound freeze, sound crunch, tape slow |
 
+**Sound strength** (in 🎚) sets how hard the sound shoves pixels, separately from the main
+Strength. When a song is the motion source in video mosh, the timeline's strength curve drives it.
+
 Pick a **preset** (bass smear, beat cuts, beat bloom, sound shoves pixels, motion stutter,
 motion tape, chaos) or build your own routes. Each route has an amount slider.
 
