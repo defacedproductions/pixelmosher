@@ -80,6 +80,12 @@ motion tape, bass split, beat corruption, loud crunch, vhs wobble, beat tear, lo
 Signals adapt to the material (each is measured against its own recent range), so quiet and
 loud tracks both pump.
 
+## Remembers your settings
+
+Every setting in ⚙ and 🎚 (plus mirror, record-sound, listen-to and the video mosh options) is
+saved in the browser as you go and comes back when you reopen the app. The timeline and loaded
+files are not kept.
+
 ## Global presets (★)
 
 Found a good look? Name it and tap **★ Save**. A preset stores everything in ⚙ and 🎚
@@ -112,6 +118,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Same cam | take a still and mosh it with the **same** camera's motion; ⇄ Flip picks front or rear |
 | 📸 Resnap | grab a new still (snap and same-cam modes) |
 | ● Rec / ⤓ Still | save a video (mp4/webm, with mic sound; turn off in ⚙) or a PNG |
+| 🎲 / ↶ | randomize the effects (mosh settings, artifacts, sound strength, 1–3 random routes); ↶ steps back through earlier rolls |
 | ★ | save and load global presets |
 | 🎚 | glitch routing: sound ⇄ picture |
 | ☰ | back to the start screen |
