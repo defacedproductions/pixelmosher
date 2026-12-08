@@ -1329,13 +1329,20 @@ function renderPresets() {
     row.append(ld, del); box.appendChild(row);
   });
 }
+// never overwrite: a name that's taken gets a number on the end ("gold" → "gold 2", "gold 3"…)
+function freeName(name, list) {
+  if (!list.some(o => o.name === name)) return name;
+  let n = 2; while (list.some(o => o.name === `${name} ${n}`)) n++;
+  return `${name} ${n}`;
+}
+const sameLook = (a, b) => JSON.stringify([a.S, a.G]) === JSON.stringify([b.S, b.G]);
 $('psave').onclick = () => {
-  const name = $('pname').value.trim() || `look ${loadPresets().length + 1}`;
-  const list = loadPresets(), i = list.findIndex(o => o.name === name);
-  if (i >= 0) list[i] = snapshot(name); else list.unshift(snapshot(name));
+  const list = loadPresets();
+  const wanted = $('pname').value.trim() || 'look', name = freeName(wanted, list);
+  list.unshift(snapshot(name));
   if (!storePresets(list)) { pmsg('Could not save: this browser is blocking storage (private browsing?). Use Export.'); return; }
   $('pname').value = name; renderPresets();
-  pmsg(i >= 0 ? `Updated “${name}”.` : `Saved “${name}”.`);
+  pmsg(name === wanted ? `Saved “${name}”.` : `“${wanted}” already exists, saved as “${name}”.`);
 };
 $('pname').addEventListener('keydown', e => { if (e.key === 'Enter') $('psave').click(); });
 $('pexp').onclick = () => {
@@ -1350,8 +1357,18 @@ $('pimp').onchange = async e => {
     const incoming = (Array.isArray(data) ? data : data.presets || []).filter(o => o && typeof o.name === 'string' && o.S);
     if (!incoming.length) throw new Error('no presets in that file');
     const list = loadPresets();
-    for (const o of incoming) { const i = list.findIndex(x => x.name === o.name); if (i >= 0) list[i] = o; else list.push(o); }
-    storePresets(list); renderPresets(); pmsg(`Imported ${incoming.length} preset${incoming.length > 1 ? 's' : ''}.`);
+    let added = 0, renamed = 0, skipped = 0;
+    for (const o of incoming) {
+      const twin = list.find(x => x.name === o.name);
+      if (twin && sameLook(twin, o)) { skipped++; continue; }      // exact copy: already have it
+      const name = freeName(o.name, list);
+      if (name !== o.name) renamed++;
+      list.push({ ...o, name }); added++;
+    }
+    if (!storePresets(list)) { pmsg('Could not save: this browser is blocking storage.'); return; }
+    renderPresets();
+    const pl = n => `${n} preset${n === 1 ? '' : 's'}`;
+    pmsg(`Imported ${pl(added)}` + (renamed ? `, ${renamed} renamed with a number` : '') + (skipped ? `, ${pl(skipped)} skipped (already here)` : '') + '.');
   } catch (err) { pmsg('Import failed: ' + err.message); }
 };
 renderPresets();
