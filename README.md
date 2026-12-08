@@ -54,7 +54,11 @@ motion tape, chaos) or build your own routes. Each route has an amount slider.
 - **Bloom & Key** also freeze / clean the sound (on by default).
 - In video mosh, the sound is only glitched inside the In/Out sections, like the picture.
 - In video mosh the motion source can be **a song** instead of a video: the sound alone moshes the picture.
-- The mic is never played through the speaker (no feedback); it goes only into recordings.
+- **Live self-glitch**: with the cameras and no music loaded, the mic drives the mosh while the
+  camera's motion glitches the mic, and the recording gets the glitched mic. The **self glitch**
+  preset sets this up.
+- The mic is only played through the speaker if you turn on **Hear the glitched mic** (use
+  headphones). "Record sound" in ⚙ decides whether it's in the recording; it can drive the mosh either way.
 
 Signals adapt to the material (each is measured against its own recent range), so quiet and
 loud tracks both pump.

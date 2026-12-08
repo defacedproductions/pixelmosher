@@ -167,6 +167,8 @@
     <small>Plays along, can drive the mosh, gets glitched and is recorded.</small></label>
   <div class="row"><button id="mPlay" class="hide">▶ Music</button><button id="mDel" class="hide">✕ Remove</button></div>
   <label>Bloom &amp; Key also freeze / clean the sound <input id="link" type="checkbox" checked></label>
+  <label>Hear the glitched mic <input id="mon" type="checkbox">
+    <small>Headphones only, or it will howl. Recordings always get the glitched mic.</small></label>
 </div>
 
 <script>
@@ -184,7 +186,7 @@ for (const k of ['strength','bleed','refresh','autoKey','range']) {
 }
 for (const k of ['resid','block']) $(k).addEventListener('change', e => { S[k] = +e.target.value; prevL = null; });
 $('mirror').addEventListener('change', e => S.mirror = e.target.checked);
-$('sound').addEventListener('change', e => S.sound = e.target.checked);
+$('sound').addEventListener('change', e => { S.sound = e.target.checked; if (micRec) micRec.gain.value = S.sound ? 1 : 0; });
 
 // ---------- state ----------
 const vF = $('vFront'), vR = $('vRear');
@@ -516,7 +518,7 @@ class Glitch extends AudioWorkletProcessor {
 registerProcessor('glitch', Glitch);
 `;
 const music = $('music');
-let actx = null, aDest = null, playBus = null, micBus = null, gP = null, gM = null;
+let actx = null, aDest = null, playBus = null, micBus = null, micRec = null, micMon = null, gP = null, gM = null;
 let analyser = null, fbuf = new Uint8Array(1024), tbuf = new Float32Array(2048), anIn = null, musicLoaded = false;
 let micStream = null, micNode = null; const micUsers = new Set();
 const c01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
@@ -528,11 +530,15 @@ function audioInit() {
   actx = new AC();
   aDest = actx.createMediaStreamDestination();
   playBus = actx.createGain(); micBus = actx.createGain();
+  // mic: micBus (analysis) → micRec (on/off for recording) → glitch → recording, + micMon (headphones only)
+  micRec = actx.createGain(); micMon = actx.createGain();
+  micRec.gain.value = S.sound ? 1 : 0; micMon.gain.value = G.monitor ? 1 : 0;
+  micBus.connect(micRec); micMon.connect(actx.destination);
   analyser = actx.createAnalyser(); analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.6;
   fbuf = new Uint8Array(analyser.frequencyBinCount); tbuf = new Float32Array(analyser.fftSize);
   for (const el of [vA, vB, music]) actx.createMediaElementSource(el).connect(playBus);
   // straight through until the glitch processor has loaded
-  playBus.connect(actx.destination); playBus.connect(aDest); micBus.connect(aDest);
+  playBus.connect(actx.destination); playBus.connect(aDest); micRec.connect(aDest); micRec.connect(micMon);
   routeAnalyser();
   if (actx.audioWorklet && window.AudioWorkletNode) {
     const url = URL.createObjectURL(new Blob([WORKLET], { type:'application/javascript' }));
@@ -542,7 +548,7 @@ function audioInit() {
       gP = new AudioWorkletNode(actx, 'glitch', { outputChannelCount:[2] });
       gM = new AudioWorkletNode(actx, 'glitch', { outputChannelCount:[2] });
       playBus.disconnect(); playBus.connect(gP); gP.connect(actx.destination); gP.connect(aDest);
-      micBus.disconnect(); micBus.connect(gM); gM.connect(aDest);   // mic is never sent to the speaker
+      micRec.disconnect(); micRec.connect(gM); gM.connect(aDest); gM.connect(micMon);
       anIn = null; routeAnalyser();
     }).catch(e => console.warn('audio glitch unavailable:', e));
   }
@@ -574,7 +580,7 @@ function releaseMic(user) {
 const AUDIO_SIGS = ['level', 'bass', 'mid', 'high', 'beat'];
 function updMic() {
   routeAnalyser();
-  const need = mode && useMicForAnalysis() && G.routes.some(r => AUDIO_SIGS.includes(r.src) || r.dst === 'amotion');
+  const need = mode && ((useMicForAnalysis() && G.routes.some(r => AUDIO_SIGS.includes(r.src) || r.dst === 'amotion')) || (G.monitor && mode !== 'file'));
   if (need) ensureMic('an').then(ok => { if (!ok) hud('no microphone access: sound-driven routes are silent'); });
   else releaseMic('an');
 }
@@ -592,9 +598,10 @@ const PRESETS = {
   'sound shoves pixels': [['level', 'amotion', 1], ['high', 'bleed', 0.4]],
   'motion stutter': [['motion', 'stutter', 1], ['change', 'crunch', 0.6]],
   'motion tape': [['motion', 'tape', 0.8], ['beat', 'key', 1]],
+  'self glitch': [['level', 'strength', 0.7], ['beat', 'key', 1], ['motion', 'stutter', 0.8], ['change', 'crunch', 0.5]],
   'chaos': [['bass', 'strength', 0.6], ['beat', 'bloom', 1], ['motion', 'stutter', 0.8], ['change', 'crunch', 0.5], ['level', 'amotion', 0.5]],
 };
-const G = { ain:'auto', link:true, routes:[] };
+const G = { ain:'auto', link:true, monitor:false, routes:[] };
 let T = {}, keyGate = false, bassAvg = 0, lastBeat = 0, bloomNow = false;
 const sm = (a, b, k) => a + (b - a) * k;
 
@@ -1202,6 +1209,7 @@ function renderRoutes() {
 $('addRoute').onclick = () => { G.routes.push({ src:'bass', dst:'strength', amt:0.6 }); $('preset').value = ''; renderRoutes(); updMic(); };
 $('ain').onchange = e => { G.ain = e.target.value; updMic(); };
 $('link').onchange = e => { G.link = e.target.checked; };
+$('mon').onchange = e => { G.monitor = e.target.checked; if (micMon) micMon.gain.value = G.monitor ? 1 : 0; updMic(); };
 renderRoutes();
 
 function setMusicBtns() {
