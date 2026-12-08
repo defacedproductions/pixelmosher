@@ -121,6 +121,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Same cam | take a still and mosh it with the **same** camera's motion; ⇄ Flip picks front or rear |
 | 📸 Resnap | grab a new still (snap and same-cam modes) |
 | ● Rec / ⤓ Still | save a video (mp4/webm, with mic sound; turn off in ⚙) or a PNG |
+| ⛶ | full screen: hides all the controls; the faint ✕ in the top corner brings them back. Tapping the picture still keys it |
 | 🎲 / ↶ | randomize the effects (mosh settings, artifacts, sound strength, 1–3 random routes); ↶ steps back through earlier rolls |
 | ★ | save and load global presets |
 | 🎚 | glitch routing: sound ⇄ picture |

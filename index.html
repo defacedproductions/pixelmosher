@@ -54,6 +54,12 @@
     padding:6px 12px; border-radius:999px; background:rgba(8,8,12,.6); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
     font-size:11.5px; color:var(--dim); pointer-events:none; border:1px solid rgba(255,255,255,.06); }
   #hud:empty { display:none; }
+  /* ---- clean full-screen view ---- */
+  body.clean #bar, body.clean #hud, body.clean .panel { display:none !important; }
+  #unclean { display:none; position:fixed; z-index:20; top:calc(env(safe-area-inset-top,0px) + 10px); right:10px;
+    width:36px; height:36px; padding:0; border-radius:50%; font-size:15px; opacity:.35;
+    background:rgba(8,8,12,.5); border:1px solid rgba(255,255,255,.12); }
+  body.clean #unclean { display:block; }
   #hud b { color:var(--fg); font-weight:normal; }
 
   /* ---- bottom bar ---- */
@@ -170,6 +176,7 @@
 </div>
 
 <div id="hud"></div>
+<button id="unclean" title="Show the controls again">✕</button>
 
 <div id="bar" class="hide">
   <div id="tl" class="hide">
@@ -194,6 +201,7 @@
   <button id="still">⤓ Still</button>
   </div>
   <div class="grp tools">
+  <button id="full" title="Full screen: hide the controls (✕ in the corner brings them back)">⛶</button>
   <button id="rand" title="Randomize the effects">🎲</button>
   <button id="undo" class="hide" title="Back to the settings before the last roll">↶</button>
   <button id="pcfg" title="Global presets: save and load looks">★</button>
@@ -1308,6 +1316,19 @@ function toMenu() {
   $('start').classList.remove('hide'); $('go').disabled = false; $('msg').textContent = ''; hud(' ');
 }
 $('menu').onclick = toMenu;
+// full screen: hide every control; real browser full screen too where the browser allows it (not iPhone)
+function setClean(on) {
+  document.body.classList.toggle('clean', on);
+  const d = document, el = d.documentElement, fsEl = d.fullscreenElement || d.webkitFullscreenElement;
+  try {
+    if (on && !fsEl) (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el)?.catch?.(() => {});
+    if (!on && fsEl) (d.exitFullscreen || d.webkitExitFullscreen).call(d)?.catch?.(() => {});
+  } catch (e) {}
+}
+$('full').onclick = () => setClean(true);
+$('unclean').onclick = () => setClean(false);
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange'])
+  document.addEventListener(ev, () => { if (!(document.fullscreenElement || document.webkitFullscreenElement)) document.body.classList.remove('clean'); });
 
 $('vid').onclick = () => {
   stopCams(); mode = null;
