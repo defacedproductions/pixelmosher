@@ -123,6 +123,7 @@
       <button id="tDel" title="Delete the selected keyframe or in/out section" disabled>✕</button>
     </div>
   </div>
+  <button id="mosh" class="on" title="Turn the mosh off to use the other effects on a clean, live picture">Mosh on</button>
   <button id="key" title="Keyframe: reset to a clean image">⟲ Key</button>
   <button id="bloom" title="Hold: repeat the current motion vectors">Bloom</button>
   <button id="swap" class="hide" title="Flip which camera gives the image and which gives the motion">⇄ Flip</button>
@@ -226,7 +227,7 @@ const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- settings ----------
-const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0 };
+const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, mosh:true };
 for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pitch','vcrunch','cbleed','rgb','corrupt','psort','tear']) {
   const el = $(k), out = $('o_' + k);
   const upd = () => { S[k] = +el.value; out.textContent = k === 'pitch' && +el.value > 0 ? '+' + el.value : el.value; };
@@ -298,7 +299,7 @@ async function startCams() {
   const r = await openRear(frontId);
   if (r && devId(r) !== frontId) {
     rearId = devId(r); stop(r); mode = 'snap';
-    await snapStill();
+    await snapRefresh();
     return;
   }
   stop(r);
@@ -313,6 +314,19 @@ async function startCams() {
 const camC = front => front
   ? (frontId ? { deviceId:{ exact:frontId } } : { facingMode:'user' })
   : (rearId ? { deviceId:{ exact:rearId } } : { facingMode:{ exact:'environment' } });
+// snap mode with mosh off: just the chosen camera, live (front unless flipped)
+async function snapLive() {
+  busy = true;
+  try {
+    hud('switching cameras…');
+    stop(rearStream); rearStream = null; vR.srcObject = null; liveFront = null;
+    await sleep(150);
+    rearStream = await gum({ ...base, ...camC(!swapped) });
+    await attach(vR, rearStream); liveFront = !swapped;
+    keyNext = true; prevL = null;
+  } finally { busy = false; }
+}
+const snapRefresh = () => S.mosh ? snapStill() : snapLive();
 async function snapStill() {
   busy = true;
   try { await snapStillInner(); } finally { busy = false; }
@@ -345,8 +359,10 @@ const liveVid = () => mode === 'self' ? vF : (swapped ? vR : vF);
 // is the image coming from the front (selfie) camera? then it should be mirrored
 const imgIsFront = () => mode !== 'file' && (mode === 'self' || !swapped);
 
-const imgSrc = () => mode === 'file' ? ((aIsImage || (aHold && wasActive)) ? snap : vA) : (mode === 'snap' || same) ? snap : (mode === 'dual' && swapped ? vR : vF);
-const motSrc = () => mode === 'file' ? vB : mode === 'snap' ? vR : (same ? liveVid() : (mode === 'self' ? vF : (swapped ? vF : vR)));
+// mosh off: one live picture, nothing else needed (the same camera still feeds the motion signals)
+const offSrc = () => mode === 'file' ? (aIsImage ? snap : vA) : mode === 'snap' ? vR : mode === 'self' ? vF : (swapped ? vR : vF);
+const imgSrc = () => !S.mosh ? offSrc() : mode === 'file' ? ((aIsImage || (aHold && wasActive)) ? snap : vA) : (mode === 'snap' || same) ? snap : (mode === 'dual' && swapped ? vR : vF);
+const motSrc = () => mode === 'file' ? vB : !S.mosh ? offSrc() : mode === 'snap' ? vR : (same ? liveVid() : (mode === 'self' ? vF : (swapped ? vF : vR)));
 const srcW = s => s.videoWidth || s.width, srcH = s => s.videoHeight || s.height;
 
 // ---------- WebGL ----------
@@ -365,7 +381,7 @@ uniform vec4 uImgCrop, uMotCrop;
 uniform float uStrength, uStrengthA, uBleed, uRefresh, uKey, uCorrupt, uSeed;
 uniform vec2 uRes;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-uniform int uResid; uniform bool uMirror;
+uniform int uResid; uniform bool uMirror, uBypass;
 vec3 prevAt(vec2 uv){ return texture(uPrev, vec2(uv.x, 1.-uv.y)).rgb; }
 vec3 img(vec2 uv){ if(uMirror) uv.x = 1.-uv.x; return texture(uImg, uv*uImgCrop.xy + uImgCrop.zw).rgb; }
 vec3 mot(vec2 uv){ return texture(uMot, uv*uMotCrop.xy + uMotCrop.zw).rgb; }
@@ -374,16 +390,18 @@ void main(){
   vec2 d = f.rg*255. - 128.;                       // motion vector, in motion-frame pixels
   vec4 fa = texture(uAFlow, vUv);                  // the sound's push, with its own strength
   vec2 da = fa.rg*255. - 128.;
-  vec2 suv = vUv + (d*uStrength + da*uStrengthA)/uMotSize;
+  // mosh off (bypass): no motion smear, just the sound's push on a fresh frame
+  vec2 suv = vUv + (uBypass ? da*uStrengthA : d*uStrength + da*uStrengthA)/uMotSize;
   // macroblock corruption: some 16px blocks copy a different block, like a damaged stream
   if (uCorrupt > 0.) {
     vec2 cell = floor(vUv*uRes/16.);
     vec2 sd = vec2(uSeed*17.31, uSeed*-9.13);
-    if (hash(cell + sd) < uCorrupt*0.06) {
+    if (hash(cell + sd) < uCorrupt*(uBypass ? .25 : .06)) {
       vec2 jump = floor((vec2(hash(cell + sd + 7.7), hash(cell - sd + 13.1)) - .5) * 10. + .5);
       suv += jump*16./uRes;
     }
   }
+  if (uBypass) { o = vec4(img(clamp(suv, 0., 1.)), 1.); return; }
   vec3 c = prevAt(clamp(suv, 0., 1.));
   if (uStrengthA > 0.) f.b = max(f.b, fa.b);
   vec3 fresh = img(vUv);
@@ -927,6 +945,7 @@ function frame(now) {
   gl.uniform1f(u.uKey, keyNext ? 1 : 0);
   gl.uniform1i(u.uResid, S.resid);
   gl.uniform1i(u.uMirror, S.mirror && imgIsFront() ? 1 : 0);
+  gl.uniform1i(u.uBypass, S.mosh ? 0 : 1);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   if (keyNext) { keyNext = false; lastKey = now; }
   cur ^= 1;
@@ -940,7 +959,7 @@ function frame(now) {
     gl.uniform1f(su.uCols, 0.25 + ps * 0.75);
     gl.uniform1f(su.uSeed, Math.floor(now / 33));
     gl.uniform1i(su.uSrc, 0); gl.activeTexture(gl.TEXTURE0);
-    const passes = 2 + Math.round(ps * 10);
+    const passes = S.mosh ? 2 + Math.round(ps * 10) : 4 + Math.round(ps * 28);   // no build-up when mosh is off
     for (let i = 0; i < passes; i++) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb[cur ^ 1].f); gl.viewport(0, 0, W, H);
       gl.bindTexture(gl.TEXTURE_2D, fb[cur].t);
@@ -977,7 +996,8 @@ const MODE_TXT = {
 };
 const fmt = t => isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '–';
 function hud(txt) {
-  $('hud').innerHTML = txt || (mode ? `${MODE_TXT[same && mode !== 'file' ? 'same' : mode]()} · ${fps} fps${bloomNow ? ' · <b>BLOOM</b>' : ''}` : '');
+  const off = () => mode === 'file' ? `mosh off · ${MODE_TXT.file()}` : `mosh off · <b>${imgIsFront() ? 'front' : 'rear'} cam live</b>${mode === 'self' ? '' : ' (⇄ flip)'}`;
+  $('hud').innerHTML = txt || (mode ? `${!S.mosh ? off() : MODE_TXT[same && mode !== 'file' ? 'same' : mode]()} · ${fps} fps${bloomNow ? ' · <b>BLOOM</b>' : ''}` : '');
 }
 
 $('go').onclick = async () => {
@@ -1021,17 +1041,20 @@ function updButtons() {
   $('render').classList.toggle('hide', !f);
   $('tl').classList.toggle('hide', !f);
   setMusicBtns();
-  $('resnap').classList.toggle('hide', f || !(mode === 'snap' || same));
+  $('resnap').classList.toggle('hide', f || !S.mosh || !(mode === 'snap' || same));
+  $('same').classList.toggle('hide', f || !S.mosh);
   $('same').classList.toggle('on', same);
+  $('mosh').classList.toggle('on', S.mosh);
+  $('mosh').textContent = S.mosh ? 'Mosh on' : 'Mosh off';
 }
 // apply a change of swapped/same; undo() puts the old settings back if the cameras fail
 function reconfigure(undo) {
   if (busy) return;
   keyNext = true; prevL = null; updButtons();
   if (mode === 'snap') {
-    snapStill().then(() => hud()).catch(e => {
+    snapRefresh().then(() => hud()).catch(e => {
       undo(); updButtons();
-      snapStill().then(() => hud('camera switch failed: ' + e.message)).catch(() => hud('camera error: ' + e.message));
+      snapRefresh().then(() => hud('camera switch failed: ' + e.message)).catch(() => hud('camera error: ' + e.message));
     });
   } else {
     if (same) grab(liveVid());
@@ -1040,6 +1063,11 @@ function reconfigure(undo) {
 }
 $('swap').onclick = () => { if (busy) return; swapped = !swapped; reconfigure(() => swapped = !swapped); };
 $('same').onclick = () => { if (busy) return; same = !same; reconfigure(() => same = !same); };
+function setMosh(on) {
+  if (S.mosh === on) return;
+  S.mosh = on; reconfigure(() => S.mosh = !on);
+}
+$('mosh').onclick = () => { if (!busy) setMosh(!S.mosh); };
 $('resnap').onclick = () => {
   if (busy) return;
   if (mode !== 'snap') { grab(liveVid()); return; }
@@ -1474,12 +1502,14 @@ const storePresets = list => { try { localStorage.setItem(PKEY, JSON.stringify(l
 function snapshot(name) {
   const o = { name, saved:new Date().toISOString(), S:{}, G:{ routes:G.routes.map(r => ({ ...r })), link:G.link } };
   for (const k of [...P_SLIDERS, ...P_SELECTS]) o.S[k] = S[k];
+  o.S.mosh = S.mosh;
   return o;
 }
 function applyPreset(o) {
   sel = null; updDel();                     // so the strength slider doesn't edit a selected keyframe
   for (const k of P_SLIDERS) if (o.S && k in o.S) { const el = $(k); el.value = o.S[k]; el.dispatchEvent(new Event('input')); }
   for (const k of P_SELECTS) if (o.S && k in o.S) { const el = $(k); el.value = String(o.S[k]); el.dispatchEvent(new Event('change')); }
+  if (o.S && 'mosh' in o.S) { if (mode) setMosh(!!o.S.mosh); else S.mosh = !!o.S.mosh; }
   if (o.G) {
     G.routes = (o.G.routes || []).filter(r => r.src in SIG_NAMES && r.dst in TARGETS).map(r => ({ src:r.src, dst:r.dst, amt:+r.amt || 0 }));
     if ('link' in o.G) { G.link = !!o.G.link; $('link').checked = G.link; }

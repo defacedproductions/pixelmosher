@@ -16,7 +16,7 @@ In ⚙ → Artifacts, six kinds of compression/signal damage, each 0–1 and eac
 - **Color bleed**: colour smears sideways off the picture, like bad VHS or a cheap codec.
 - **RGB split**: red and blue drift apart.
 - **Corruption**: blocks land in the wrong place and then get moshed, like a broken stream.
-  It lives inside the mosh, so it builds up until the next keyframe.
+  It lives inside the mosh, so it builds up until the next keyframe (with Mosh off it flickers per frame instead).
 - **Pixel sort**: bright runs of pixels sort themselves and pour downward in streaks; it also
   builds up until the next keyframe.
 - **Scanline tear**: bands of rows jump sideways (wrapping round), with a rolling tracking glitch.
@@ -105,6 +105,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 
 | Control | What it does |
 |---|---|
+| Mosh on / off | off: a clean, live picture with only the artifacts, sound triggers and sound effects. With the cameras that's one live camera (⇄ Flip picks front/rear), even on phones that can't run two |
 | tap image / ⟲ Key | keyframe: reset to a clean front-camera image |
 | Bloom (hold) | keep re-applying the current motion vectors |
 | ⇄ Flip | swap cameras: front motion moshes the rear image (in snap mode: rear still, front live) |
