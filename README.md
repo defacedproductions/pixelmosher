@@ -71,7 +71,8 @@ loud tracks both pump.
 Found a good look? Name it and tap **★ Save**. A preset stores everything in ⚙ and 🎚
 (strength, bleed, heal, auto keyframe, block size, search range, residual source, sound strength,
 routes, and the Bloom/Key sound link), but not the video mosh timeline. Tap a saved preset to load
-it in any mode. Nothing is ever overwritten: a name that's taken gets a number added ("gold 2").
+it in any mode. Saving never overwrites: a name that's taken gets a number added ("gold 2").
+To change a preset on purpose, load it, adjust, and tap **↻ Update** (it asks first).
 
 Presets live in the browser. Safari can clear a site's saved data if you haven't opened it for a
 while, so use **⤓ Export** to keep a backup file and **⤒ Import** to bring presets back (or onto
