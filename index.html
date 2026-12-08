@@ -28,15 +28,25 @@
     justify-content:center; padding:10px 10px calc(10px + env(safe-area-inset-bottom,0)); background:var(--bg); }
   #bar button { user-select:none; -webkit-user-select:none; }
   #rec.on { background:#e33; border-color:#e33; color:#fff; }
-  #panel { position:fixed; right:10px; bottom:76px; width:min(330px, calc(100% - 20px));
+  .panel { position:fixed; right:10px; bottom:76px; width:min(330px, calc(100% - 20px));
     background:var(--bg); border:1px solid #333; border-radius:14px; padding:12px 14px;
     display:none; max-height:calc(100% - 140px); overflow:auto; }
-  #panel.show { display:block; }
-  #panel label { display:grid; grid-template-columns:1fr auto; gap:2px 10px; margin:8px 0; align-items:center; }
-  #panel label small { grid-column:1 / -1; color:var(--dim); font-size:11px; }
-  #panel input[type=range] { grid-column:1 / -1; width:100%; accent-color:var(--acc); }
-  #panel output { color:var(--acc); }
+  .panel.show { display:block; }
+  .panel label { display:grid; grid-template-columns:1fr auto; gap:2px 10px; margin:8px 0; align-items:center; }
+  .panel label small { grid-column:1 / -1; color:var(--dim); font-size:11px; }
+  .panel input[type=range] { grid-column:1 / -1; width:100%; accent-color:var(--acc); }
+  .panel output { color:var(--acc); }
   .hide { display:none !important; }
+  .panel .col { display:flex; flex-direction:column; align-items:stretch; }
+  .panel .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .panel h3 { margin:6px 0 2px; font-size:12px; font-weight:normal; color:var(--dim); text-transform:uppercase; letter-spacing:.08em; }
+  #meters { display:block; width:100%; height:64px; }
+  .route { display:grid; grid-template-columns:1fr auto 1fr auto; gap:4px 6px; align-items:center; margin:8px 0;
+    padding-bottom:8px; border-bottom:1px solid #2a2a2e; }
+  .route select { padding:6px; font-size:12px; min-width:0; }
+  .route button { padding:6px 10px; }
+  .route input { grid-column:1 / -1; width:100%; accent-color:var(--acc); }
+  .panel input[type=file] { color:var(--dim); font:inherit; font-size:12px; max-width:100%; }
   .screen { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center;
     justify-content:center; gap:14px; padding:24px; text-align:center; background:#000; z-index:5; overflow:auto; }
   .screen h2 { margin:0; font-size:22px; letter-spacing:.06em; }
@@ -65,6 +75,7 @@
 <video id="vRear" playsinline muted autoplay></video>
 <video id="vA" playsinline muted loop preload="auto"></video>
 <video id="vB" playsinline muted preload="auto"></video>
+<audio id="music" loop preload="auto"></audio>
 
 <div id="start" class="screen">
   <h1>pixel<span>mosher</span></h1>
@@ -81,8 +92,8 @@
   <p>The motion video's movement smears the picture.</p>
   <label class="pick"><span><b>1</b> · Picture: a video or photo</span>
     <input type="file" id="fA" accept="video/*,image/*"></label>
-  <label class="pick"><span><b>2</b> · Motion: a video</span>
-    <input type="file" id="fB" accept="video/*"></label>
+  <label class="pick"><span><b>2</b> · Motion: a video, or a song (the sound does the moshing)</span>
+    <input type="file" id="fB" accept="video/*,audio/*"></label>
   <label class="opt">Picture video
     <select id="aMode"><option value="play">plays along</option><option value="hold">holds its first frame</option></select></label>
   <label class="opt">Sound from
@@ -112,11 +123,12 @@
   <button id="play" class="hide">▶ Play</button>
   <button id="render" class="hide" title="Play from the start and save the result">● Render</button>
   <button id="still">⤓ Still</button>
+  <button id="gcfg" title="Audio ⇄ video glitch routing">🎚</button>
   <button id="cfg">⚙</button>
   <button id="menu" title="Back to the start screen">☰</button>
 </div>
 
-<div id="panel">
+<div id="panel" class="panel">
   <label>Strength <output id="o_strength"></output>
     <input id="strength" type="range" min="0" max="4" step="0.05" value="1">
     <small>How far the rear camera's motion pushes the pixels</small></label>
@@ -138,6 +150,23 @@
     <small>Largest motion it can detect per frame (slower when higher)</small></label>
   <label>Mirror image cam <input id="mirror" type="checkbox" checked></label>
   <label>Record sound (mic) <input id="sound" type="checkbox" checked></label>
+</div>
+
+<div id="gpanel" class="panel">
+  <h3>signals</h3>
+  <canvas id="meters"></canvas>
+  <label>Preset <select id="preset"></select></label>
+  <h3>routes</h3>
+  <div id="routes"></div>
+  <button id="addRoute">+ Add route</button>
+  <h3>sound</h3>
+  <label>Listen to
+    <select id="ain"><option value="auto">auto</option><option value="mic">microphone</option><option value="play">music / videos</option></select>
+    <small>Auto: the soundtrack in video mosh. With the cameras: the music file if loaded, otherwise the mic.</small></label>
+  <label class="col">Music <input type="file" id="fM" accept="audio/*">
+    <small>Plays along, can drive the mosh, gets glitched and is recorded.</small></label>
+  <div class="row"><button id="mPlay" class="hide">▶ Music</button><button id="mDel" class="hide">✕ Remove</button></div>
+  <label>Bloom &amp; Key also freeze / clean the sound <input id="link" type="checkbox" checked></label>
 </div>
 
 <script>
@@ -362,22 +391,28 @@ const mc = document.createElement('canvas');
 const mx = mc.getContext('2d', { willReadFrequently:true });
 let MW = 0, MH = 0, prevL = null, curL = null, flow = null, GW = 0, GH = 0;
 
-function estimate(src) {
-  const B = S.block, R = S.range;
-  const mw = 192, mh = Math.max(B * 2, Math.round(mw * H / W / B) * B);
-  if (mw !== MW || mh !== MH || !prevL) {
+function ensureFlowSize() {
+  const B = S.block, mw = 192, mh = Math.max(B * 2, Math.round(mw * H / W / B) * B);
+  if (mw !== MW || mh !== MH || !prevL || !flow || flow.length !== (mw / B) * (mh / B) * 4) {
     MW = mw; MH = mh; mc.width = MW; mc.height = MH;
     GW = MW / B; GH = MH / B;
-    flow = new Uint8Array(GW * GH * 4);
+    flow = new Uint8Array(GW * GH * 4); neutralFlow();
     curL = new Uint8Array(MW * MH);
+    return true;
   }
+  return false;
+}
+function estimate(src) {
+  const B = S.block, R = S.range;
+  ensureFlowSize();
   const [sx, sy, ox, oy] = crop(srcW(src), srcH(src));
   mx.drawImage(src, ox * srcW(src), oy * srcH(src), sx * srcW(src), sy * srcH(src), 0, 0, MW, MH);
   const d = mx.getImageData(0, 0, MW, MH).data;
   for (let i = 0, j = 0; i < curL.length; i++, j += 4) curL[i] = (d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8;
-  if (!prevL || prevL.length !== curL.length) { prevL = curL.slice(); flow.fill(0); return false; }
+  if (!prevL || prevL.length !== curL.length) { prevL = curL.slice(); neutralFlow(); return false; }
 
   const L = curL, P = prevL, BB = B * B;
+  let magSum = 0, resSum = 0;
   for (let by = 0; by < GH; by++) for (let bx = 0; bx < GW; bx++) {
     const x0 = bx * B, y0 = by * B;
     const sad = (dx, dy, lim) => {
@@ -405,9 +440,225 @@ function estimate(src) {
     flow[k] = 128 + bdx; flow[k + 1] = 128 + bdy;
     flow[k + 2] = Math.min(255, best / BB * 2);      // residual
     flow[k + 3] = 255;
+    magSum += Math.abs(bdx) + Math.abs(bdy); resSum += flow[k + 2];
   }
+  SIG.motion = sm(SIG.motion, c01(magSum / (GW * GH) / (R * 0.25)), 0.5);
+  SIG.change = sm(SIG.change, c01(resSum / (GW * GH) / 25), 0.5);
   const t = prevL; prevL = curL; curL = t;
   return true;
+}
+
+// ---------- audio engine ----------
+// The glitch processor: stutter (repeat slices), freeze (loop ~90 ms), crunch (bitcrush +
+// sample-rate reduction) and tape (slow down, then spin back up to catch the live sound).
+const WORKLET = `
+class Glitch extends AudioWorkletProcessor {
+  static get parameterDescriptors() {
+    return ['stutter', 'freeze', 'crunch', 'tape'].map(name => ({ name, defaultValue:0, minValue:0, maxValue:1, automationRate:'k-rate' }));
+  }
+  constructor() {
+    super();
+    this.N = Math.floor(sampleRate * 4);
+    this.buf = [new Float32Array(this.N), new Float32Array(this.N)];
+    this.w = 0; this.lag = 0;
+    this.sp = 0; this.sLen = 1; this.rep = false; this.repAt = 0; this.rc = 0;
+    this.frz = false; this.fAt = 0; this.fLen = 1; this.fp = 0;
+    this.hold = 0; this.hv = [0, 0];
+    this.port.onmessage = e => { if (e.data === 'clean') { this.lag = 0; this.rep = false; } };
+  }
+  rd(c, pos) {
+    const N = this.N, i = Math.floor(pos), f = pos - i, b = this.buf[c];
+    const x = b[((i % N) + N) % N], y = b[(((i + 1) % N) + N) % N];
+    return x + (y - x) * f;
+  }
+  process(inputs, outputs, p) {
+    const inp = inputs[0] || [], out = outputs[0], n = out[0].length, N = this.N;
+    const st = p.stutter[0], fz = p.freeze[0] > 0.5, cr = p.crunch[0], tp = p.tape[0];
+    for (let i = 0; i < n; i++) {
+      const w = this.w + i;
+      for (let c = 0; c < 2; c++) { const s = inp[c] || inp[0]; this.buf[c][w % N] = s ? s[i] : 0; }
+    }
+    if (fz && !this.frz) { this.frz = true; this.fLen = Math.floor(sampleRate * 0.09); this.fAt = this.w - this.lag - this.fLen; this.fp = 0; }
+    if (!fz) this.frz = false;
+    let rate;
+    if (tp > 0.02) rate = 1 - tp * 0.85;
+    else rate = this.lag > 1 ? 1 + Math.min(1, this.lag / (sampleRate * 0.25)) : 1;
+    const maxLag = N - sampleRate * 0.5 - n * 2;
+    const sLen = Math.max(64, Math.floor(sampleRate * (0.025 + (1 - st) * 0.18)));
+    const holdN = 1 + Math.floor(cr * cr * 24), q = Math.pow(2, 16 - cr * 13), crunch = cr > 0.02;
+    for (let i = 0; i < n; i++) {
+      const w = this.w + i;
+      this.lag = Math.min(maxLag, Math.max(0, this.lag + (1 - rate)));
+      let pos = w - this.lag;
+      if (++this.sp >= this.sLen) {
+        const was = this.rep;
+        this.sp = 0; this.sLen = sLen;
+        // repeat the last slice a few times (more with more stutter), then move on
+        this.rep = st > 0.03 && Math.random() < st * 0.8 && this.rc < 1 + Math.floor(st * 5);
+        this.rc = this.rep ? this.rc + 1 : 0;
+        if (this.rep && !was) this.repAt = pos - sLen;
+      }
+      if (this.rep) pos = this.repAt + this.sp;
+      if (this.frz) pos = this.fAt + (this.fp++ % this.fLen);
+      for (let c = 0; c < out.length; c++) {
+        const ch = c & 1;
+        let v;
+        if (crunch && this.hold > 0) v = this.hv[ch];
+        else { v = this.rd(ch, pos); if (crunch) v = Math.round(v * q) / q; this.hv[ch] = v; }
+        out[c][i] = v;
+      }
+      if (crunch) this.hold = this.hold > 0 ? this.hold - 1 : holdN - 1; else this.hold = 0;
+    }
+    this.w += n;
+    return true;
+  }
+}
+registerProcessor('glitch', Glitch);
+`;
+const music = $('music');
+let actx = null, aDest = null, playBus = null, micBus = null, gP = null, gM = null;
+let analyser = null, fbuf = new Uint8Array(1024), tbuf = new Float32Array(2048), anIn = null, musicLoaded = false;
+let micStream = null, micNode = null; const micUsers = new Set();
+const c01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+
+function audioInit() {
+  if (actx) { actx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  actx = new AC();
+  aDest = actx.createMediaStreamDestination();
+  playBus = actx.createGain(); micBus = actx.createGain();
+  analyser = actx.createAnalyser(); analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.6;
+  fbuf = new Uint8Array(analyser.frequencyBinCount); tbuf = new Float32Array(analyser.fftSize);
+  for (const el of [vA, vB, music]) actx.createMediaElementSource(el).connect(playBus);
+  // straight through until the glitch processor has loaded
+  playBus.connect(actx.destination); playBus.connect(aDest); micBus.connect(aDest);
+  routeAnalyser();
+  if (actx.audioWorklet && window.AudioWorkletNode) {
+    const url = URL.createObjectURL(new Blob([WORKLET], { type:'application/javascript' }));
+    actx.audioWorklet.addModule(url)
+      .catch(() => actx.audioWorklet.addModule('data:application/javascript;charset=utf-8,' + encodeURIComponent(WORKLET)))
+      .then(() => {
+      gP = new AudioWorkletNode(actx, 'glitch', { outputChannelCount:[2] });
+      gM = new AudioWorkletNode(actx, 'glitch', { outputChannelCount:[2] });
+      playBus.disconnect(); playBus.connect(gP); gP.connect(actx.destination); gP.connect(aDest);
+      micBus.disconnect(); micBus.connect(gM); gM.connect(aDest);   // mic is never sent to the speaker
+      anIn = null; routeAnalyser();
+    }).catch(e => console.warn('audio glitch unavailable:', e));
+  }
+}
+const useMicForAnalysis = () => G.ain === 'mic' || (G.ain === 'auto' && mode && mode !== 'file' && !musicLoaded);
+function routeAnalyser() {
+  if (!actx) return;
+  const want = useMicForAnalysis() ? micBus : playBus;
+  if (anIn === want) return;
+  if (anIn) try { anIn.disconnect(analyser); } catch (e) {}
+  anIn = want; anIn.connect(analyser);
+}
+async function ensureMic(user) {
+  micUsers.add(user);
+  if (micStream) return true;
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false }, video:false });
+  } catch (e) { micUsers.delete(user); return false; }
+  if (actx) { micNode = actx.createMediaStreamSource(micStream); micNode.connect(micBus); }
+  return true;
+}
+function releaseMic(user) {
+  micUsers.delete(user);
+  if (micUsers.size || !micStream) return;
+  stop(micStream); micStream = null;
+  if (micNode) { micNode.disconnect(); micNode = null; }
+}
+// the mic is only on when something needs it
+const AUDIO_SIGS = ['level', 'bass', 'mid', 'high', 'beat'];
+function updMic() {
+  routeAnalyser();
+  const need = mode && useMicForAnalysis() && G.routes.some(r => AUDIO_SIGS.includes(r.src) || r.dst === 'amotion');
+  if (need) ensureMic('an').then(ok => { if (!ok) hud('no microphone access: sound-driven routes are silent'); });
+  else releaseMic('an');
+}
+
+// ---------- signals & routing ----------
+const SIG = { level:0, bass:0, mid:0, high:0, beat:0, motion:0, change:0 };
+const SIG_NAMES = { level:'loudness', bass:'bass', mid:'mids', high:'treble', beat:'beat', motion:'motion', change:'pic change' };
+const TARGETS = { strength:'mosh strength', bleed:'residual bleed', bloom:'bloom', key:'keyframe', amotion:'sound shoves pixels',
+  stutter:'sound stutter', freeze:'sound freeze', crunch:'sound crunch', tape:'tape slow' };
+const PRESETS = {
+  'off': [],
+  'bass smear': [['bass', 'strength', 0.8]],
+  'beat cuts': [['beat', 'key', 1], ['level', 'strength', 0.5]],
+  'beat bloom': [['beat', 'bloom', 1], ['level', 'stutter', 0.3]],
+  'sound shoves pixels': [['level', 'amotion', 1], ['high', 'bleed', 0.4]],
+  'motion stutter': [['motion', 'stutter', 1], ['change', 'crunch', 0.6]],
+  'motion tape': [['motion', 'tape', 0.8], ['beat', 'key', 1]],
+  'chaos': [['bass', 'strength', 0.6], ['beat', 'bloom', 1], ['motion', 'stutter', 0.8], ['change', 'crunch', 0.5], ['level', 'amotion', 0.5]],
+};
+const G = { ain:'auto', link:true, routes:[] };
+let T = {}, keyGate = false, bassAvg = 0, lastBeat = 0, bloomNow = false;
+const sm = (a, b, k) => a + (b - a) * k;
+
+// auto-gain: each signal is measured against its own recent range, so it pumps with the
+// music instead of sitting flat (quiet track) or pinned at the top (loud track)
+const AGC = {};
+function agc(k, v) {
+  const a = AGC[k] || (AGC[k] = { lo:v, hi:v + 1e-3 });
+  a.hi = Math.max(v, a.hi * 0.997 + a.lo * 0.003);          // peak, slowly falling
+  a.lo = v < a.lo ? sm(a.lo, v, 0.3) : sm(a.lo, v, 0.005);   // floor, slowly rising
+  if (a.hi < 0.02) return 0;                                  // silence
+  return c01((v - a.lo) / Math.max(1e-3, a.hi - a.lo));
+}
+function readAudio(now) {
+  if (!analyser) return;
+  analyser.getByteFrequencyData(fbuf);
+  analyser.getFloatTimeDomainData(tbuf);
+  let rms = 0; for (let i = 0; i < tbuf.length; i++) rms += tbuf[i] * tbuf[i];
+  rms = Math.sqrt(rms / tbuf.length);
+  const hz = actx.sampleRate / 2 / fbuf.length;
+  const band = (f0, f1) => {
+    const a = Math.max(1, Math.floor(f0 / hz)), b = Math.max(a + 1, Math.floor(f1 / hz));
+    let s = 0; for (let i = a; i < b; i++) s += fbuf[i];
+    return s / (b - a) / 255;
+  };
+  const bass = band(30, 150);
+  SIG.level = sm(SIG.level, agc('level', rms), 0.5);
+  SIG.bass = sm(SIG.bass, agc('bass', bass), 0.6);
+  SIG.mid = sm(SIG.mid, agc('mid', band(150, 2000)), 0.6);
+  SIG.high = sm(SIG.high, agc('high', band(2000, 12000)), 0.6);
+  if (bass > bassAvg * 1.3 + 0.03 && bass > 0.2 && now - lastBeat > 200) { SIG.beat = 1; lastBeat = now; }
+  else SIG.beat *= 0.85;
+  bassAvg = bassAvg * 0.95 + bass * 0.05;
+}
+function applyRoutes() {
+  T = { strength:0, bleed:0, bloom:0, key:0, amotion:0, stutter:0, freeze:0, crunch:0, tape:0 };
+  for (const r of G.routes) T[r.dst] += SIG[r.src] * r.amt;
+}
+const apLast = {};
+function setAP(name, v) {
+  if (!gP || Math.abs((apLast[name] ?? -1) - v) < 0.01) return;
+  apLast[name] = v;
+  for (const g of [gP, gM]) g.parameters.get(name).setTargetAtTime(v, actx.currentTime, 0.015);
+}
+function cleanAudio() { if (G.link && gP) { gP.port.postMessage('clean'); gM.port.postMessage('clean'); } }
+
+// ---------- sound → motion: each frequency band shoves a strip of blocks ----------
+function neutralFlow() { for (let k = 0; k < flow.length; k += 4) { flow[k] = 128; flow[k + 1] = 128; flow[k + 2] = 0; flow[k + 3] = 255; } }
+function addAudioMotion(am, now) {
+  if (!analyser) return;
+  const R = S.range, hz = actx.sampleRate / 2 / fbuf.length, t = now / 1000;
+  for (let by = 0; by < GH; by++) {
+    const b = 1 - by / Math.max(1, GH - 1);              // bottom rows = bass, top rows = treble
+    const i = Math.min(fbuf.length - 1, Math.round(40 * Math.pow(300, b) / hz));
+    const e = Math.pow(fbuf[i] / 255, 1.5) * (1 + b);
+    const dx = Math.round((Math.sin(by * 0.8 + t * 0.7) > 0 ? 1 : -1) * e * am * R);
+    for (let bx = 0; bx < GW; bx++) {
+      const k = (by * GW + bx) * 4;
+      const dy = Math.round(SIG.beat * am * R * 0.5 * Math.sin(bx * 0.9 + t * 3));
+      flow[k] = Math.max(0, Math.min(255, flow[k] + dx));
+      flow[k + 1] = Math.max(0, Math.min(255, flow[k + 1] + dy));
+      flow[k + 2] = Math.min(255, flow[k + 2] + e * am * 120);
+    }
+  }
 }
 
 // ---------- render loop ----------
@@ -415,6 +666,8 @@ let lastMotT = -1, fps = 0, frames = 0, fpsT = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   if (busy || !mode) return;
+  readAudio(now); applyRoutes();
+  if ($('gpanel').classList.contains('show')) drawMeters();
   let strength = S.strength;
   if (mode === 'file') {
     const t = vB.currentTime, act = activeAt(t);
@@ -424,8 +677,20 @@ function frame(now) {
     if (keys.length) { strength = interp(t); if (playing()) syncSlider(); }
     drawTL();
   }
+  strength += T.strength * 3;
+  bloomNow = bloom || T.bloom > 0.5;
+  if (T.key > 0.5 && !keyGate) { keyNext = true; cleanAudio(); }
+  keyGate = T.key > 0.5;
+  // sound glitches (silent outside the in/out sections of a video mosh)
+  const aOn = mode !== 'file' || wasActive;
+  setAP('stutter', aOn ? c01(T.stutter) : 0);
+  setAP('freeze', aOn && ((G.link && bloomNow) || T.freeze > 0.5) ? 1 : 0);
+  setAP('crunch', aOn ? c01(T.crunch) : 0);
+  setAP('tape', aOn ? c01(T.tape) : 0);
+
   const is = imgSrc(), ms = motSrc();
-  if (!srcW(is) || !srcW(ms)) return;
+  const audioOnly = mode === 'file' && !vB.videoWidth;        // a song as the motion source
+  if (!srcW(is) || (!audioOnly && !srcW(ms))) return;
 
   let w = srcW(is), h = srcH(is); const sc = Math.min(1, 960 / Math.max(w, h));
   w = Math.round(w * sc); h = Math.round(h * sc);
@@ -437,14 +702,18 @@ function frame(now) {
     imgDirty = false;
   }
   // only step the mosh when the motion camera delivers a new frame
-  if (ms.currentTime === lastMotT && !keyNext) return;
+  if (audioOnly ? (!playing() && !keyNext) : (ms.currentTime === lastMotT && !keyNext)) return;
   lastMotT = ms.currentTime;
-  const got = estimate(ms);
-  if (got && !bloom) {
+  let got;
+  if (audioOnly) { ensureFlowSize(); neutralFlow(); got = true; }
+  else got = estimate(ms);
+  const am = c01(T.amotion) + (audioOnly ? 1 : 0);
+  if (am > 0 && flow) { if (!got) neutralFlow(); addAudioMotion(am, now); got = true; }
+  if (got && !bloomNow) {
     gl.bindTexture(gl.TEXTURE_2D, tFlow);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GW, GH, 0, gl.RGBA, gl.UNSIGNED_BYTE, flow);
   }
-  if (S.resid === 1) {
+  if (S.resid === 1 && !audioOnly) {
     gl.bindTexture(gl.TEXTURE_2D, tMot);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ms);
   }
@@ -457,9 +726,9 @@ function frame(now) {
   bind(0, src.t, 'uPrev'); bind(1, tImg, 'uImg'); bind(2, tMot, 'uMot'); bind(3, tFlow, 'uFlow');
   gl.uniform2f(u.uMotSize, MW, MH);
   gl.uniform4fv(u.uImgCrop, crop(srcW(is), srcH(is)));
-  gl.uniform4fv(u.uMotCrop, crop(srcW(ms), srcH(ms)));
-  gl.uniform1f(u.uStrength, bloom ? Math.max(strength, 0.5) : strength);
-  gl.uniform1f(u.uBleed, bloom ? 0 : S.bleed);
+  gl.uniform4fv(u.uMotCrop, audioOnly ? [1, 1, 0, 0] : crop(srcW(ms), srcH(ms)));
+  gl.uniform1f(u.uStrength, bloomNow ? Math.max(strength, 0.5) : strength);
+  gl.uniform1f(u.uBleed, bloomNow ? 0 : c01(S.bleed + T.bleed));
   gl.uniform1f(u.uRefresh, S.refresh);
   gl.uniform1f(u.uKey, keyNext ? 1 : 0);
   gl.uniform1i(u.uResid, S.resid);
@@ -488,7 +757,7 @@ const MODE_TXT = {
 };
 const fmt = t => isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '–';
 function hud(txt) {
-  $('hud').innerHTML = txt || (mode ? `${MODE_TXT[same && mode !== 'file' ? 'same' : mode]()} · ${fps} fps${bloom ? ' · <b>BLOOM</b>' : ''}` : '');
+  $('hud').innerHTML = txt || (mode ? `${MODE_TXT[same && mode !== 'file' ? 'same' : mode]()} · ${fps} fps${bloomNow ? ' · <b>BLOOM</b>' : ''}` : '');
 }
 
 $('go').onclick = async () => {
@@ -500,11 +769,12 @@ $('go').onclick = async () => {
   swapped = false; same = false; mode = null;
   try {
     initGL();
+    audioInit();
     await startCams();
     $('start').classList.add('hide'); $('bar').classList.remove('hide');
     updButtons();
     keyNext = true; hud();
-    startLoop();
+    startLoop(); updMic();
   } catch (e) {
     console.error(e);
     msg.textContent = (e && e.name === 'NotAllowedError') ? 'Camera permission was denied.' : 'Could not start: ' + (e.message || e);
@@ -512,8 +782,8 @@ $('go').onclick = async () => {
   }
 };
 
-$('key').onclick = () => keyNext = true;
-cv.addEventListener('pointerdown', () => { keyNext = true; $('panel').classList.remove('show'); });
+$('key').onclick = () => { keyNext = true; cleanAudio(); };
+cv.addEventListener('pointerdown', () => { keyNext = true; cleanAudio(); $('panel').classList.remove('show'); $('gpanel').classList.remove('show'); });
 const bl = $('bloom');
 const bloomOn = e => { e.preventDefault(); bloom = true; bl.classList.add('on'); hud(); };
 const bloomOff = () => { bloom = false; bl.classList.remove('on'); hud(); };
@@ -530,6 +800,7 @@ function updButtons() {
   $('play').classList.toggle('hide', !f);
   $('render').classList.toggle('hide', !f);
   $('tl').classList.toggle('hide', !f);
+  setMusicBtns();
   $('resnap').classList.toggle('hide', f || !(mode === 'snap' || same));
   $('same').classList.toggle('on', same);
 }
@@ -556,7 +827,15 @@ $('resnap').onclick = () => {
   if (same && liveFront === !swapped) { grab(vR); return; }
   snapStill().then(() => hud()).catch(e => hud('resnap failed: ' + e.message));
 };
-$('cfg').onclick = () => { $('panel').style.bottom = $('bar').offsetHeight + 10 + 'px'; $('panel').classList.toggle('show'); };
+function togglePanel(id) {
+  for (const o of ['panel', 'gpanel']) {
+    const el = $(o);
+    if (o === id) { el.style.bottom = $('bar').offsetHeight + 10 + 'px'; el.classList.toggle('show'); }
+    else el.classList.remove('show');
+  }
+}
+$('cfg').onclick = () => togglePanel('panel');
+$('gcfg').onclick = () => togglePanel('gpanel');
 
 function download(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
@@ -594,17 +873,15 @@ $('rec').onclick = async () => {
   if (recBusy) return;
   if (!canRecord()) { hud('recording is not supported in this browser'); return; }
   recBusy = true;
-  // microphone: only switched on while recording
-  let mic = null;
-  if (S.sound) {
-    try {
-      mic = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false }, video:false });
-    } catch (e) { hud('no microphone access, recording without sound'); }
-  }
+  // microphone: only switched on while recording (or while sound drives the mosh)
+  let mic = false;
+  if (S.sound) { mic = await ensureMic('rec'); if (!mic) hud('no microphone access, recording without mic'); }
+  // through the audio engine the recording gets the glitched mic and the music
+  const tracks = aDest ? aDest.stream.getAudioTracks() : (mic && micStream ? micStream.getAudioTracks() : []);
   try {
-    startRecorder(mic ? mic.getAudioTracks() : [], () => { stop(mic); btn.classList.remove('on'); btn.textContent = '● Rec'; });
+    startRecorder(tracks, () => { releaseMic('rec'); btn.classList.remove('on'); btn.textContent = '● Rec'; });
   } catch (e) {
-    stop(mic); recBusy = false; hud('could not start recording: ' + e.message); return;
+    releaseMic('rec'); recBusy = false; hud('could not start recording: ' + e.message); return;
   }
   recBusy = false;
   btn.classList.add('on'); btn.textContent = mic ? '■ Stop 🎙' : '■ Stop';
@@ -613,7 +890,6 @@ $('rec').onclick = async () => {
 // ---------- video mosh ----------
 const vA = $('vA'), vB = $('vB');
 let aHold = false, aIsImage = false, fileA = null, fileB = null;
-let actx = null, aDest = null;
 
 function stopCams() {
   stop(frontStream); stop(rearStream); frontStream = rearStream = null;
@@ -621,7 +897,7 @@ function stopCams() {
 }
 function toMenu() {
   if (rec) rec.stop();
-  stopCams(); vA.pause(); vB.pause();
+  stopCams(); vA.pause(); vB.pause(); music.pause(); releaseMic('an');
   mode = null; same = false; swapped = false;
   $('bar').classList.add('hide'); $('panel').classList.remove('show'); $('vsetup').classList.add('hide');
   $('start').classList.remove('hide'); $('go').disabled = false; $('msg').textContent = ''; hud(' ');
@@ -664,14 +940,6 @@ const seek = (v, t) => new Promise(r => {
   v.addEventListener('seeked', done, { once:true });
   v.currentTime = t;
 });
-// route the videos' sound through Web Audio so it can be heard and recorded
-function audioInit() {
-  if (actx) { actx.resume(); return; }
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return;
-  actx = new AC(); aDest = actx.createMediaStreamDestination();
-  for (const v of [vA, vB]) { const n = actx.createMediaElementSource(v); n.connect(actx.destination); n.connect(aDest); }
-}
 function setSound() {
   const snd = $('snd').value;
   vA.muted = aIsImage || snd !== 'a'; vB.muted = snd !== 'b';
@@ -697,7 +965,7 @@ $('vgo').onclick = async () => {
     mode = 'file';
     $('vsetup').classList.add('hide'); $('bar').classList.remove('hide');
     updButtons(); setPlayBtn(); msg.textContent = '';
-    startLoop(); hud();
+    startLoop(); hud(); updMic();
   } catch (e) {
     console.error(e); msg.textContent = 'Could not load: ' + (e.message || e);
   }
@@ -707,6 +975,7 @@ $('vgo').onclick = async () => {
 async function rewind() {
   vA.pause(); vB.pause();
   await Promise.all([seek(vB, 0), aIsImage ? 0 : seek(vA, 0)]);
+  if (musicLoaded) music.currentTime = 0;
   keyNext = true; prevL = null; wasActive = false;
 }
 const playing = () => !vB.paused && !vB.ended;
@@ -716,17 +985,18 @@ async function playBoth() {
   if (vB.ended) await rewind();
   setSound();
   const ps = [vB.play()];
+  if (musicLoaded) { music.currentTime = vB.currentTime % (music.duration || 1); ps.push(music.play()); }
   if (!aIsImage) ps.push(vA.play());
   await Promise.all(ps);
   setPlayBtn();
 }
-function pauseBoth() { vA.pause(); vB.pause(); setPlayBtn(); }
+function pauseBoth() { vA.pause(); vB.pause(); if (musicLoaded) music.pause(); setPlayBtn(); }
 $('play').onclick = () => {
   if (rendering) return;
   if (playing()) pauseBoth(); else playBoth().catch(e => hud('play failed: ' + e.message));
 };
 vB.addEventListener('ended', () => {
-  vA.pause(); setPlayBtn();
+  vA.pause(); if (musicLoaded) music.pause(); setPlayBtn();
   if (rendering && rec) rec.stop();
 });
 vB.addEventListener('timeupdate', () => mode === 'file' && hud());
@@ -843,6 +1113,7 @@ async function scrub(t) {
   while (seekWant != null) {
     const w = seekWant; seekWant = null;
     await Promise.all([seek(vB, w), aIsImage ? 0 : seek(vA, w % (vA.duration || 1))]);
+    if (musicLoaded) music.currentTime = w % (music.duration || 1);
   }
   seekBusy = false; hud();
 }
@@ -897,6 +1168,80 @@ $('tDel').onclick = () => {
   else regions = regions.filter(r => r !== sel.ref);
   sel = null; updDel();
 };
+
+// ---------- glitch panel ----------
+const sel_ = (opts, v) => { const el = document.createElement('select');
+  for (const [k, t] of Object.entries(opts)) { const o = document.createElement('option'); o.value = k; o.textContent = t; el.appendChild(o); }
+  el.value = v; return el; };
+function renderRoutes() {
+  const box = $('routes'); box.innerHTML = '';
+  if (!G.routes.length) box.innerHTML = '<small style="color:var(--dim)">No routes. Pick a preset or add one.</small>';
+  G.routes.forEach((r, i) => {
+    const row = document.createElement('div'); row.className = 'route';
+    const src = sel_(SIG_NAMES, r.src), dst = sel_(TARGETS, r.dst), arrow = document.createElement('span'), del = document.createElement('button');
+    arrow.textContent = '→'; del.textContent = '✕';
+    const amt = document.createElement('input'); amt.type = 'range'; amt.min = 0; amt.max = 1; amt.step = 0.01; amt.value = r.amt;
+    src.onchange = () => { r.src = src.value; updMic(); };
+    dst.onchange = () => { r.dst = dst.value; updMic(); };
+    amt.oninput = () => r.amt = +amt.value;
+    del.onclick = () => { G.routes.splice(i, 1); $('preset').value = ''; renderRoutes(); updMic(); };
+    row.append(src, arrow, dst, del, amt); box.appendChild(row);
+  });
+}
+{
+  const ps = $('preset');
+  const o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'custom'; o0.hidden = true; ps.appendChild(o0);
+  for (const k of Object.keys(PRESETS)) { const o = document.createElement('option'); o.value = k; o.textContent = k; ps.appendChild(o); }
+  ps.value = 'off';
+  ps.onchange = () => {
+    if (!ps.value) return;
+    G.routes = PRESETS[ps.value].map(([src, dst, amt]) => ({ src, dst, amt }));
+    renderRoutes(); updMic();
+  };
+}
+$('addRoute').onclick = () => { G.routes.push({ src:'bass', dst:'strength', amt:0.6 }); $('preset').value = ''; renderRoutes(); updMic(); };
+$('ain').onchange = e => { G.ain = e.target.value; updMic(); };
+$('link').onchange = e => { G.link = e.target.checked; };
+renderRoutes();
+
+function setMusicBtns() {
+  $('mDel').classList.toggle('hide', !musicLoaded);
+  $('mPlay').classList.toggle('hide', !musicLoaded || mode === 'file');
+  $('mPlay').textContent = music.paused ? '▶ Music' : '❚❚ Music';
+}
+$('fM').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  audioInit();
+  if (music.src) URL.revokeObjectURL(music.src);
+  music.src = URL.createObjectURL(f); musicLoaded = true;
+  if (mode === 'file') { if (playing()) { music.currentTime = vB.currentTime % 1; music.play().catch(() => {}); } }
+  else music.play().catch(() => {}).finally(setMusicBtns);
+  setMusicBtns(); updMic();
+};
+$('mPlay').onclick = () => { audioInit(); if (music.paused) music.play().catch(() => {}).finally(setMusicBtns); else { music.pause(); setMusicBtns(); } };
+$('mDel').onclick = () => {
+  music.pause(); if (music.src) URL.revokeObjectURL(music.src);
+  music.removeAttribute('src'); music.load(); musicLoaded = false; $('fM').value = '';
+  setMusicBtns(); updMic();
+};
+music.addEventListener('loadedmetadata', () => { if (mode === 'file') music.currentTime = vB.currentTime % (music.duration || 1); });
+
+const mcv = $('meters'), mctx2 = mcv.getContext('2d');
+const METER_NAMES = { level:'loud', bass:'bass', mid:'mids', high:'treble', beat:'beat', motion:'motion', change:'change' };
+function drawMeters() {
+  const dpr = devicePixelRatio || 1, w = mcv.clientWidth, h = mcv.clientHeight;
+  if (!w) return;
+  if (mcv.width !== Math.round(w * dpr) || mcv.height !== Math.round(h * dpr)) { mcv.width = Math.round(w * dpr); mcv.height = Math.round(h * dpr); }
+  mctx2.setTransform(dpr, 0, 0, dpr, 0, 0); mctx2.clearRect(0, 0, w, h);
+  const ks = Object.keys(SIG), bw = w / ks.length;
+  mctx2.font = '9px ui-monospace,Menlo,monospace'; mctx2.textAlign = 'center';
+  ks.forEach((k, i) => {
+    const v = c01(SIG[k]), x = i * bw + 3, bh = (h - 16) * v;
+    mctx2.fillStyle = '#26262b'; mctx2.fillRect(x, 0, bw - 6, h - 16);
+    mctx2.fillStyle = AUDIO_SIGS.includes(k) ? '#ffd23f' : '#ff2e88'; mctx2.fillRect(x, h - 16 - bh, bw - 6, bh);
+    mctx2.fillStyle = '#8a8a8a'; mctx2.fillText(METER_NAMES[k], i * bw + bw / 2, h - 3);
+  });
+}
 })();
 </script>
 </body>

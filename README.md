@@ -35,6 +35,30 @@ Video mosh has a timeline under the picture (pink = moshing, yellow line = stren
 - **✕** deletes the selected dot or section.
 - With "holds its first frame", the picture freezes at each In point.
 
+## Glitch routing (🎚)
+
+Sound and picture glitch each other. The 🎚 panel connects **signals** to **targets**:
+
+| Signals | Targets |
+|---|---|
+| loudness, bass, mids, treble, beat (from the sound) | mosh strength, residual bleed, bloom, keyframe |
+| motion, picture change (from the motion source) | sound shoves pixels (each frequency band pushes a strip of the picture) |
+| | sound stutter, sound freeze, sound crunch, tape slow |
+
+Pick a **preset** (bass smear, beat cuts, beat bloom, sound shoves pixels, motion stutter,
+motion tape, chaos) or build your own routes. Each route has an amount slider.
+
+- **Listen to**: auto uses the soundtrack in video mosh; with the cameras it uses the music file
+  if one is loaded, otherwise the microphone (switched on only while something needs it).
+- **Music**: load a song to play along. It can drive the mosh, gets glitched, and is recorded.
+- **Bloom & Key** also freeze / clean the sound (on by default).
+- In video mosh, the sound is only glitched inside the In/Out sections, like the picture.
+- In video mosh the motion source can be **a song** instead of a video: the sound alone moshes the picture.
+- The mic is never played through the speaker (no feedback); it goes only into recordings.
+
+Signals adapt to the material (each is measured against its own recent range), so quiet and
+loud tracks both pump.
+
 ## Run it
 
 Camera access needs HTTPS (or `localhost`). Any static host works, e.g. GitHub Pages,
