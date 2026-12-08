@@ -56,17 +56,20 @@ Sound and picture glitch each other. The 🎚 panel connects **signals** to **ta
 |---|---|
 | loudness, bass, mids, treble, beat (from the sound) | mosh strength, residual bleed, bloom, keyframe, block crunch, color bleed, RGB split, corruption, pixel sort, scanline tear |
 | motion, picture change (from the motion source) | sound shoves pixels (each frequency band pushes a strip of the picture) |
-| | sound stutter, sound freeze, sound crunch, tape slow |
+| bright px, dark px, saturated px (how much of the picture on screen is bright, dark or colourful) | sound stutter, sound freeze, sound crunch, tape slow, reverb, delay, chorus |
 
 **Sound strength** (in 🎚) sets how hard the sound shoves pixels, separately from the main
 Strength. When a song is the motion source in video mosh, the timeline's strength curve drives it.
 
 Pick a **preset** (bass smear, beat cuts, beat bloom, sound shoves pixels, motion stutter,
-motion tape, bass split, beat corruption, loud crunch, vhs wobble, beat tear, loud melt, self glitch, chaos) or build your own routes. Each route has an amount slider.
+motion tape, bass split, beat corruption, loud crunch, vhs wobble, beat tear, loud melt, bright reverb, dark delay, colour chorus,
+picture plays the room, self glitch, chaos) or build your own routes. Each route has an amount slider.
 
 - **Listen to**: auto uses the soundtrack in video mosh; with the cameras it uses the music file
   if one is loaded, otherwise the microphone (switched on only while something needs it).
 - **Music**: load a song to play along. It can drive the mosh, gets glitched, and is recorded.
+- **Reverb, Delay, Chorus** set base amounts of each sound effect; routes add on top. They apply to the
+  music, soundtracks and mic: what you hear and what's recorded or rendered.
 - **Pitch** shifts the sound up or down by up to 5 semitones: what you hear and what's recorded or rendered.
 - **Bloom & Key** also freeze / clean the sound (on by default).
 - In video mosh, the sound is only glitched inside the In/Out sections, like the picture.
