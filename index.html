@@ -512,8 +512,11 @@ vec3 toRGB(vec3 y){ return vec3(y.x + 1.402*y.z, y.x - .344*y.y - .714*y.z, y.x 
 // RGB split: red and blue drift apart from green
 vec3 split(vec2 uv){
   if (uRGB <= 0.) return at(uv);
-  vec2 off = vec2(uRGB*.025, uRGB*.006);
-  return vec3(at(uv + off).r, at(uv).g, at(uv - off).b);
+  // gentle at the bottom, huge at the top (cubic boost)
+  float k = uRGB*uRGB*uRGB;
+  vec2 off = vec2(uRGB*.025 + k*.12, uRGB*.006 + k*.03);
+  vec2 g = vec2(0., k*.02*sin(uv.y*40. + uv.x*13.));
+  return vec3(at(uv + off).r, at(uv + g).g, at(uv - off).b);
 }
 void main(){
   vec2 uv = vUv;
@@ -553,8 +556,10 @@ void main(){
   if (uCBleed > 0.) {
     vec3 y = toY(c);
     vec2 acc = vec2(0.);
-    for (int i = 0; i < 6; i++) { float t = float(i)/5.; acc += toY(at(uv - vec2(uCBleed*(.04*t + .01), 0.))).yz; }
-    y.yz = mix(y.yz, acc/6.*(1. + uCBleed*.6), uCBleed);
+    float k = uCBleed*uCBleed*uCBleed;
+    float reach = uCBleed*.05 + k*.25;                    // up to ~30% of the width at full
+    for (int i = 0; i < 12; i++) { float t = float(i)/11.; acc += toY(at(uv - vec2(reach*t + uCBleed*.01, k*.01*t))).yz; }
+    y.yz = mix(y.yz, acc/12.*(1. + uCBleed*.6 + k*1.2), uCBleed);
     c = toRGB(y);
   }
   o = vec4(clamp(c, 0., 1.), 1.);
