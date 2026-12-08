@@ -54,6 +54,7 @@ motion tape, chaos) or build your own routes. Each route has an amount slider.
 - **Listen to**: auto uses the soundtrack in video mosh; with the cameras it uses the music file
   if one is loaded, otherwise the microphone (switched on only while something needs it).
 - **Music**: load a song to play along. It can drive the mosh, gets glitched, and is recorded.
+- **Pitch** shifts the sound up or down by up to 5 semitones: what you hear and what's recorded or rendered.
 - **Bloom & Key** also freeze / clean the sound (on by default).
 - In video mosh, the sound is only glitched inside the In/Out sections, like the picture.
 - In video mosh the motion source can be **a song** instead of a video: the sound alone moshes the picture.
@@ -70,7 +71,7 @@ loud tracks both pump.
 
 Found a good look? Name it and tap **★ Save**. A preset stores everything in ⚙ and 🎚
 (strength, bleed, heal, auto keyframe, block size, search range, residual source, sound strength,
-routes, and the Bloom/Key sound link), but not the video mosh timeline. Tap a saved preset to load
+routes, pitch, and the Bloom/Key sound link), but not the video mosh timeline. Tap a saved preset to load
 it in any mode. Saving never overwrites: a name that's taken gets a number added ("gold 2").
 To change a preset on purpose, load it, adjust, and tap **↻ Update** (it asks first).
 
