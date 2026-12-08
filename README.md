@@ -20,6 +20,21 @@ sound to keep. ▶ Play previews it; **● Render** plays it from the start and 
 (it renders in real time, so a 30-second clip takes 30 seconds). It ends when the motion
 video ends; a shorter picture video loops.
 
+### Timeline
+
+Video mosh has a timeline under the picture (pink = moshing, yellow line = strength):
+
+- **Tap or drag** on the timeline to move the playhead.
+- **[ In** / **Out ]** mark where the mosh starts and stops, at the playhead. You can make
+  several sections, and drag a section's edge to adjust it. With no sections set, the whole clip
+  is moshed. Outside the sections the picture plays clean, so each In is a fresh mosh.
+  It works live during playback too.
+- **◆ Strength** adds a strength keyframe at the playhead, using the Strength value in ⚙.
+  Strength glides between keyframes. Drag a dot to move it (left/right = time, up/down = strength).
+  Tap a dot to select it: the Strength slider then edits it.
+- **✕** deletes the selected dot or section.
+- With "holds its first frame", the picture freezes at each In point.
+
 ## Run it
 
 Camera access needs HTTPS (or `localhost`). Any static host works, e.g. GitHub Pages,

@@ -48,6 +48,11 @@
   .opt { width:min(340px, 100%); display:flex; justify-content:space-between; align-items:center; gap:10px; }
   .row { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
   #go, #vid { min-width:220px; }
+  #tl { flex-basis:100%; display:flex; flex-direction:column; gap:8px; }
+  #tlc { display:block; width:100%; height:88px; border-radius:8px; touch-action:none; }
+  .tlrow { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+  .tlrow button { padding:8px 12px; }
+  #tIn.on { background:var(--acc); color:#000; }
   #vgo:not(:disabled) { background:var(--acc); border-color:var(--acc); color:#000; }
   button:disabled { opacity:.45; }
   .opt { white-space:nowrap; }
@@ -89,6 +94,15 @@
 <div id="hud"></div>
 
 <div id="bar" class="hide">
+  <div id="tl" class="hide">
+    <canvas id="tlc"></canvas>
+    <div class="tlrow">
+      <button id="tIn" title="Mosh starts here">[ In</button>
+      <button id="tOut" title="Mosh ends here">Out ]</button>
+      <button id="tKey" title="Set a strength keyframe here, using the Strength setting in ⚙">◆ Strength</button>
+      <button id="tDel" title="Delete the selected keyframe or in/out section" disabled>✕</button>
+    </div>
+  </div>
   <button id="key" title="Keyframe: reset to a clean image">⟲ Key</button>
   <button id="bloom" title="Hold: repeat the current motion vectors">Bloom</button>
   <button id="swap" class="hide" title="Flip which camera gives the image and which gives the motion">⇄ Flip</button>
@@ -252,7 +266,7 @@ const liveVid = () => mode === 'self' ? vF : (swapped ? vR : vF);
 // is the image coming from the front (selfie) camera? then it should be mirrored
 const imgIsFront = () => mode !== 'file' && (mode === 'self' || !swapped);
 
-const imgSrc = () => mode === 'file' ? (aHold ? snap : vA) : (mode === 'snap' || same) ? snap : (mode === 'dual' && swapped ? vR : vF);
+const imgSrc = () => mode === 'file' ? ((aIsImage || (aHold && wasActive)) ? snap : vA) : (mode === 'snap' || same) ? snap : (mode === 'dual' && swapped ? vR : vF);
 const motSrc = () => mode === 'file' ? vB : mode === 'snap' ? vR : (same ? liveVid() : (mode === 'self' ? vF : (swapped ? vF : vR)));
 const srcW = s => s.videoWidth || s.width, srcH = s => s.videoHeight || s.height;
 
@@ -401,6 +415,15 @@ let lastMotT = -1, fps = 0, frames = 0, fpsT = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   if (busy || !mode) return;
+  let strength = S.strength;
+  if (mode === 'file') {
+    const t = vB.currentTime, act = activeAt(t);
+    if (act && !wasActive && aHold && !aIsImage) grab(vA);   // freeze the picture at the in point
+    if (!act) keyNext = true;                                  // outside in/out: show the clean picture
+    wasActive = act;
+    if (keys.length) { strength = interp(t); if (playing()) syncSlider(); }
+    drawTL();
+  }
   const is = imgSrc(), ms = motSrc();
   if (!srcW(is) || !srcW(ms)) return;
 
@@ -435,7 +458,7 @@ function frame(now) {
   gl.uniform2f(u.uMotSize, MW, MH);
   gl.uniform4fv(u.uImgCrop, crop(srcW(is), srcH(is)));
   gl.uniform4fv(u.uMotCrop, crop(srcW(ms), srcH(ms)));
-  gl.uniform1f(u.uStrength, bloom ? Math.max(S.strength, 0.5) : S.strength);
+  gl.uniform1f(u.uStrength, bloom ? Math.max(strength, 0.5) : strength);
   gl.uniform1f(u.uBleed, bloom ? 0 : S.bleed);
   gl.uniform1f(u.uRefresh, S.refresh);
   gl.uniform1f(u.uKey, keyNext ? 1 : 0);
@@ -506,6 +529,7 @@ function updButtons() {
   $('rec').classList.toggle('hide', f);
   $('play').classList.toggle('hide', !f);
   $('render').classList.toggle('hide', !f);
+  $('tl').classList.toggle('hide', !f);
   $('resnap').classList.toggle('hide', f || !(mode === 'snap' || same));
   $('same').classList.toggle('on', same);
 }
@@ -532,7 +556,7 @@ $('resnap').onclick = () => {
   if (same && liveFront === !swapped) { grab(vR); return; }
   snapStill().then(() => hud()).catch(e => hud('resnap failed: ' + e.message));
 };
-$('cfg').onclick = () => $('panel').classList.toggle('show');
+$('cfg').onclick = () => { $('panel').style.bottom = $('bar').offsetHeight + 10 + 'px'; $('panel').classList.toggle('show'); };
 
 function download(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
@@ -665,6 +689,9 @@ $('vgo').onclick = async () => {
     // iOS only decodes frames once a video has been played from a tap
     for (const v of aIsImage ? [vB] : [vA, vB]) { v.muted = true; try { await v.play(); } catch (e) {} v.pause(); }
     aHold = aIsImage || $('aMode').value === 'hold';
+    const bKey = fileB.name + ':' + fileB.size;
+    if (bKey !== lastBKey) { regions = []; keys = []; pendingIn = null; sel = null; lastBKey = bKey; }
+    updDel();
     await rewind();
     setSound();
     mode = 'file';
@@ -680,8 +707,7 @@ $('vgo').onclick = async () => {
 async function rewind() {
   vA.pause(); vB.pause();
   await Promise.all([seek(vB, 0), aIsImage ? 0 : seek(vA, 0)]);
-  if (aHold && !aIsImage) grab(vA);
-  keyNext = true; prevL = null;
+  keyNext = true; prevL = null; wasActive = false;
 }
 const playing = () => !vB.paused && !vB.ended;
 function setPlayBtn() { $('play').textContent = playing() ? '❚❚ Pause' : '▶ Play'; }
@@ -723,6 +749,153 @@ $('render').onclick = async () => {
     if (rec) rec.stop();
     hud('render failed: ' + e.message);
   }
+};
+
+// ---------- video mosh timeline: in/out sections + strength keyframes ----------
+// regions: [{a,b}] seconds where moshing happens (none = whole clip); keys: [{t,v}] strength automation
+let regions = [], keys = [], pendingIn = null, sel = null, wasActive = false, lastBKey = null;
+const tlc = $('tlc'), tx = tlc.getContext('2d');
+const VMAX = 4, PAD = 10;
+const dur = () => isFinite(vB.duration) && vB.duration > 0 ? vB.duration : 1;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+function activeAt(t) {
+  if (!regions.length && pendingIn == null) return true;
+  return regions.some(r => t >= r.a && t < r.b) || (pendingIn != null && t >= pendingIn);
+}
+function interp(t) {
+  if (!keys.length) return S.strength;
+  if (t <= keys[0].t) return keys[0].v;
+  for (let i = 1; i < keys.length; i++) {
+    const k = keys[i], j = keys[i - 1];
+    if (t <= k.t) return j.v + (k.v - j.v) * ((t - j.t) / ((k.t - j.t) || 1));
+  }
+  return keys[keys.length - 1].v;
+}
+function tidy() {
+  keys.sort((a, b) => a.t - b.t);
+  regions = regions.filter(r => r.b - r.a > 0.04).sort((a, b) => a.a - b.a);
+  const out = [];
+  for (const r of regions) {
+    const p = out[out.length - 1];
+    if (p && r.a <= p.b) { p.b = Math.max(p.b, r.b); if (sel && sel.ref === r) sel.ref = p; }
+    else out.push(r);
+  }
+  regions = out;
+  if (sel && sel.type === 'region' && !regions.includes(sel.ref)) sel = null;
+}
+function setSlider(v) { S.strength = v; $('strength').value = v; $('o_strength').textContent = (+v).toFixed(2); }
+// while playing, the slider follows the strength curve
+function syncSlider() { if (keys.length) setSlider(interp(vB.currentTime)); }
+// with a keyframe selected, the slider edits it
+$('strength').addEventListener('input', () => { if (mode === 'file' && sel && sel.type === 'key') sel.ref.v = S.strength; });
+function updDel() { $('tDel').disabled = !sel; $('tIn').classList.toggle('on', pendingIn != null); }
+
+const W_ = () => tlc.clientWidth, H_ = () => tlc.clientHeight;
+const tX = t => PAD + t / dur() * (W_() - 2 * PAD);
+const xT = x => clamp((x - PAD) / (W_() - 2 * PAD) * dur(), 0, dur());
+const yV = v => H_() - 10 - v / VMAX * (H_() - 20);
+const vY = y => clamp((H_() - 10 - y) / (H_() - 20) * VMAX, 0, VMAX);
+
+function drawTL() {
+  const dpr = devicePixelRatio || 1, w = W_(), h = H_();
+  if (!w) return;
+  if (tlc.width !== Math.round(w * dpr) || tlc.height !== Math.round(h * dpr)) { tlc.width = Math.round(w * dpr); tlc.height = Math.round(h * dpr); }
+  tx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  tx.fillStyle = '#141418'; tx.fillRect(0, 0, w, h);
+  tx.font = '10px ui-monospace,Menlo,monospace'; tx.textBaseline = 'top';
+  // in/out sections
+  for (const r of regions) {
+    const x0 = tX(r.a), x1 = tX(r.b), on = sel && sel.ref === r;
+    tx.fillStyle = on ? 'rgba(255,46,136,.40)' : 'rgba(255,46,136,.20)'; tx.fillRect(x0, 0, x1 - x0, h);
+    tx.fillStyle = '#ff2e88'; tx.fillRect(x0 - 1, 0, 3, h); tx.fillRect(x1 - 2, 0, 3, h);
+  }
+  if (pendingIn != null) {
+    const x = tX(pendingIn), x1 = Math.max(x, tX(vB.currentTime));
+    tx.fillStyle = 'rgba(255,46,136,.15)'; tx.fillRect(x, 0, x1 - x, h);
+    tx.fillStyle = '#ff2e88'; tx.fillRect(x - 1, 0, 3, h); tx.fillText('in', x + 4, 3);
+  }
+  tx.fillStyle = '#8a8a8a';
+  if (!regions.length && pendingIn == null) tx.fillText('no in/out: moshes the whole clip', PAD, h - 13);
+  tx.fillStyle = '#ffd23f'; tx.fillText('strength ' + interp(vB.currentTime).toFixed(2), PAD, 3);
+  // strength curve
+  tx.strokeStyle = '#ffd23f'; tx.lineWidth = 2; tx.beginPath();
+  if (!keys.length) { tx.setLineDash([4, 4]); tx.moveTo(PAD, yV(S.strength)); tx.lineTo(w - PAD, yV(S.strength)); }
+  else {
+    tx.moveTo(PAD, yV(keys[0].v));
+    for (const k of keys) tx.lineTo(tX(k.t), yV(k.v));
+    tx.lineTo(w - PAD, yV(keys[keys.length - 1].v));
+  }
+  tx.stroke(); tx.setLineDash([]);
+  for (const k of keys) {
+    const on = sel && sel.ref === k;
+    tx.beginPath(); tx.arc(tX(k.t), yV(k.v), on ? 7 : 5, 0, Math.PI * 2);
+    tx.fillStyle = on ? '#fff' : '#ffd23f'; tx.fill();
+  }
+  // playhead
+  tx.fillStyle = '#fff'; tx.fillRect(tX(vB.currentTime) - 1, 0, 2, h);
+}
+
+// scrubbing: one seek at a time, always heading for the latest position
+let seekBusy = false, seekWant = null;
+async function scrub(t) {
+  seekWant = t; if (seekBusy) return;
+  seekBusy = true;
+  while (seekWant != null) {
+    const w = seekWant; seekWant = null;
+    await Promise.all([seek(vB, w), aIsImage ? 0 : seek(vA, w % (vA.duration || 1))]);
+  }
+  seekBusy = false; hud();
+}
+vB.addEventListener('seeking', () => { prevL = null; keyNext = true; });
+
+let drag = null;
+const pt = e => { const r = tlc.getBoundingClientRect(); return { x:e.clientX - r.left, y:e.clientY - r.top }; };
+tlc.addEventListener('pointerdown', e => {
+  if (rendering) return;
+  tlc.setPointerCapture(e.pointerId);
+  const { x, y } = pt(e);
+  const k = keys.find(k => Math.hypot(tX(k.t) - x, yV(k.v) - y) < 16);
+  if (k) { sel = { type:'key', ref:k }; drag = { type:'key', ref:k }; setSlider(k.v); updDel(); return; }
+  for (const r of regions) for (const side of ['a', 'b']) {
+    if (Math.abs(tX(r[side]) - x) < 12) { sel = { type:'region', ref:r }; drag = { type:'edge', ref:r, side }; updDel(); return; }
+  }
+  const t = xT(x), r = regions.find(r => t >= r.a && t < r.b);
+  sel = r ? { type:'region', ref:r } : null; updDel();
+  drag = { type:'scrub' }; scrub(t);
+});
+tlc.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const { x, y } = pt(e), t = xT(x);
+  if (drag.type === 'key') { drag.ref.t = t; drag.ref.v = vY(y); keys.sort((a, b) => a.t - b.t); setSlider(drag.ref.v); }
+  else if (drag.type === 'edge') {
+    const r = drag.ref; r[drag.side] = t;
+    if (r.a > r.b) { [r.a, r.b] = [r.b, r.a]; drag.side = drag.side === 'a' ? 'b' : 'a'; }
+  }
+  else scrub(t);
+});
+const endDrag = () => { if (drag && drag.type === 'edge') { tidy(); updDel(); } drag = null; };
+tlc.addEventListener('pointerup', endDrag); tlc.addEventListener('pointercancel', endDrag);
+
+$('tIn').onclick = () => { pendingIn = vB.currentTime; sel = null; updDel(); };
+$('tOut').onclick = () => {
+  const t = vB.currentTime;
+  let a = pendingIn;
+  if (a == null || a >= t) { const prev = regions.filter(r => r.b <= t).pop(); a = prev ? prev.b : 0; }
+  const r = { a, b:t }; regions.push(r); pendingIn = null; tidy();
+  const m = regions.find(x => x.a <= a + 1e-6 && x.b >= t - 1e-6);
+  sel = m ? { type:'region', ref:m } : null; updDel();
+};
+$('tKey').onclick = () => {
+  const t = vB.currentTime;
+  let k = keys.find(k => Math.abs(tX(k.t) - tX(t)) < 6);
+  if (k) k.v = S.strength; else { keys.push({ t, v:S.strength }); tidy(); }
+  sel = null; updDel();   // tap a dot to select it for editing or deleting
+};
+$('tDel').onclick = () => {
+  if (!sel) return;
+  if (sel.type === 'key') keys = keys.filter(k => k !== sel.ref);
+  else regions = regions.filter(r => r !== sel.ref);
+  sel = null; updDel();
 };
 })();
 </script>
