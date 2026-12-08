@@ -24,7 +24,8 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | tap image / ⟲ Key | keyframe: reset to a clean front-camera image |
 | Bloom (hold) | keep re-applying the current motion vectors |
 | ⇄ Flip | swap cameras: front motion moshes the rear image (in snap mode: rear still, front live) |
-| 📸 Resnap | grab a new front still (snap mode only) |
+| Same cam | take a still and mosh it with the **same** camera's motion; ⇄ Flip picks front or rear |
+| 📸 Resnap | grab a new still (snap and same-cam modes) |
 | ● Rec / ⤓ Still | save a video (mp4/webm, with mic sound; turn off in ⚙) or a PNG |
 | ⚙ | strength, residual bleed, heal, auto-keyframe, block size, search range |
 

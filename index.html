@@ -59,6 +59,7 @@
   <button id="key" title="Keyframe: reset to a clean image">⟲ Key</button>
   <button id="bloom" title="Hold: repeat the current motion vectors">Bloom</button>
   <button id="swap" class="hide" title="Flip which camera gives the image and which gives the motion">⇄ Flip</button>
+  <button id="same" title="Same cam: take a still and mosh it with the same camera's motion">Same cam</button>
   <button id="resnap" class="hide" title="Take a new still">📸 Resnap</button>
   <button id="rec">● Rec</button>
   <button id="still">⤓ Still</button>
@@ -111,7 +112,7 @@ const vF = $('vFront'), vR = $('vRear');
 const snap = document.createElement('canvas');
 let mode = null;           // 'dual' | 'snap' | 'self'
 let frontStream = null, rearStream = null, frontId = null, rearId = null;
-let swapped = false, busy = false, bloom = false, keyNext = true, lastKey = 0;
+let swapped = false, same = false, liveFront = null, busy = false, bloom = false, keyNext = true, lastKey = 0;
 const base = { width:{ ideal:640 }, height:{ ideal:480 }, frameRate:{ ideal:30 } };
 
 const stop = s => s && s.getTracks().forEach(t => t.stop());
@@ -189,24 +190,34 @@ async function snapStill() {
 }
 async function snapStillInner() {
   hud('switching cameras…');
-  stop(rearStream); rearStream = null; vR.srcObject = null;
+  const sf = !swapped, mf = same ? sf : !sf;   // still from front? motion from front?
+  stop(rearStream); rearStream = null; vR.srcObject = null; liveFront = null;
   await sleep(150);
-  const s = await gum({ ...base, ...camC(!swapped) });   // still camera
-  await attach(vF, s);
-  await sleep(600); // let exposure settle
-  snap.width = vF.videoWidth; snap.height = vF.videoHeight;
-  snap.getContext('2d').drawImage(vF, 0, 0);
-  stop(s); vF.srcObject = null;
-  await sleep(150);
-  rearStream = await gum({ ...base, ...camC(swapped) });  // live motion camera (always played in vR)
-  await attach(vR, rearStream);
-  imgDirty = true; keyNext = true; prevL = null;
+  if (sf !== mf) {
+    const s = await gum({ ...base, ...camC(sf) });        // still camera
+    await attach(vF, s);
+    await sleep(600);                                      // let exposure settle
+    grab(vF);
+    stop(s); vF.srcObject = null;
+    await sleep(150);
+  }
+  rearStream = await gum({ ...base, ...camC(mf) });       // live motion camera (always played in vR)
+  await attach(vR, rearStream); liveFront = mf;
+  if (sf === mf) { await sleep(600); grab(vR); }          // same cam: still comes from the live feed
+  keyNext = true; prevL = null;
 }
+function grab(video) {
+  snap.width = video.videoWidth; snap.height = video.videoHeight;
+  snap.getContext('2d').drawImage(video, 0, 0);
+  imgDirty = true; keyNext = true;
+}
+// the live camera in dual/self mode that "same cam" uses
+const liveVid = () => mode === 'self' ? vF : (swapped ? vR : vF);
 // is the image coming from the front (selfie) camera? then it should be mirrored
 const imgIsFront = () => mode === 'self' || !swapped;
 
-const imgSrc = () => mode === 'snap' ? snap : (mode === 'dual' && swapped ? vR : vF);
-const motSrc = () => mode === 'self' ? vF : (mode === 'dual' && swapped ? vF : vR);
+const imgSrc = () => (mode === 'snap' || same) ? snap : (mode === 'dual' && swapped ? vR : vF);
+const motSrc = () => mode === 'snap' ? vR : (same ? liveVid() : (mode === 'self' ? vF : (swapped ? vF : vR)));
 const srcW = s => s.videoWidth || s.width, srcH = s => s.videoHeight || s.height;
 
 // ---------- WebGL ----------
@@ -408,12 +419,14 @@ function frame(now) {
 
 // ---------- UI ----------
 const MODE_TXT = {
+  same: () => { const c = mode === 'self' || !swapped ? 'front' : 'rear';
+    return `same cam · <b>${c} still moshed by ${c} motion</b> (📸 resnap${mode === 'self' ? '' : ' · ⇄ front/rear'})`; },
   dual: () => swapped ? 'both cams live · <b>front motion → rear pixels</b>' : 'both cams live · <b>rear motion → front pixels</b>',
   snap: () => `one camera at a time · <b>${swapped ? 'front motion → rear still' : 'rear motion → front still'}</b> (📸 resnap · ⇄ flip)`,
   self: () => 'only one camera found · <b>it moshes itself</b>',
 };
 function hud(txt) {
-  $('hud').innerHTML = txt || (mode ? `${MODE_TXT[mode]()} · ${fps} fps${bloom ? ' · <b>BLOOM</b>' : ''}` : '');
+  $('hud').innerHTML = txt || (mode ? `${MODE_TXT[same ? 'same' : mode]()} · ${fps} fps${bloom ? ' · <b>BLOOM</b>' : ''}` : '');
 }
 
 $('go').onclick = async () => {
@@ -427,7 +440,7 @@ $('go').onclick = async () => {
     await startCams();
     $('start').classList.add('hide'); $('bar').classList.remove('hide');
     $('swap').classList.toggle('hide', mode === 'self');
-    $('resnap').classList.toggle('hide', mode !== 'snap');
+    updButtons();
     keyNext = true; hud();
     requestAnimationFrame(frame);
   } catch (e) {
@@ -445,16 +458,33 @@ const bloomOff = () => { bloom = false; bl.classList.remove('on'); hud(); };
 bl.addEventListener('pointerdown', bloomOn);
 bl.addEventListener('pointerup', bloomOff); bl.addEventListener('pointerleave', bloomOff); bl.addEventListener('pointercancel', bloomOff);
 bl.addEventListener('contextmenu', e => e.preventDefault());
-$('swap').onclick = () => {
+function updButtons() {
+  $('resnap').classList.toggle('hide', !(mode === 'snap' || same));
+  $('same').classList.toggle('on', same);
+}
+// apply a change of swapped/same; undo() puts the old settings back if the cameras fail
+function reconfigure(undo) {
   if (busy) return;
-  swapped = !swapped; keyNext = true; prevL = null;
-  if (mode === 'snap') snapStill().then(() => hud()).catch(e => {
-    swapped = !swapped;                       // flip failed: go back to how it was
-    snapStill().then(() => hud('flip failed: ' + e.message)).catch(() => hud('camera error: ' + e.message));
-  });
-  else hud();
+  keyNext = true; prevL = null; updButtons();
+  if (mode === 'snap') {
+    snapStill().then(() => hud()).catch(e => {
+      undo(); updButtons();
+      snapStill().then(() => hud('camera switch failed: ' + e.message)).catch(() => hud('camera error: ' + e.message));
+    });
+  } else {
+    if (same) grab(liveVid());
+    hud();
+  }
+}
+$('swap').onclick = () => { if (busy) return; swapped = !swapped; reconfigure(() => swapped = !swapped); };
+$('same').onclick = () => { if (busy) return; same = !same; reconfigure(() => same = !same); };
+$('resnap').onclick = () => {
+  if (busy) return;
+  if (mode !== 'snap') { grab(liveVid()); return; }
+  // same cam with the right camera already running: just take the still from the live feed
+  if (same && liveFront === !swapped) { grab(vR); return; }
+  snapStill().then(() => hud()).catch(e => hud('resnap failed: ' + e.message));
 };
-$('resnap').onclick = () => { if (!busy) snapStill().then(() => hud()).catch(e => hud('resnap failed: ' + e.message)); };
 $('cfg').onclick = () => $('panel').classList.toggle('show');
 
 function download(blob, name) {
