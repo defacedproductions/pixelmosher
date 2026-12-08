@@ -8,6 +8,18 @@ the P-frames in a video codec) and uses them to push the pixels of the moshed
 image around. The front camera's picture only comes back cleanly on a
 keyframe, so your face smears along with whatever the back of the phone sees.
 
+## Video mosh
+
+From the start screen, **Video mosh** works on files instead of the cameras:
+
+1. **Picture**: a video or a photo (these are the pixels that get smeared).
+2. **Motion**: a video (its movement does the smearing).
+
+Choose whether the picture video plays along or holds its first frame, and which video's
+sound to keep. ▶ Play previews it; **● Render** plays it from the start and saves the result
+(it renders in real time, so a 30-second clip takes 30 seconds). It ends when the motion
+video ends; a shorter picture video loops.
+
 ## Run it
 
 Camera access needs HTTPS (or `localhost`). Any static host works, e.g. GitHub Pages,
@@ -27,6 +39,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Same cam | take a still and mosh it with the **same** camera's motion; ⇄ Flip picks front or rear |
 | 📸 Resnap | grab a new still (snap and same-cam modes) |
 | ● Rec / ⤓ Still | save a video (mp4/webm, with mic sound; turn off in ⚙) or a PNG |
+| ☰ | back to the start screen |
 | ⚙ | strength, residual bleed, heal, auto-keyframe, block size, search range |
 
 ## Camera modes

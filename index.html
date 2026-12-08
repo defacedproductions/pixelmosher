@@ -13,8 +13,6 @@
   #out { position:fixed; inset:0; width:100%; height:100%; object-fit:contain; touch-action:none; }
   /* videos must stay "visible" or iOS stops decoding them */
   video { position:fixed; left:0; top:0; width:2px; height:2px; opacity:.01; pointer-events:none; }
-  #start { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center;
-    justify-content:center; gap:14px; padding:24px; text-align:center; background:#000; z-index:5; }
   #start h1 { margin:0; font-size:28px; letter-spacing:.08em; }
   #start h1 span { color:var(--acc); }
   #start p { max-width:30em; color:var(--dim); margin:0; }
@@ -39,18 +37,53 @@
   #panel input[type=range] { grid-column:1 / -1; width:100%; accent-color:var(--acc); }
   #panel output { color:var(--acc); }
   .hide { display:none !important; }
+  .screen { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:14px; padding:24px; text-align:center; background:#000; z-index:5; overflow:auto; }
+  .screen h2 { margin:0; font-size:22px; letter-spacing:.06em; }
+  .screen p { max-width:30em; color:var(--dim); margin:0; }
+  .pick { width:min(340px, 100%); display:flex; flex-direction:column; gap:6px; text-align:left;
+    border:1px dashed #444; border-radius:12px; padding:12px 14px; }
+  .pick b { color:var(--acc); font-weight:normal; }
+  .pick input[type=file] { color:var(--dim); font:inherit; max-width:100%; }
+  .opt { width:min(340px, 100%); display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  #go, #vid { min-width:220px; }
+  #vgo:not(:disabled) { background:var(--acc); border-color:var(--acc); color:#000; }
+  button:disabled { opacity:.45; }
+  .opt { white-space:nowrap; }
+  #vid { font-size:18px; padding:14px 28px; }
 </style>
 </head>
 <body>
 <canvas id="out"></canvas>
 <video id="vFront" playsinline muted autoplay></video>
 <video id="vRear" playsinline muted autoplay></video>
+<video id="vA" playsinline muted loop preload="auto"></video>
+<video id="vB" playsinline muted preload="auto"></video>
 
-<div id="start">
+<div id="start" class="screen">
   <h1>pixel<span>mosher</span></h1>
-  <p>The rear camera's motion drags the front camera's pixels around. Point the back of the phone at something moving, or wave the phone around, and your face melts.</p>
-  <button id="go">Start cameras</button>
+  <p>One picture, someone else's motion. The movement in one source drags the pixels of another around until they melt.</p>
+  <button id="go">Live cameras</button>
+  <p>The rear camera's motion moshes the front camera.</p>
+  <button id="vid">Video mosh</button>
+  <p>Mosh a video or photo with the motion from another video.</p>
   <p id="msg"></p>
+</div>
+
+<div id="vsetup" class="screen hide">
+  <h2>video mosh</h2>
+  <p>The motion video's movement smears the picture.</p>
+  <label class="pick"><span><b>1</b> · Picture: a video or photo</span>
+    <input type="file" id="fA" accept="video/*,image/*"></label>
+  <label class="pick"><span><b>2</b> · Motion: a video</span>
+    <input type="file" id="fB" accept="video/*"></label>
+  <label class="opt">Picture video
+    <select id="aMode"><option value="play">plays along</option><option value="hold">holds its first frame</option></select></label>
+  <label class="opt">Sound from
+    <select id="snd"><option value="b">motion video</option><option value="a">picture video</option><option value="none">none</option></select></label>
+  <div class="row"><button id="vback">Back</button><button id="vgo" disabled>Start</button></div>
+  <p id="vmsg"></p>
 </div>
 
 <div id="hud"></div>
@@ -62,8 +95,11 @@
   <button id="same" title="Same cam: take a still and mosh it with the same camera's motion">Same cam</button>
   <button id="resnap" class="hide" title="Take a new still">📸 Resnap</button>
   <button id="rec">● Rec</button>
+  <button id="play" class="hide">▶ Play</button>
+  <button id="render" class="hide" title="Play from the start and save the result">● Render</button>
   <button id="still">⤓ Still</button>
   <button id="cfg">⚙</button>
+  <button id="menu" title="Back to the start screen">☰</button>
 </div>
 
 <div id="panel">
@@ -214,10 +250,10 @@ function grab(video) {
 // the live camera in dual/self mode that "same cam" uses
 const liveVid = () => mode === 'self' ? vF : (swapped ? vR : vF);
 // is the image coming from the front (selfie) camera? then it should be mirrored
-const imgIsFront = () => mode === 'self' || !swapped;
+const imgIsFront = () => mode !== 'file' && (mode === 'self' || !swapped);
 
-const imgSrc = () => (mode === 'snap' || same) ? snap : (mode === 'dual' && swapped ? vR : vF);
-const motSrc = () => mode === 'snap' ? vR : (same ? liveVid() : (mode === 'self' ? vF : (swapped ? vF : vR)));
+const imgSrc = () => mode === 'file' ? (aHold ? snap : vA) : (mode === 'snap' || same) ? snap : (mode === 'dual' && swapped ? vR : vF);
+const motSrc = () => mode === 'file' ? vB : mode === 'snap' ? vR : (same ? liveVid() : (mode === 'self' ? vF : (swapped ? vF : vR)));
 const srcW = s => s.videoWidth || s.width, srcH = s => s.videoHeight || s.height;
 
 // ---------- WebGL ----------
@@ -280,6 +316,7 @@ function tex(filter) {
 let P_MOSH, P_SHOW, tImg, tMot, tFlow, fb = [], W = 0, H = 0, cur = 0, imgDirty = true;
 function initGL() {
   if (!gl) throw new Error('WebGL2 is not available in this browser.');
+  if (P_MOSH) return;
   P_MOSH = prog(FS_MOSH); P_SHOW = prog(FS_SHOW);
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
@@ -424,9 +461,11 @@ const MODE_TXT = {
   dual: () => swapped ? 'both cams live · <b>front motion → rear pixels</b>' : 'both cams live · <b>rear motion → front pixels</b>',
   snap: () => `one camera at a time · <b>${swapped ? 'front motion → rear still' : 'rear motion → front still'}</b> (📸 resnap · ⇄ flip)`,
   self: () => 'only one camera found · <b>it moshes itself</b>',
+  file: () => `video mosh · <b>${fmt(vB.currentTime)} / ${fmt(vB.duration)}</b>${rec && rendering ? ' · <b>● RENDERING</b>' : ''}`,
 };
+const fmt = t => isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '–';
 function hud(txt) {
-  $('hud').innerHTML = txt || (mode ? `${MODE_TXT[same ? 'same' : mode]()} · ${fps} fps${bloom ? ' · <b>BLOOM</b>' : ''}` : '');
+  $('hud').innerHTML = txt || (mode ? `${MODE_TXT[same && mode !== 'file' ? 'same' : mode]()} · ${fps} fps${bloom ? ' · <b>BLOOM</b>' : ''}` : '');
 }
 
 $('go').onclick = async () => {
@@ -435,14 +474,14 @@ $('go').onclick = async () => {
     msg.textContent = 'Camera access needs HTTPS (or localhost).'; return;
   }
   $('go').disabled = true; msg.textContent = 'Asking for camera access…';
+  swapped = false; same = false; mode = null;
   try {
     initGL();
     await startCams();
     $('start').classList.add('hide'); $('bar').classList.remove('hide');
-    $('swap').classList.toggle('hide', mode === 'self');
     updButtons();
     keyNext = true; hud();
-    requestAnimationFrame(frame);
+    startLoop();
   } catch (e) {
     console.error(e);
     msg.textContent = (e && e.name === 'NotAllowedError') ? 'Camera permission was denied.' : 'Could not start: ' + (e.message || e);
@@ -458,8 +497,16 @@ const bloomOff = () => { bloom = false; bl.classList.remove('on'); hud(); };
 bl.addEventListener('pointerdown', bloomOn);
 bl.addEventListener('pointerup', bloomOff); bl.addEventListener('pointerleave', bloomOff); bl.addEventListener('pointercancel', bloomOff);
 bl.addEventListener('contextmenu', e => e.preventDefault());
+let loopOn = false;
+function startLoop() { if (!loopOn) { loopOn = true; requestAnimationFrame(frame); } }
 function updButtons() {
-  $('resnap').classList.toggle('hide', !(mode === 'snap' || same));
+  const f = mode === 'file';
+  $('swap').classList.toggle('hide', f || mode === 'self');
+  $('same').classList.toggle('hide', f);
+  $('rec').classList.toggle('hide', f);
+  $('play').classList.toggle('hide', !f);
+  $('render').classList.toggle('hide', !f);
+  $('resnap').classList.toggle('hide', f || !(mode === 'snap' || same));
   $('same').classList.toggle('on', same);
 }
 // apply a change of swapped/same; undo() puts the old settings back if the cameras fail
@@ -495,41 +542,187 @@ function download(blob, name) {
 const stamp = () => new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 $('still').onclick = () => cv.toBlob(b => b && download(b, `mosh-${stamp()}.png`), 'image/png');
 
-let rec = null, recBusy = false;
+// record the canvas (plus any audio tracks) and download it when stopped
+let rec = null, recBusy = false, rendering = false;
+function startRecorder(audioTracks, onDone) {
+  const stream = cv.captureStream(30);
+  audioTracks.forEach(t => stream.addTrack(t));
+  const types = audioTracks.length
+    ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+    : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+  const type = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
+  const chunks = [];
+  const r = new MediaRecorder(stream, type ? { mimeType:type, videoBitsPerSecond:8e6 } : {});
+  r.ondataavailable = e => e.data.size && chunks.push(e.data);
+  r.onstop = () => {
+    const t = r.mimeType || type || 'video/webm';
+    download(new Blob(chunks, { type:t }), `mosh-${stamp()}.${t.includes('mp4') ? 'mp4' : 'webm'}`);
+    rec = null; onDone && onDone();
+  };
+  r.start(250);
+  return rec = r;
+}
+const canRecord = () => !!(window.MediaRecorder && cv.captureStream);
+
 $('rec').onclick = async () => {
   const btn = $('rec');
   if (rec) { rec.stop(); return; }
   if (recBusy) return;
-  if (!window.MediaRecorder || !cv.captureStream) { hud('recording is not supported in this browser'); return; }
+  if (!canRecord()) { hud('recording is not supported in this browser'); return; }
   recBusy = true;
-  const stream = cv.captureStream(30);
   // microphone: only switched on while recording
   let mic = null;
   if (S.sound) {
     try {
       mic = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false }, video:false });
-      mic.getAudioTracks().forEach(t => stream.addTrack(t));
     } catch (e) { hud('no microphone access, recording without sound'); }
   }
-  const types = mic
-    ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
-    : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
-  const type = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
-  const chunks = [];
   try {
-    rec = new MediaRecorder(stream, type ? { mimeType:type, videoBitsPerSecond:8e6 } : {});
+    startRecorder(mic ? mic.getAudioTracks() : [], () => { stop(mic); btn.classList.remove('on'); btn.textContent = '● Rec'; });
   } catch (e) {
     stop(mic); recBusy = false; hud('could not start recording: ' + e.message); return;
   }
-  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
-  rec.onstop = () => {
-    const t = rec.mimeType || type || 'video/webm';
-    download(new Blob(chunks, { type:t }), `mosh-${stamp()}.${t.includes('mp4') ? 'mp4' : 'webm'}`);
-    stop(mic);
-    rec = null; btn.classList.remove('on'); btn.textContent = '● Rec';
-  };
-  rec.start(250); recBusy = false;
+  recBusy = false;
   btn.classList.add('on'); btn.textContent = mic ? '■ Stop 🎙' : '■ Stop';
+};
+
+// ---------- video mosh ----------
+const vA = $('vA'), vB = $('vB');
+let aHold = false, aIsImage = false, fileA = null, fileB = null;
+let actx = null, aDest = null;
+
+function stopCams() {
+  stop(frontStream); stop(rearStream); frontStream = rearStream = null;
+  vF.srcObject = null; vR.srcObject = null;
+}
+function toMenu() {
+  if (rec) rec.stop();
+  stopCams(); vA.pause(); vB.pause();
+  mode = null; same = false; swapped = false;
+  $('bar').classList.add('hide'); $('panel').classList.remove('show'); $('vsetup').classList.add('hide');
+  $('start').classList.remove('hide'); $('go').disabled = false; $('msg').textContent = ''; hud(' ');
+}
+$('menu').onclick = toMenu;
+
+$('vid').onclick = () => {
+  stopCams(); mode = null;
+  $('start').classList.add('hide'); $('vsetup').classList.remove('hide');
+};
+$('vback').onclick = toMenu;
+const pickOk = () => $('vgo').disabled = !(fileA && fileB);
+$('fA').onchange = e => { fileA = e.target.files[0] || null; pickOk(); };
+$('fB').onchange = e => { fileB = e.target.files[0] || null; pickOk(); };
+
+function loadVideo(v, file) {
+  return new Promise((res, rej) => {
+    if (v.src) URL.revokeObjectURL(v.src);
+    v.onloadeddata = () => res(); v.onerror = () => rej(new Error(`can't play ${file.name}`));
+    v.src = URL.createObjectURL(file); v.load();
+  });
+}
+function loadImage(file) {
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => {
+      const sc = Math.min(1, 1920 / Math.max(im.naturalWidth, im.naturalHeight));
+      snap.width = Math.round(im.naturalWidth * sc); snap.height = Math.round(im.naturalHeight * sc);
+      snap.getContext('2d').drawImage(im, 0, 0, snap.width, snap.height);
+      URL.revokeObjectURL(im.src); imgDirty = true; res();
+    };
+    im.onerror = () => rej(new Error(`can't open ${file.name}`));
+    im.src = URL.createObjectURL(file);
+  });
+}
+const seek = (v, t) => new Promise(r => {
+  if (Math.abs(v.currentTime - t) < 0.001) return r();
+  const done = () => { clearTimeout(to); r(); };
+  const to = setTimeout(done, 2000);
+  v.addEventListener('seeked', done, { once:true });
+  v.currentTime = t;
+});
+// route the videos' sound through Web Audio so it can be heard and recorded
+function audioInit() {
+  if (actx) { actx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  actx = new AC(); aDest = actx.createMediaStreamDestination();
+  for (const v of [vA, vB]) { const n = actx.createMediaElementSource(v); n.connect(actx.destination); n.connect(aDest); }
+}
+function setSound() {
+  const snd = $('snd').value;
+  vA.muted = aIsImage || snd !== 'a'; vB.muted = snd !== 'b';
+}
+
+$('vgo').onclick = async () => {
+  const msg = $('vmsg'); $('vgo').disabled = true; msg.textContent = 'Loading…';
+  try {
+    initGL();
+    audioInit();
+    aIsImage = fileA.type.startsWith('image/');
+    if (aIsImage) { vA.removeAttribute('src'); vA.load(); await loadImage(fileA); }
+    else await loadVideo(vA, fileA);
+    await loadVideo(vB, fileB);
+    // iOS only decodes frames once a video has been played from a tap
+    for (const v of aIsImage ? [vB] : [vA, vB]) { v.muted = true; try { await v.play(); } catch (e) {} v.pause(); }
+    aHold = aIsImage || $('aMode').value === 'hold';
+    await rewind();
+    setSound();
+    mode = 'file';
+    $('vsetup').classList.add('hide'); $('bar').classList.remove('hide');
+    updButtons(); setPlayBtn(); msg.textContent = '';
+    startLoop(); hud();
+  } catch (e) {
+    console.error(e); msg.textContent = 'Could not load: ' + (e.message || e);
+  }
+  pickOk();
+};
+
+async function rewind() {
+  vA.pause(); vB.pause();
+  await Promise.all([seek(vB, 0), aIsImage ? 0 : seek(vA, 0)]);
+  if (aHold && !aIsImage) grab(vA);
+  keyNext = true; prevL = null;
+}
+const playing = () => !vB.paused && !vB.ended;
+function setPlayBtn() { $('play').textContent = playing() ? '❚❚ Pause' : '▶ Play'; }
+async function playBoth() {
+  if (actx) actx.resume();
+  if (vB.ended) await rewind();
+  setSound();
+  const ps = [vB.play()];
+  if (!aIsImage) ps.push(vA.play());
+  await Promise.all(ps);
+  setPlayBtn();
+}
+function pauseBoth() { vA.pause(); vB.pause(); setPlayBtn(); }
+$('play').onclick = () => {
+  if (rendering) return;
+  if (playing()) pauseBoth(); else playBoth().catch(e => hud('play failed: ' + e.message));
+};
+vB.addEventListener('ended', () => {
+  vA.pause(); setPlayBtn();
+  if (rendering && rec) rec.stop();
+});
+vB.addEventListener('timeupdate', () => mode === 'file' && hud());
+
+$('render').onclick = async () => {
+  const btn = $('render');
+  if (rendering) { pauseBoth(); if (rec) rec.stop(); return; }
+  if (!canRecord()) { hud('recording is not supported in this browser'); return; }
+  rendering = true;
+  btn.classList.add('on'); btn.textContent = '■ Stop';
+  try {
+    await rewind();
+    const tracks = $('snd').value !== 'none' && aDest ? aDest.stream.getAudioTracks() : [];
+    startRecorder(tracks, () => {
+      rendering = false; btn.classList.remove('on'); btn.textContent = '● Render'; pauseBoth(); hud();
+    });
+    await playBoth();
+  } catch (e) {
+    rendering = false; btn.classList.remove('on'); btn.textContent = '● Render';
+    if (rec) rec.stop();
+    hud('render failed: ' + e.message);
+  }
 };
 })();
 </script>
