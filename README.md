@@ -66,6 +66,17 @@ motion tape, chaos) or build your own routes. Each route has an amount slider.
 Signals adapt to the material (each is measured against its own recent range), so quiet and
 loud tracks both pump.
 
+## Global presets (★)
+
+Found a good look? Name it and tap **★ Save**. A preset stores everything in ⚙ and 🎚
+(strength, bleed, heal, auto keyframe, block size, search range, residual source, sound strength,
+routes, and the Bloom/Key sound link), but not the video mosh timeline. Tap a saved preset to load
+it in any mode; saving with an existing name updates it.
+
+Presets live in the browser. Safari can clear a site's saved data if you haven't opened it for a
+while, so use **⤓ Export** to keep a backup file and **⤒ Import** to bring presets back (or onto
+another device).
+
 ## Run it
 
 Camera access needs HTTPS (or `localhost`). Any static host works, e.g. GitHub Pages,
@@ -85,6 +96,8 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Same cam | take a still and mosh it with the **same** camera's motion; ⇄ Flip picks front or rear |
 | 📸 Resnap | grab a new still (snap and same-cam modes) |
 | ● Rec / ⤓ Still | save a video (mp4/webm, with mic sound; turn off in ⚙) or a PNG |
+| ★ | save and load global presets |
+| 🎚 | glitch routing: sound ⇄ picture |
 | ☰ | back to the start screen |
 | ⚙ | strength, residual bleed, heal, auto-keyframe, block size, search range |
 

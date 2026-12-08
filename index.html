@@ -38,9 +38,16 @@
   .panel output { color:var(--acc); }
   .hide { display:none !important; }
   .panel .col { display:flex; flex-direction:column; align-items:stretch; }
-  .panel .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .panel .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
   .panel h3 { margin:6px 0 2px; font-size:12px; font-weight:normal; color:var(--dim); text-transform:uppercase; letter-spacing:.08em; }
   #meters { display:block; width:100%; height:64px; }
+  .panel input[type=text] { flex:1; min-width:0; font:inherit; color:var(--fg); background:#1b1b1f; border:1px solid #333; border-radius:10px; padding:10px; }
+  .prow { display:flex; gap:6px; margin:6px 0; }
+  .prow .pload { flex:1; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .prow .pload small { color:var(--dim); margin-left:6px; }
+  .prow button { padding:8px 12px; }
+  .btnlike { display:inline-block; font:inherit; color:var(--fg); background:#1b1b1f; border:1px solid #333; border-radius:10px; padding:10px 14px; cursor:pointer; }
+  .pnote { color:var(--dim); font-size:11px; margin:4px 0; }
   .route { display:grid; grid-template-columns:1fr auto 1fr auto; gap:4px 6px; align-items:center; margin:8px 0;
     padding-bottom:8px; border-bottom:1px solid #2a2a2e; }
   .route select { padding:6px; font-size:12px; min-width:0; }
@@ -123,6 +130,7 @@
   <button id="play" class="hide">▶ Play</button>
   <button id="render" class="hide" title="Play from the start and save the result">● Render</button>
   <button id="still">⤓ Still</button>
+  <button id="pcfg" title="Global presets: save and load looks">★</button>
   <button id="gcfg" title="Audio ⇄ video glitch routing">🎚</button>
   <button id="cfg">⚙</button>
   <button id="menu" title="Back to the start screen">☰</button>
@@ -150,6 +158,17 @@
     <small>Largest motion it can detect per frame (slower when higher)</small></label>
   <label>Mirror image cam <input id="mirror" type="checkbox" checked></label>
   <label>Record sound (mic) <input id="sound" type="checkbox" checked></label>
+</div>
+
+<div id="ppanel" class="panel">
+  <h3>global presets</h3>
+  <div class="pnote">Saves everything in ⚙ and 🎚: strengths, block size, routes, sound strength… (not the timeline). Works in every mode.</div>
+  <div class="row"><input type="text" id="pname" placeholder="name this look" maxlength="40"><button id="psave">★ Save</button></div>
+  <div id="pmsg" class="pnote"></div>
+  <div id="plist"></div>
+  <h3>backup</h3>
+  <div class="pnote">Safari can clear saved data from sites you haven't opened for a while, so export your presets now and then.</div>
+  <div class="row"><button id="pexp">⤓ Export</button><label class="btnlike">⤒ Import<input type="file" id="pimp" accept=".json,application/json" hidden></label></div>
 </div>
 
 <div id="gpanel" class="panel">
@@ -807,7 +826,7 @@ $('go').onclick = async () => {
 };
 
 $('key').onclick = () => { keyNext = true; cleanAudio(); };
-cv.addEventListener('pointerdown', () => { keyNext = true; cleanAudio(); $('panel').classList.remove('show'); $('gpanel').classList.remove('show'); });
+cv.addEventListener('pointerdown', () => { keyNext = true; cleanAudio(); $('panel').classList.remove('show'); $('gpanel').classList.remove('show'); $('ppanel').classList.remove('show'); });
 const bl = $('bloom');
 const bloomOn = e => { e.preventDefault(); bloom = true; bl.classList.add('on'); hud(); };
 const bloomOff = () => { bloom = false; bl.classList.remove('on'); hud(); };
@@ -852,7 +871,7 @@ $('resnap').onclick = () => {
   snapStill().then(() => hud()).catch(e => hud('resnap failed: ' + e.message));
 };
 function togglePanel(id) {
-  for (const o of ['panel', 'gpanel']) {
+  for (const o of ['panel', 'gpanel', 'ppanel']) {
     const el = $(o);
     if (o === id) { el.style.bottom = $('bar').offsetHeight + 10 + 'px'; el.classList.toggle('show'); }
     else el.classList.remove('show');
@@ -860,6 +879,7 @@ function togglePanel(id) {
 }
 $('cfg').onclick = () => togglePanel('panel');
 $('gcfg').onclick = () => togglePanel('gpanel');
+$('pcfg').onclick = () => togglePanel('ppanel');
 
 function download(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
@@ -923,7 +943,7 @@ function toMenu() {
   if (rec) rec.stop();
   stopCams(); vA.pause(); vB.pause(); music.pause(); releaseMic('an');
   mode = null; same = false; swapped = false;
-  $('bar').classList.add('hide'); $('panel').classList.remove('show'); $('vsetup').classList.add('hide');
+  $('bar').classList.add('hide'); $('panel').classList.remove('show'); $('gpanel').classList.remove('show'); $('ppanel').classList.remove('show'); $('vsetup').classList.add('hide');
   $('start').classList.remove('hide'); $('go').disabled = false; $('msg').textContent = ''; hud(' ');
 }
 $('menu').onclick = toMenu;
@@ -1267,6 +1287,74 @@ function drawMeters() {
     mctx2.fillStyle = '#8a8a8a'; mctx2.fillText(METER_NAMES[k], i * bw + bw / 2, h - 3);
   });
 }
+
+// ---------- global presets: every setting in ⚙ and 🎚, saved in this browser ----------
+const PKEY = 'pixelmosher.presets.v1';
+const P_SLIDERS = ['strength', 'bleed', 'refresh', 'autoKey', 'range', 'astrength'];
+const P_SELECTS = ['resid', 'block'];
+const loadPresets = () => { try { return JSON.parse(localStorage.getItem(PKEY)) || []; } catch (e) { return []; } };
+const storePresets = list => { try { localStorage.setItem(PKEY, JSON.stringify(list)); return true; } catch (e) { return false; } };
+function snapshot(name) {
+  const o = { name, saved:new Date().toISOString(), S:{}, G:{ routes:G.routes.map(r => ({ ...r })), link:G.link } };
+  for (const k of [...P_SLIDERS, ...P_SELECTS]) o.S[k] = S[k];
+  return o;
+}
+function applyPreset(o) {
+  sel = null; updDel();                     // so the strength slider doesn't edit a selected keyframe
+  for (const k of P_SLIDERS) if (o.S && k in o.S) { const el = $(k); el.value = o.S[k]; el.dispatchEvent(new Event('input')); }
+  for (const k of P_SELECTS) if (o.S && k in o.S) { const el = $(k); el.value = String(o.S[k]); el.dispatchEvent(new Event('change')); }
+  if (o.G) {
+    G.routes = (o.G.routes || []).filter(r => r.src in SIG_NAMES && r.dst in TARGETS).map(r => ({ src:r.src, dst:r.dst, amt:+r.amt || 0 }));
+    if ('link' in o.G) { G.link = !!o.G.link; $('link').checked = G.link; }
+    $('preset').value = ''; renderRoutes(); updMic();
+  }
+  keyNext = true; prevL = null;
+}
+const pmsg = t => { $('pmsg').textContent = t; };
+function renderPresets() {
+  const list = loadPresets(), box = $('plist'); box.innerHTML = '';
+  if (!list.length) { box.innerHTML = '<div class="pnote">No saved presets yet. Find something good, name it and tap ★ Save.</div>'; return; }
+  list.forEach((o, i) => {
+    const row = document.createElement('div'); row.className = 'prow';
+    const ld = document.createElement('button'); ld.className = 'pload';
+    ld.textContent = o.name;
+    const sm_ = document.createElement('small'); sm_.textContent = (o.G && o.G.routes && o.G.routes.length) ? `${o.G.routes.length} route${o.G.routes.length > 1 ? 's' : ''}` : '';
+    ld.appendChild(sm_);
+    ld.onclick = () => { applyPreset(o); $('pname').value = o.name; pmsg(`Loaded “${o.name}”.`); };
+    const del = document.createElement('button'); del.textContent = '✕';
+    del.onclick = () => {
+      if (!confirm(`Delete the preset “${o.name}”?`)) return;
+      const l = loadPresets(); l.splice(i, 1); storePresets(l); renderPresets(); pmsg(`Deleted “${o.name}”.`);
+    };
+    row.append(ld, del); box.appendChild(row);
+  });
+}
+$('psave').onclick = () => {
+  const name = $('pname').value.trim() || `look ${loadPresets().length + 1}`;
+  const list = loadPresets(), i = list.findIndex(o => o.name === name);
+  if (i >= 0) list[i] = snapshot(name); else list.unshift(snapshot(name));
+  if (!storePresets(list)) { pmsg('Could not save: this browser is blocking storage (private browsing?). Use Export.'); return; }
+  $('pname').value = name; renderPresets();
+  pmsg(i >= 0 ? `Updated “${name}”.` : `Saved “${name}”.`);
+};
+$('pname').addEventListener('keydown', e => { if (e.key === 'Enter') $('psave').click(); });
+$('pexp').onclick = () => {
+  const list = loadPresets();
+  if (!list.length) { pmsg('Nothing to export yet.'); return; }
+  download(new Blob([JSON.stringify({ app:'pixelmosher', version:1, presets:list }, null, 2)], { type:'application/json' }), `pixelmosher-presets-${stamp()}.json`);
+};
+$('pimp').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    const incoming = (Array.isArray(data) ? data : data.presets || []).filter(o => o && typeof o.name === 'string' && o.S);
+    if (!incoming.length) throw new Error('no presets in that file');
+    const list = loadPresets();
+    for (const o of incoming) { const i = list.findIndex(x => x.name === o.name); if (i >= 0) list[i] = o; else list.push(o); }
+    storePresets(list); renderPresets(); pmsg(`Imported ${incoming.length} preset${incoming.length > 1 ? 's' : ''}.`);
+  } catch (err) { pmsg('Import failed: ' + err.message); }
+};
+renderPresets();
 })();
 </script>
 </body>
