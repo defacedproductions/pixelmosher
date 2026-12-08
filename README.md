@@ -10,13 +10,16 @@ keyframe, so your face smears along with whatever the back of the phone sees.
 
 ## Artifacts
 
-In ⚙ → Artifacts, four kinds of compression/signal damage, each 0–1 and each a target in 🎚:
+In ⚙ → Artifacts, six kinds of compression/signal damage, each 0–1 and each a target in 🎚:
 
 - **Block crunch**: over-compressed blocks and banding, like a terrible JPEG.
 - **Color bleed**: colour smears sideways off the picture, like bad VHS or a cheap codec.
 - **RGB split**: red and blue drift apart.
 - **Corruption**: blocks land in the wrong place and then get moshed, like a broken stream.
   It lives inside the mosh, so it builds up until the next keyframe.
+- **Pixel sort**: bright runs of pixels sort themselves and pour downward in streaks; it also
+  builds up until the next keyframe.
+- **Scanline tear**: bands of rows jump sideways (wrapping round), with a rolling tracking glitch.
 
 ## Video mosh
 
@@ -51,7 +54,7 @@ Sound and picture glitch each other. The 🎚 panel connects **signals** to **ta
 
 | Signals | Targets |
 |---|---|
-| loudness, bass, mids, treble, beat (from the sound) | mosh strength, residual bleed, bloom, keyframe, block crunch, color bleed, RGB split, corruption |
+| loudness, bass, mids, treble, beat (from the sound) | mosh strength, residual bleed, bloom, keyframe, block crunch, color bleed, RGB split, corruption, pixel sort, scanline tear |
 | motion, picture change (from the motion source) | sound shoves pixels (each frequency band pushes a strip of the picture) |
 | | sound stutter, sound freeze, sound crunch, tape slow |
 
@@ -59,7 +62,7 @@ Sound and picture glitch each other. The 🎚 panel connects **signals** to **ta
 Strength. When a song is the motion source in video mosh, the timeline's strength curve drives it.
 
 Pick a **preset** (bass smear, beat cuts, beat bloom, sound shoves pixels, motion stutter,
-motion tape, bass split, beat corruption, loud crunch, vhs wobble, self glitch, chaos) or build your own routes. Each route has an amount slider.
+motion tape, bass split, beat corruption, loud crunch, vhs wobble, beat tear, loud melt, self glitch, chaos) or build your own routes. Each route has an amount slider.
 
 - **Listen to**: auto uses the soundtrack in video mosh; with the cameras it uses the music file
   if one is loaded, otherwise the microphone (switched on only while something needs it).

@@ -171,6 +171,12 @@
   <label>Corruption <output id="o_corrupt"></output>
     <input id="corrupt" type="range" min="0" max="1" step="0.01" value="0">
     <small>Blocks land in the wrong place and get moshed, like a broken stream</small></label>
+  <label>Pixel sort <output id="o_psort"></output>
+    <input id="psort" type="range" min="0" max="1" step="0.01" value="0">
+    <small>Bright pixels sort and pour down in streaks; builds up until a keyframe</small></label>
+  <label>Scanline tear <output id="o_tear"></output>
+    <input id="tear" type="range" min="0" max="1" step="0.01" value="0">
+    <small>Bands of rows jump sideways, with a rolling tracking glitch</small></label>
   <h3>camera</h3>
   <label>Mirror image cam <input id="mirror" type="checkbox" checked></label>
   <label>Record sound (mic) <input id="sound" type="checkbox" checked></label>
@@ -220,8 +226,8 @@ const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- settings ----------
-const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0 };
-for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pitch','vcrunch','cbleed','rgb','corrupt']) {
+const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0 };
+for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pitch','vcrunch','cbleed','rgb','corrupt','psort','tear']) {
   const el = $(k), out = $('o_' + k);
   const upd = () => { S[k] = +el.value; out.textContent = k === 'pitch' && +el.value > 0 ? '+' + el.value : el.value; };
   el.addEventListener('input', upd); upd();
@@ -388,13 +394,37 @@ void main(){
   if(uKey > .5) c = fresh;
   o = vec4(c, 1.);
 }`;
+// pixel sort: one odd-even transposition step along each column. Run a few times per
+// frame inside the feedback loop, bright runs pour downward and keep sorting until a keyframe.
+const FS_SORT = `#version 300 es
+precision highp float;
+out vec4 o;
+uniform sampler2D uSrc; uniform vec2 uRes; uniform float uParity, uThresh, uCols, uSeed;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float luma(vec4 c){ return dot(c.rgb, vec3(.299, .587, .114)); }
+void main(){
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  vec4 a = texelFetch(uSrc, p, 0);
+  // only some columns sort (more with more amount), so it streaks instead of sorting everything
+  if (hash(vec2(float(p.x), floor(uSeed / 30.))) > uCols) { o = a; return; }
+  bool lower = mod(float(p.y) + uParity, 2.) < 1.;     // the bottom half of a pair (texel rows run bottom-up)
+  int q = lower ? p.y + 1 : p.y - 1;
+  if (q < 0 || q >= int(uRes.y)) { o = a; return; }
+  vec4 b = texelFetch(uSrc, ivec2(p.x, q), 0);
+  vec4 lo = lower ? a : b, hi = lower ? b : a;
+  // sort only inside runs brighter than the threshold (classic threshold pixel sorting): brighter sinks
+  bool swap = luma(a) > uThresh && luma(b) > uThresh && luma(lo) < luma(hi);
+  o = swap ? b : a;
+}`;
+
 // display pass: artifacts applied on top of the mosh (what you see, record and save)
 const FS_SHOW = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
 uniform sampler2D uTex; uniform vec2 uRes;
-uniform float uVCrunch, uCBleed, uRGB;
-vec3 at(vec2 uv){ return texture(uTex, vec2(uv.x, 1.-uv.y)).rgb; }
+uniform float uVCrunch, uCBleed, uRGB, uTear, uSeed, uTime;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+vec3 at(vec2 uv){ return texture(uTex, vec2(fract(uv.x), 1.-uv.y)).rgb; }
 vec3 toY(vec3 c){ return vec3(dot(c, vec3(.299, .587, .114)), dot(c, vec3(-.169, -.331, .5)), dot(c, vec3(.5, -.419, -.081))); }
 vec3 toRGB(vec3 y){ return vec3(y.x + 1.402*y.z, y.x - .344*y.y - .714*y.z, y.x + 1.772*y.y); }
 // RGB split: red and blue drift apart from green
@@ -405,6 +435,19 @@ vec3 split(vec2 uv){
 }
 void main(){
   vec2 uv = vUv;
+  // scanline tearing: bands of rows jump sideways (wrapping round), plus a rolling tracking band
+  if (uTear > 0.) {
+    float row = uv.y*uRes.y;
+    float bh = mix(40., 4., hash(vec2(floor(row/24.), uSeed)));          // uneven band heights
+    float band = floor(row/bh);
+    float h = hash(vec2(band, uSeed + 3.1));
+    float off = h < uTear*.5 ? (hash(vec2(band, uSeed + 9.7)) - .5)*uTear*.3 : 0.;
+    float roll = fract(uTime*.15);                                        // tracking band rolls up the screen
+    float inRoll = smoothstep(.08, 0., abs(uv.y - (1. - roll)));
+    off += inRoll*uTear*(.04*sin(row*.9 + uTime*40.) + .06*(hash(vec2(row, uSeed)) - .5));
+    off += uTear*.004*sin(row*.05 + uTime*6.);                            // gentle wobble everywhere
+    uv.x += off;
+  }
   vec3 c = split(uv);
   // block crunch: blocky low-detail approximation with coarse steps, like an over-squeezed JPEG
   if (uVCrunch > 0.) {
@@ -457,11 +500,11 @@ function tex(filter) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,255]));
   return t;
 }
-let P_MOSH, P_SHOW, tImg, tMot, tFlow, tAFlow, fb = [], W = 0, H = 0, cur = 0, imgDirty = true;
+let P_MOSH, P_SHOW, P_SORT, sortParity = 0, tImg, tMot, tFlow, tAFlow, fb = [], W = 0, H = 0, cur = 0, imgDirty = true;
 function initGL() {
   if (!gl) throw new Error('WebGL2 is not available in this browser.');
   if (P_MOSH) return;
-  P_MOSH = prog(FS_MOSH); P_SHOW = prog(FS_SHOW);
+  P_MOSH = prog(FS_MOSH); P_SHOW = prog(FS_SHOW); P_SORT = prog(FS_SORT);
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -711,7 +754,7 @@ function updMic() {
 const SIG = { level:0, bass:0, mid:0, high:0, beat:0, motion:0, change:0 };
 const SIG_NAMES = { level:'loudness', bass:'bass', mid:'mids', high:'treble', beat:'beat', motion:'motion', change:'pic change' };
 const TARGETS = { strength:'mosh strength', bleed:'residual bleed', bloom:'bloom', key:'keyframe', amotion:'sound shoves pixels',
-  vcrunch:'block crunch', cbleed:'color bleed', rgb:'RGB split', corrupt:'corruption',
+  vcrunch:'block crunch', cbleed:'color bleed', rgb:'RGB split', corrupt:'corruption', psort:'pixel sort', tear:'scanline tear',
   stutter:'sound stutter', freeze:'sound freeze', crunch:'sound crunch', tape:'tape slow' };
 const PRESETS = {
   'off': [],
@@ -725,6 +768,8 @@ const PRESETS = {
   'beat corruption': [['beat', 'corrupt', 1], ['beat', 'rgb', 0.6]],
   'loud crunch': [['level', 'vcrunch', 1], ['level', 'crunch', 0.5]],
   'vhs wobble': [['mid', 'cbleed', 0.8], ['high', 'rgb', 0.4], ['motion', 'tape', 0.3]],
+  'beat tear': [['beat', 'tear', 1], ['bass', 'rgb', 0.4]],
+  'loud melt': [['level', 'psort', 0.8], ['beat', 'key', 0.6]],
   'self glitch': [['level', 'strength', 0.7], ['beat', 'key', 1], ['motion', 'stutter', 0.8], ['change', 'crunch', 0.5]],
   'chaos': [['bass', 'strength', 0.6], ['beat', 'bloom', 1], ['motion', 'stutter', 0.8], ['change', 'crunch', 0.5], ['level', 'amotion', 0.5]],
 };
@@ -764,7 +809,7 @@ function readAudio(now) {
   bassAvg = bassAvg * 0.95 + bass * 0.05;
 }
 function applyRoutes() {
-  T = { strength:0, bleed:0, bloom:0, key:0, amotion:0, stutter:0, freeze:0, crunch:0, tape:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0 };
+  T = { strength:0, bleed:0, bloom:0, key:0, amotion:0, stutter:0, freeze:0, crunch:0, tape:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0 };
   for (const r of G.routes) T[r.dst] += SIG[r.src] * r.amt;
 }
 const apLast = {};
@@ -886,9 +931,31 @@ function frame(now) {
   if (keyNext) { keyNext = false; lastKey = now; }
   cur ^= 1;
 
+  // pixel sort: a few odd-even sorting steps per frame, ping-ponging between the buffers
+  const ps = c01(S.psort + T.psort);
+  if (ps > 0) {
+    gl.useProgram(P_SORT.p); const su = P_SORT.u;
+    gl.uniform2f(su.uRes, W, H);
+    gl.uniform1f(su.uThresh, 0.75 - ps * 0.65);
+    gl.uniform1f(su.uCols, 0.25 + ps * 0.75);
+    gl.uniform1f(su.uSeed, Math.floor(now / 33));
+    gl.uniform1i(su.uSrc, 0); gl.activeTexture(gl.TEXTURE0);
+    const passes = 2 + Math.round(ps * 10);
+    for (let i = 0; i < passes; i++) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb[cur ^ 1].f); gl.viewport(0, 0, W, H);
+      gl.bindTexture(gl.TEXTURE_2D, fb[cur].t);
+      gl.uniform1f(su.uParity, sortParity ^= 1);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      cur ^= 1;
+    }
+  }
+
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
   gl.useProgram(P_SHOW.p);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, dst.t); gl.uniform1i(P_SHOW.u.uTex, 0);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fb[cur].t); gl.uniform1i(P_SHOW.u.uTex, 0);
+  gl.uniform1f(P_SHOW.u.uTear, c01(S.tear + T.tear));
+  gl.uniform1f(P_SHOW.u.uSeed, Math.floor(now / 50) % 1000);
+  gl.uniform1f(P_SHOW.u.uTime, (now / 1000) % 1000);
   gl.uniform2f(P_SHOW.u.uRes, W, H);
   gl.uniform1f(P_SHOW.u.uVCrunch, c01(S.vcrunch + T.vcrunch));
   gl.uniform1f(P_SHOW.u.uCBleed, c01(S.cbleed + T.cbleed));
@@ -1400,7 +1467,7 @@ function drawMeters() {
 
 // ---------- global presets: every setting in ⚙ and 🎚, saved in this browser ----------
 const PKEY = 'pixelmosher.presets.v1';
-const P_SLIDERS = ['strength', 'bleed', 'refresh', 'autoKey', 'range', 'astrength', 'pitch', 'vcrunch', 'cbleed', 'rgb', 'corrupt'];
+const P_SLIDERS = ['strength', 'bleed', 'refresh', 'autoKey', 'range', 'astrength', 'pitch', 'vcrunch', 'cbleed', 'rgb', 'corrupt', 'psort', 'tear'];
 const P_SELECTS = ['resid', 'block'];
 const loadPresets = () => { try { return JSON.parse(localStorage.getItem(PKEY)) || []; } catch (e) { return []; } };
 const storePresets = list => { try { localStorage.setItem(PKEY, JSON.stringify(list)); return true; } catch (e) { return false; } };
