@@ -8,6 +8,16 @@ the P-frames in a video codec) and uses them to push the pixels of the moshed
 image around. The front camera's picture only comes back cleanly on a
 keyframe, so your face smears along with whatever the back of the phone sees.
 
+## Artifacts
+
+In ⚙ → Artifacts, four kinds of compression/signal damage, each 0–1 and each a target in 🎚:
+
+- **Block crunch**: over-compressed blocks and banding, like a terrible JPEG.
+- **Color bleed**: colour smears sideways off the picture, like bad VHS or a cheap codec.
+- **RGB split**: red and blue drift apart.
+- **Corruption**: blocks land in the wrong place and then get moshed, like a broken stream.
+  It lives inside the mosh, so it builds up until the next keyframe.
+
 ## Video mosh
 
 From the start screen, **Video mosh** works on files instead of the cameras:
@@ -41,7 +51,7 @@ Sound and picture glitch each other. The 🎚 panel connects **signals** to **ta
 
 | Signals | Targets |
 |---|---|
-| loudness, bass, mids, treble, beat (from the sound) | mosh strength, residual bleed, bloom, keyframe |
+| loudness, bass, mids, treble, beat (from the sound) | mosh strength, residual bleed, bloom, keyframe, block crunch, color bleed, RGB split, corruption |
 | motion, picture change (from the motion source) | sound shoves pixels (each frequency band pushes a strip of the picture) |
 | | sound stutter, sound freeze, sound crunch, tape slow |
 
@@ -49,7 +59,7 @@ Sound and picture glitch each other. The 🎚 panel connects **signals** to **ta
 Strength. When a song is the motion source in video mosh, the timeline's strength curve drives it.
 
 Pick a **preset** (bass smear, beat cuts, beat bloom, sound shoves pixels, motion stutter,
-motion tape, chaos) or build your own routes. Each route has an amount slider.
+motion tape, bass split, beat corruption, loud crunch, vhs wobble, self glitch, chaos) or build your own routes. Each route has an amount slider.
 
 - **Listen to**: auto uses the soundtrack in video mosh; with the cameras it uses the music file
   if one is loaded, otherwise the microphone (switched on only while something needs it).

@@ -158,6 +158,20 @@
   <label>Search range <output id="o_range"></output>
     <input id="range" type="range" min="2" max="12" step="1" value="6">
     <small>Largest motion it can detect per frame (slower when higher)</small></label>
+  <h3>artifacts</h3>
+  <label>Block crunch <output id="o_vcrunch"></output>
+    <input id="vcrunch" type="range" min="0" max="1" step="0.01" value="0">
+    <small>Over-compressed blocks, like a terrible JPEG</small></label>
+  <label>Color bleed <output id="o_cbleed"></output>
+    <input id="cbleed" type="range" min="0" max="1" step="0.01" value="0">
+    <small>Colour smears sideways off the picture, like bad VHS</small></label>
+  <label>RGB split <output id="o_rgb"></output>
+    <input id="rgb" type="range" min="0" max="1" step="0.01" value="0">
+    <small>Red and blue drift apart</small></label>
+  <label>Corruption <output id="o_corrupt"></output>
+    <input id="corrupt" type="range" min="0" max="1" step="0.01" value="0">
+    <small>Blocks land in the wrong place and get moshed, like a broken stream</small></label>
+  <h3>camera</h3>
   <label>Mirror image cam <input id="mirror" type="checkbox" checked></label>
   <label>Record sound (mic) <input id="sound" type="checkbox" checked></label>
 </div>
@@ -206,8 +220,8 @@ const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- settings ----------
-const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0 };
-for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pitch']) {
+const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0 };
+for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pitch','vcrunch','cbleed','rgb','corrupt']) {
   const el = $(k), out = $('o_' + k);
   const upd = () => { S[k] = +el.value; out.textContent = k === 'pitch' && +el.value > 0 ? '+' + el.value : el.value; };
   el.addEventListener('input', upd); upd();
@@ -342,7 +356,9 @@ in vec2 vUv; out vec4 o;
 uniform sampler2D uPrev, uImg, uMot, uFlow, uAFlow;
 uniform vec2 uMotSize;
 uniform vec4 uImgCrop, uMotCrop;
-uniform float uStrength, uStrengthA, uBleed, uRefresh, uKey;
+uniform float uStrength, uStrengthA, uBleed, uRefresh, uKey, uCorrupt, uSeed;
+uniform vec2 uRes;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 uniform int uResid; uniform bool uMirror;
 vec3 prevAt(vec2 uv){ return texture(uPrev, vec2(uv.x, 1.-uv.y)).rgb; }
 vec3 img(vec2 uv){ if(uMirror) uv.x = 1.-uv.x; return texture(uImg, uv*uImgCrop.xy + uImgCrop.zw).rgb; }
@@ -352,7 +368,17 @@ void main(){
   vec2 d = f.rg*255. - 128.;                       // motion vector, in motion-frame pixels
   vec4 fa = texture(uAFlow, vUv);                  // the sound's push, with its own strength
   vec2 da = fa.rg*255. - 128.;
-  vec3 c = prevAt(clamp(vUv + (d*uStrength + da*uStrengthA)/uMotSize, 0., 1.));
+  vec2 suv = vUv + (d*uStrength + da*uStrengthA)/uMotSize;
+  // macroblock corruption: some 16px blocks copy a different block, like a damaged stream
+  if (uCorrupt > 0.) {
+    vec2 cell = floor(vUv*uRes/16.);
+    vec2 sd = vec2(uSeed*17.31, uSeed*-9.13);
+    if (hash(cell + sd) < uCorrupt*0.06) {
+      vec2 jump = floor((vec2(hash(cell + sd + 7.7), hash(cell - sd + 13.1)) - .5) * 10. + .5);
+      suv += jump*16./uRes;
+    }
+  }
+  vec3 c = prevAt(clamp(suv, 0., 1.));
   if (uStrengthA > 0.) f.b = max(f.b, fa.b);
   vec3 fresh = img(vUv);
   float r = clamp(f.b*uBleed*4., 0., 1.);
@@ -362,10 +388,52 @@ void main(){
   if(uKey > .5) c = fresh;
   o = vec4(c, 1.);
 }`;
+// display pass: artifacts applied on top of the mosh (what you see, record and save)
 const FS_SHOW = `#version 300 es
 precision highp float;
-in vec2 vUv; out vec4 o; uniform sampler2D uTex;
-void main(){ o = texture(uTex, vec2(vUv.x, 1.-vUv.y)); }`;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uTex; uniform vec2 uRes;
+uniform float uVCrunch, uCBleed, uRGB;
+vec3 at(vec2 uv){ return texture(uTex, vec2(uv.x, 1.-uv.y)).rgb; }
+vec3 toY(vec3 c){ return vec3(dot(c, vec3(.299, .587, .114)), dot(c, vec3(-.169, -.331, .5)), dot(c, vec3(.5, -.419, -.081))); }
+vec3 toRGB(vec3 y){ return vec3(y.x + 1.402*y.z, y.x - .344*y.y - .714*y.z, y.x + 1.772*y.y); }
+// RGB split: red and blue drift apart from green
+vec3 split(vec2 uv){
+  if (uRGB <= 0.) return at(uv);
+  vec2 off = vec2(uRGB*.025, uRGB*.006);
+  return vec3(at(uv + off).r, at(uv).g, at(uv - off).b);
+}
+void main(){
+  vec2 uv = vUv;
+  vec3 c = split(uv);
+  // block crunch: blocky low-detail approximation with coarse steps, like an over-squeezed JPEG
+  if (uVCrunch > 0.) {
+    float bs = floor(mix(4., 16., uVCrunch));
+    vec2 px = uv*uRes, b0 = floor(px/bs)*bs, f = (px - b0)/bs;
+    vec3 q00 = split((b0 + vec2(.25, .25)*bs)/uRes), q10 = split((b0 + vec2(.75, .25)*bs)/uRes);
+    vec3 q01 = split((b0 + vec2(.25, .75)*bs)/uRes), q11 = split((b0 + vec2(.75, .75)*bs)/uRes);
+    vec2 g = clamp((f - .25)*2., 0., 1.);
+    vec3 low = toY(mix(mix(q00, q10, g.x), mix(q01, q11, g.x), g.y));
+    vec3 avg = toY((q00 + q10 + q01 + q11)*.25);
+    vec3 hi = toY(c) - low;
+    float st = mix(.02, .3, uVCrunch), lv = mix(64., 14., uVCrunch);
+    hi = floor(hi/st + .5)*st;
+    low.x = floor(low.x*lv + .5)/lv;
+    low.yz = mix(low.yz, avg.yz, uVCrunch);                 // colour shared per block
+    low.yz = floor(low.yz*lv + .5)/lv;
+    vec3 r = low + vec3(hi.x, hi.yz*(1. - uVCrunch));
+    c = mix(c, toRGB(r), smoothstep(0., .15, uVCrunch));
+  }
+  // color bleed: colour smears sideways and lags behind the brightness (bad VHS / cheap codec)
+  if (uCBleed > 0.) {
+    vec3 y = toY(c);
+    vec2 acc = vec2(0.);
+    for (int i = 0; i < 6; i++) { float t = float(i)/5.; acc += toY(at(uv - vec2(uCBleed*(.04*t + .01), 0.))).yz; }
+    y.yz = mix(y.yz, acc/6.*(1. + uCBleed*.6), uCBleed);
+    c = toRGB(y);
+  }
+  o = vec4(clamp(c, 0., 1.), 1.);
+}`;
 
 function prog(fs) {
   const p = gl.createProgram();
@@ -643,6 +711,7 @@ function updMic() {
 const SIG = { level:0, bass:0, mid:0, high:0, beat:0, motion:0, change:0 };
 const SIG_NAMES = { level:'loudness', bass:'bass', mid:'mids', high:'treble', beat:'beat', motion:'motion', change:'pic change' };
 const TARGETS = { strength:'mosh strength', bleed:'residual bleed', bloom:'bloom', key:'keyframe', amotion:'sound shoves pixels',
+  vcrunch:'block crunch', cbleed:'color bleed', rgb:'RGB split', corrupt:'corruption',
   stutter:'sound stutter', freeze:'sound freeze', crunch:'sound crunch', tape:'tape slow' };
 const PRESETS = {
   'off': [],
@@ -652,6 +721,10 @@ const PRESETS = {
   'sound shoves pixels': [['level', 'amotion', 1], ['high', 'bleed', 0.4]],
   'motion stutter': [['motion', 'stutter', 1], ['change', 'crunch', 0.6]],
   'motion tape': [['motion', 'tape', 0.8], ['beat', 'key', 1]],
+  'bass split': [['bass', 'rgb', 1]],
+  'beat corruption': [['beat', 'corrupt', 1], ['beat', 'rgb', 0.6]],
+  'loud crunch': [['level', 'vcrunch', 1], ['level', 'crunch', 0.5]],
+  'vhs wobble': [['mid', 'cbleed', 0.8], ['high', 'rgb', 0.4], ['motion', 'tape', 0.3]],
   'self glitch': [['level', 'strength', 0.7], ['beat', 'key', 1], ['motion', 'stutter', 0.8], ['change', 'crunch', 0.5]],
   'chaos': [['bass', 'strength', 0.6], ['beat', 'bloom', 1], ['motion', 'stutter', 0.8], ['change', 'crunch', 0.5], ['level', 'amotion', 0.5]],
 };
@@ -691,7 +764,7 @@ function readAudio(now) {
   bassAvg = bassAvg * 0.95 + bass * 0.05;
 }
 function applyRoutes() {
-  T = { strength:0, bleed:0, bloom:0, key:0, amotion:0, stutter:0, freeze:0, crunch:0, tape:0 };
+  T = { strength:0, bleed:0, bloom:0, key:0, amotion:0, stutter:0, freeze:0, crunch:0, tape:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0 };
   for (const r of G.routes) T[r.dst] += SIG[r.src] * r.amt;
 }
 const apLast = {};
@@ -801,6 +874,9 @@ function frame(now) {
   gl.uniform4fv(u.uMotCrop, audioOnly ? [1, 1, 0, 0] : crop(srcW(ms), srcH(ms)));
   gl.uniform1f(u.uStrength, bloomNow ? Math.max(strength, 0.5) : strength);
   gl.uniform1f(u.uStrengthA, aStrength);
+  gl.uniform1f(u.uCorrupt, c01(S.corrupt + T.corrupt));
+  gl.uniform1f(u.uSeed, Math.floor(now / 66) % 1000);
+  gl.uniform2f(u.uRes, W, H);
   gl.uniform1f(u.uBleed, bloomNow ? 0 : c01(S.bleed + T.bleed));
   gl.uniform1f(u.uRefresh, S.refresh);
   gl.uniform1f(u.uKey, keyNext ? 1 : 0);
@@ -813,6 +889,10 @@ function frame(now) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
   gl.useProgram(P_SHOW.p);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, dst.t); gl.uniform1i(P_SHOW.u.uTex, 0);
+  gl.uniform2f(P_SHOW.u.uRes, W, H);
+  gl.uniform1f(P_SHOW.u.uVCrunch, c01(S.vcrunch + T.vcrunch));
+  gl.uniform1f(P_SHOW.u.uCBleed, c01(S.cbleed + T.cbleed));
+  gl.uniform1f(P_SHOW.u.uRGB, c01(S.rgb + T.rgb));
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
   frames++;
@@ -1320,7 +1400,7 @@ function drawMeters() {
 
 // ---------- global presets: every setting in ⚙ and 🎚, saved in this browser ----------
 const PKEY = 'pixelmosher.presets.v1';
-const P_SLIDERS = ['strength', 'bleed', 'refresh', 'autoKey', 'range', 'astrength', 'pitch'];
+const P_SLIDERS = ['strength', 'bleed', 'refresh', 'autoKey', 'range', 'astrength', 'pitch', 'vcrunch', 'cbleed', 'rgb', 'corrupt'];
 const P_SELECTS = ['resid', 'block'];
 const loadPresets = () => { try { return JSON.parse(localStorage.getItem(PKEY)) || []; } catch (e) { return []; } };
 const storePresets = list => { try { localStorage.setItem(PKEY, JSON.stringify(list)); return true; } catch (e) { return false; } };
