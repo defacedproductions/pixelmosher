@@ -115,13 +115,14 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Control | What it does |
 |---|---|
 | Mosh on / off | off: a clean, live picture with only the artifacts, sound triggers and sound effects. With the cameras that's one live camera (⇄ Flip picks front/rear), even on phones that can't run two |
-| tap image / ⟲ Key | keyframe: reset to a clean front-camera image |
+| ⟲ Key | keyframe: reset to a clean front-camera image |
 | Bloom (hold) | keep re-applying the current motion vectors |
 | ⇄ Flip | swap cameras: front motion moshes the rear image (in snap mode: rear still, front live) |
 | Same cam | take a still and mosh it with the **same** camera's motion; ⇄ Flip picks front or rear |
 | 📸 Resnap | grab a new still (snap and same-cam modes) |
 | ● Rec / ⤓ Still | save a video (mp4/webm, with mic sound; turn off in ⚙) or a PNG |
-| ⛶ | full screen: hides all the controls; the faint ✕ in the top corner brings them back. Tapping the picture still keys it |
+| tap the picture | hides all the controls for a clean full-screen view; tap again to bring them back (with a panel open, a tap just closes it) |
+| ∅ | clear all effects: mosh off, artifacts, reverb/delay/chorus, pitch and routes all zeroed. ↶ undoes it |
 | 🎲 / ↶ | randomize the effects (mosh settings, artifacts, sound strength, 1–3 random routes); ↶ steps back through earlier rolls |
 | ★ | save and load global presets |
 | 🎚 | glitch routing: sound ⇄ picture |
