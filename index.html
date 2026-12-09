@@ -251,6 +251,9 @@
   <label>Scanline tear <output id="o_tear"></output>
     <input id="tear" type="range" min="0" max="1" step="0.01" value="0">
     <small>Bands of rows jump sideways, with a rolling tracking glitch</small></label>
+  <label>Motion arrows <output id="o_arrows"></output>
+    <input id="arrows" type="range" min="0" max="1" step="0.01" value="0">
+    <small>Draws the motion vectors: where each block's pixels are moving, coloured by direction</small></label>
   <h3>camera</h3>
   <label>Mirror image cam <input id="mirror" type="checkbox" checked></label>
   <label>Record sound (mic) <input id="sound" type="checkbox" checked></label>
@@ -310,8 +313,8 @@ const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- settings ----------
-const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, mosh:true, reverb:0, delay:0, chorus:0 };
-for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pitch','vcrunch','cbleed','rgb','corrupt','psort','tear','reverb','delay','chorus']) {
+const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, mosh:true, reverb:0, delay:0, chorus:0, arrows:0 };
+for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pitch','vcrunch','cbleed','rgb','corrupt','psort','tear','reverb','delay','chorus','arrows']) {
   const el = $(k), out = $('o_' + k);
   const upd = () => { S[k] = +el.value; out.textContent = k === 'pitch' && +el.value > 0 ? '+' + el.value : el.value; };
   el.addEventListener('input', upd); upd();
@@ -525,6 +528,7 @@ precision highp float;
 in vec2 vUv; out vec4 o;
 uniform sampler2D uTex; uniform vec2 uRes;
 uniform float uVCrunch, uCBleed, uRGB, uTear, uSeed, uTime;
+uniform sampler2D uFlow, uAFlow; uniform vec2 uGrid, uMotSize; uniform float uArrows, uStrengthA;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 vec3 at(vec2 uv){ return texture(uTex, vec2(fract(uv.x), 1.-fract(uv.y))).rgb; }
 vec3 toY(vec3 c){ return vec3(dot(c, vec3(.299, .587, .114)), dot(c, vec3(-.169, -.331, .5)), dot(c, vec3(.5, -.419, -.081))); }
@@ -537,6 +541,37 @@ vec3 split(vec2 uv){
   vec2 off = vec2(uRGB*.025 + k*.12, uRGB*.006 + k*.03);
   vec2 g = vec2(0., k*.02*sin(uv.y*40. + uv.x*13.));
   return vec3(at(uv + off).r, at(uv + g).g, at(uv - off).b);
+}
+// distance from p to the segment a-b
+float seg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; return length(pa - ba*clamp(dot(pa, ba)/max(dot(ba, ba), 1e-4), 0., 1.)); }
+vec3 hue(float h){ return clamp(abs(fract(h + vec3(0., 2./3., 1./3.))*6. - 3.) - 1., 0., 1.); }
+// motion arrows: one per block, pointing where its pixels move; colour = direction
+vec3 arrows(vec3 c, vec2 uv){
+  vec2 px = uv*uRes, cs = uRes/uGrid;
+  ivec2 cell = ivec2(floor(px/cs));
+  float k = uArrows*uArrows*uArrows;
+  float th = .6 + uArrows*1.6 + k*2.5, gain = 2.5 + uArrows*3. + k*6.;
+  float best = 1e9; vec3 col = vec3(1.); float dim = 1.;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    ivec2 q = clamp(cell + ivec2(i, j), ivec2(0), ivec2(uGrid) - 1);
+    vec2 d = texelFetch(uFlow, q, 0).rg*255. - 128.;
+    vec2 da = texelFetch(uAFlow, q, 0).rg*255. - 128.;
+    vec2 v = -(d + da*uStrengthA)/uMotSize*uRes*gain;          // content moves opposite to where it's pulled from
+    float L = length(v), mxL = min(cs.x, cs.y)*1.4;
+    if (L > mxL) { v *= mxL/L; L = mxL; }
+    vec2 a = (vec2(q) + .5)*cs;
+    float dd;
+    if (L < 1.5) dd = length(px - a) - th*.25;                  // still block: a small dot
+    else {
+      vec2 b = a + v, dir = v/L, nrm = vec2(-dir.y, dir.x), hl = dir*min(L*.4, cs.x*.35);
+      dd = min(seg(px, a, b), min(seg(px, b, b - hl + nrm*length(hl)*.6), seg(px, b, b - hl - nrm*length(hl)*.6)));
+    }
+    if (dd < best) { best = dd; col = L < 1.5 ? vec3(.8) : hue(atan(v.y, v.x)/6.2832 + .5); dim = L < 1.5 ? .3 : 1.; }
+  }
+  float cov = 1. - smoothstep(th*.5, th*.5 + 1., best);
+  float shadow = (1. - smoothstep(th*.5 + 1., th*.5 + 2.5, best))*.6;   // dark outline so arrows read on any picture
+  c = mix(c, c*.25, shadow*min(1., uArrows*1.5));
+  return mix(c, col, cov*dim*min(1., uArrows*1.6));
 }
 void main(){
   vec2 uv = vUv;
@@ -585,6 +620,7 @@ void main(){
     y.yz = mix(y.yz, acc/12.*(1. + uCBleed*.6 + k*1.2), uCBleed);
     c = toRGB(y);
   }
+  if (uArrows > 0.) c = arrows(c, vUv);
   o = vec4(clamp(c, 0., 1.), 1.);
 }`;
 
@@ -902,7 +938,7 @@ function updMic() {
 const SIG = { level:0, bass:0, mid:0, high:0, beat:0, motion:0, change:0, bright:0, dark:0, sat:0 };
 const SIG_NAMES = { level:'loudness', bass:'bass', mid:'mids', high:'treble', beat:'beat', motion:'motion', change:'pic change', bright:'bright px', dark:'dark px', sat:'saturated px' };
 const TARGETS = { strength:'mosh strength', bleed:'residual bleed', bloom:'bloom', key:'keyframe', amotion:'sound shoves pixels',
-  vcrunch:'block crunch', cbleed:'color bleed', rgb:'RGB split', corrupt:'corruption', psort:'pixel sort', tear:'scanline tear',
+  vcrunch:'block crunch', cbleed:'color bleed', rgb:'RGB split', corrupt:'corruption', psort:'pixel sort', tear:'scanline tear', arrows:'motion arrows',
   stutter:'sound stutter', freeze:'sound freeze', crunch:'sound crunch', tape:'tape slow', reverb:'reverb', delay:'delay', chorus:'chorus' };
 const PRESETS = {
   'off': [],
@@ -916,6 +952,7 @@ const PRESETS = {
   'beat corruption': [['beat', 'corrupt', 1], ['beat', 'rgb', 0.6]],
   'loud crunch': [['level', 'vcrunch', 1], ['level', 'crunch', 0.5]],
   'vhs wobble': [['mid', 'cbleed', 0.8], ['high', 'rgb', 0.4], ['motion', 'tape', 0.3]],
+  'beat arrows': [['beat', 'arrows', 0.8]],
   'beat tear': [['beat', 'tear', 1], ['bass', 'rgb', 0.4]],
   'loud melt': [['level', 'psort', 0.8], ['beat', 'key', 0.6]],
   'bright reverb': [['bright', 'reverb', 1]],
@@ -961,7 +998,7 @@ function readAudio(now) {
   bassAvg = bassAvg * 0.95 + bass * 0.05;
 }
 function applyRoutes() {
-  T = { strength:0, bleed:0, bloom:0, key:0, amotion:0, stutter:0, freeze:0, crunch:0, tape:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, reverb:0, delay:0, chorus:0 };
+  T = { strength:0, bleed:0, bloom:0, key:0, amotion:0, stutter:0, freeze:0, crunch:0, tape:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, reverb:0, delay:0, chorus:0, arrows:0 };
   for (const r of G.routes) T[r.dst] += SIG[r.src] * r.amt;
 }
 const apLast = {};
@@ -1141,6 +1178,14 @@ function frame(now) {
   gl.uniform1f(P_SHOW.u.uVCrunch, c01(S.vcrunch + T.vcrunch));
   gl.uniform1f(P_SHOW.u.uCBleed, c01(S.cbleed + T.cbleed));
   gl.uniform1f(P_SHOW.u.uRGB, c01(S.rgb + T.rgb));
+  const arw = c01(S.arrows + T.arrows);
+  gl.uniform1f(P_SHOW.u.uArrows, arw);
+  if (arw > 0) {
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, tFlow); gl.uniform1i(P_SHOW.u.uFlow, 3);
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, tAFlow); gl.uniform1i(P_SHOW.u.uAFlow, 4);
+    gl.uniform2f(P_SHOW.u.uGrid, GW, GH); gl.uniform2f(P_SHOW.u.uMotSize, MW, MH);
+    gl.uniform1f(P_SHOW.u.uStrengthA, aStrength);
+  }
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
   readPicture();
@@ -1330,7 +1375,7 @@ $('menu').onclick = toMenu;
 $('clear').onclick = () => {
   rollHist.push(snapshot('before clear')); if (rollHist.length > 30) rollHist.shift();
   const z = { mosh:false, pitch:0, autoKey:0, refresh:0 };
-  for (const k of ['vcrunch','cbleed','rgb','corrupt','psort','tear','reverb','delay','chorus']) z[k] = 0;
+  for (const k of ['vcrunch','cbleed','rgb','corrupt','psort','tear','reverb','delay','chorus','arrows']) z[k] = 0;
   applyPreset({ S:z, G:{ routes:[] } }); updUndo();
   hud('∅ cleared · ↶ to go back');
 };
@@ -1677,7 +1722,7 @@ function drawMeters() {
 
 // ---------- global presets: every setting in ⚙ and 🎚, saved in this browser ----------
 const PKEY = 'pixelmosher.presets.v1';
-const P_SLIDERS = ['strength', 'bleed', 'refresh', 'autoKey', 'range', 'astrength', 'pitch', 'vcrunch', 'cbleed', 'rgb', 'corrupt', 'psort', 'tear', 'reverb', 'delay', 'chorus'];
+const P_SLIDERS = ['strength', 'bleed', 'refresh', 'autoKey', 'range', 'astrength', 'pitch', 'vcrunch', 'cbleed', 'rgb', 'corrupt', 'psort', 'tear', 'reverb', 'delay', 'chorus', 'arrows'];
 const P_SELECTS = ['resid', 'block'];
 const loadPresets = () => { try { return JSON.parse(localStorage.getItem(PKEY)) || []; } catch (e) { return []; } };
 const storePresets = list => { try { localStorage.setItem(PKEY, JSON.stringify(list)); return true; } catch (e) { return false; } };
@@ -1710,7 +1755,7 @@ function setCur(name) {
 }
 // ---------- starter looks: hand-tuned full settings ----------
 const LOOK_BASE = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, astrength:1, pitch:0,
-  vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, reverb:0, delay:0, chorus:0, mosh:true };
+  vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, reverb:0, delay:0, chorus:0, arrows:0, mosh:true };
 const LOOKS = {
   'classic melt':   { S:{ strength:1.2, bleed:0.06, refresh:0.006, range:6 }, routes:[] },
   'soft ghost':     { S:{ strength:0.7, bleed:0.3, refresh:0.03, range:5, cbleed:0.12 }, routes:[] },
@@ -1720,6 +1765,7 @@ const LOOKS = {
   'neon smear':     { S:{ strength:1.8, bleed:0.05, refresh:0.004, range:8, cbleed:0.35, rgb:0.08 }, routes:[['bass', 'strength', 0.5], ['bright', 'psort', 0.35]] },
   'beat cuts':      { S:{ strength:1.4, bleed:0.08, refresh:0.004, rgb:0.06 }, routes:[['beat', 'key', 0.7], ['bass', 'rgb', 0.3]] },
   'glass wash':     { S:{ strength:0.6, bleed:0.45, refresh:0.04, range:5, rgb:0.06, reverb:0.35, delay:0.15 }, routes:[['motion', 'reverb', 0.4]] },
+  'vector field':   { S:{ strength:1.1, bleed:0.08, refresh:0.006, arrows:0.55 }, routes:[['beat', 'arrows', 0.4]] },
   'broken signal':  { S:{ strength:1.3, bleed:0.1, corrupt:0.12, vcrunch:0.2, tear:0.15 }, routes:[['change', 'corrupt', 0.5], ['motion', 'stutter', 0.4]] },
 };
 function renderLooks() {
@@ -1828,7 +1874,7 @@ function randomLook() {
     astrength:r2(rnd(0.3, 2.5)), pitch:S.pitch,
     vcrunch:maybe(0.35, 0.2, 0.8), cbleed:maybe(0.35, 0.2, 0.9), rgb:maybe(0.45, 0.1, 0.7),
     corrupt:maybe(0.3, 0.05, 0.5), psort:maybe(0.3, 0.2, 0.8), tear:maybe(0.3, 0.1, 0.6), mosh:S.mosh,
-    reverb:maybe(0.25, 0.1, 0.6), delay:maybe(0.25, 0.1, 0.6), chorus:maybe(0.25, 0.1, 0.7),
+    reverb:maybe(0.25, 0.1, 0.6), delay:maybe(0.25, 0.1, 0.6), chorus:maybe(0.25, 0.1, 0.7), arrows:maybe(0.12, 0.2, 0.7),
   };
   const srcs = Object.keys(SIG_NAMES), dsts = Object.keys(TARGETS), routes = [];
   const n = 1 + Math.floor(Math.random() * 3);

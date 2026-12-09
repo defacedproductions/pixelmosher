@@ -10,7 +10,7 @@ keyframe, so your face smears along with whatever the back of the phone sees.
 
 ## Artifacts
 
-In ⚙ → Artifacts, six kinds of compression/signal damage, each 0–1 and each a target in 🎚:
+In ⚙ → Artifacts, seven kinds of compression/signal damage, each 0–1 and each a target in 🎚:
 
 - **Block crunch**: over-compressed blocks and banding, like a terrible JPEG.
 - **Color bleed**: colour smears sideways off the picture, like bad VHS or a cheap codec.
@@ -20,6 +20,9 @@ In ⚙ → Artifacts, six kinds of compression/signal damage, each 0–1 and eac
 - **Pixel sort**: bright runs of pixels sort themselves and pour downward in streaks; it also
   builds up until the next keyframe.
 - **Scanline tear**: bands of rows jump sideways (wrapping round), with a rolling tracking glitch.
+- **Motion arrows**: draws the motion vectors on top, one arrow per block pointing where its pixels move, coloured by
+  direction (still blocks get a faint dot). Recorded like the other artifacts. With the mosh off it shows the camera's own motion
+  over the clean picture.
 
 ## Video mosh
 
@@ -54,7 +57,7 @@ Sound and picture glitch each other. The 🎚 panel connects **signals** to **ta
 
 | Signals | Targets |
 |---|---|
-| loudness, bass, mids, treble, beat (from the sound) | mosh strength, residual bleed, bloom, keyframe, block crunch, color bleed, RGB split, corruption, pixel sort, scanline tear |
+| loudness, bass, mids, treble, beat (from the sound) | mosh strength, residual bleed, bloom, keyframe, block crunch, color bleed, RGB split, corruption, pixel sort, scanline tear, motion arrows |
 | motion, picture change (from the motion source) | sound shoves pixels (each frequency band pushes a strip of the picture) |
 | bright px, dark px, saturated px (how much of the picture on screen is bright, dark or colourful) | sound stutter, sound freeze, sound crunch, tape slow, reverb, delay, chorus |
 
@@ -62,7 +65,7 @@ Sound and picture glitch each other. The 🎚 panel connects **signals** to **ta
 Strength. When a song is the motion source in video mosh, the timeline's strength curve drives it.
 
 Pick a **preset** (bass smear, beat cuts, beat bloom, sound shoves pixels, motion stutter,
-motion tape, bass split, beat corruption, loud crunch, vhs wobble, beat tear, loud melt, bright reverb, dark delay, colour chorus,
+motion tape, bass split, beat corruption, loud crunch, vhs wobble, beat arrows, beat tear, loud melt, bright reverb, dark delay, colour chorus,
 picture plays the room, self glitch, chaos) or build your own routes. Each route has an amount slider.
 
 - **Listen to**: auto uses the soundtrack in video mosh; with the cameras it uses the music file
@@ -92,7 +95,7 @@ files are not kept.
 ## Global presets (★)
 
 **Starter looks** at the top of ★ are tuned starting points: classic melt, soft ghost, p-frame chunks,
-slow bloom, vhs dream, neon smear, beat cuts, glass wash and broken signal. Each one sets everything in ⚙
+slow bloom, vhs dream, neon smear, beat cuts, glass wash, vector field and broken signal. Each one sets everything in ⚙
 and 🎚 (and turns the mosh on); ↶ undoes it. Tweak from there and save your own.
 
 Found a good look? Name it and tap **★ Save**. A preset stores everything in ⚙ and 🎚
