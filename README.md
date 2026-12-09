@@ -91,6 +91,10 @@ files are not kept.
 
 ## Global presets (★)
 
+**Starter looks** at the top of ★ are tuned starting points: classic melt, soft ghost, p-frame chunks,
+slow bloom, vhs dream, neon smear, beat cuts, glass wash and broken signal. Each one sets everything in ⚙
+and 🎚 (and turns the mosh on); ↶ undoes it. Tweak from there and save your own.
+
 Found a good look? Name it and tap **★ Save**. A preset stores everything in ⚙ and 🎚
 (strength, bleed, heal, auto keyframe, block size, search range, residual source, sound strength,
 routes, pitch, and the Bloom/Key sound link), but not the video mosh timeline. Tap a saved preset to load

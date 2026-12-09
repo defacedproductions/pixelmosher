@@ -93,6 +93,8 @@
   .panel .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
   #meters { display:block; width:100%; height:64px; margin-top:6px; }
   .prow { display:flex; gap:6px; margin:6px 0; }
+  #looks { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 4px; }
+  #looks button { padding:8px 12px; border-radius:12px; font-size:13px; }
   .prow .pload { flex:1; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border-radius:12px; }
   .prow .pload small { color:var(--dim); margin-left:6px; }
   .prow .pload.cur { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc) inset; }
@@ -255,6 +257,9 @@
 </div>
 
 <div id="ppanel" class="panel">
+  <h3>starter looks</h3>
+  <div class="pnote">Tuned starting points. Load one, then tweak and save your own below. ↶ undoes.</div>
+  <div id="looks"></div>
   <h3>global presets</h3>
   <div class="pnote">Saves everything in ⚙ and 🎚: strengths, block size, routes, sound strength… (not the timeline). Works in every mode.</div>
   <div class="row"><input type="text" id="pname" placeholder="name this look" maxlength="40"><button id="psave">★ Save</button></div>
@@ -1703,6 +1708,32 @@ function setCur(name) {
   b.classList.toggle('hide', !curPreset);
   b.textContent = curPreset ? `↻ Update “${curPreset}”` : '';
 }
+// ---------- starter looks: hand-tuned full settings ----------
+const LOOK_BASE = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, astrength:1, pitch:0,
+  vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, reverb:0, delay:0, chorus:0, mosh:true };
+const LOOKS = {
+  'classic melt':   { S:{ strength:1.2, bleed:0.06, refresh:0.006, range:6 }, routes:[] },
+  'soft ghost':     { S:{ strength:0.7, bleed:0.3, refresh:0.03, range:5, cbleed:0.12 }, routes:[] },
+  'p-frame chunks': { S:{ strength:1.6, bleed:0.12, block:16, range:10, autoKey:6, vcrunch:0.3 }, routes:[] },
+  'slow bloom':     { S:{ strength:0.9, bleed:0.02, refresh:0.002, range:4, autoKey:12 }, routes:[['beat', 'bloom', 0.7]] },
+  'vhs dream':      { S:{ strength:0.9, bleed:0.22, refresh:0.02, cbleed:0.3, rgb:0.1, tear:0.12, chorus:0.3 }, routes:[['high', 'tear', 0.35]] },
+  'neon smear':     { S:{ strength:1.8, bleed:0.05, refresh:0.004, range:8, cbleed:0.35, rgb:0.08 }, routes:[['bass', 'strength', 0.5], ['bright', 'psort', 0.35]] },
+  'beat cuts':      { S:{ strength:1.4, bleed:0.08, refresh:0.004, rgb:0.06 }, routes:[['beat', 'key', 0.7], ['bass', 'rgb', 0.3]] },
+  'glass wash':     { S:{ strength:0.6, bleed:0.45, refresh:0.04, range:5, rgb:0.06, reverb:0.35, delay:0.15 }, routes:[['motion', 'reverb', 0.4]] },
+  'broken signal':  { S:{ strength:1.3, bleed:0.1, corrupt:0.12, vcrunch:0.2, tear:0.15 }, routes:[['change', 'corrupt', 0.5], ['motion', 'stutter', 0.4]] },
+};
+function renderLooks() {
+  const box = $('looks'); box.innerHTML = '';
+  for (const [name, l] of Object.entries(LOOKS)) {
+    const b = document.createElement('button'); b.textContent = name;
+    b.onclick = () => {
+      rollHist.push(snapshot('before look')); if (rollHist.length > 30) rollHist.shift();
+      applyPreset({ S:{ ...LOOK_BASE, ...l.S }, G:{ routes:l.routes.map(([src, dst, amt]) => ({ src, dst, amt })) } });
+      updUndo(); setCur(null); renderPresets(); pmsg(`Loaded the “${name}” look.`);
+    };
+    box.appendChild(b);
+  }
+}
 function renderPresets() {
   const list = loadPresets(), box = $('plist'); box.innerHTML = '';
   if (!list.length) { box.innerHTML = '<div class="pnote">No saved presets yet. Find something good, name it and tap ★ Save.</div>'; return; }
@@ -1772,7 +1803,7 @@ $('pimp').onchange = async e => {
     pmsg(`Imported ${pl(added)}` + (renamed ? `, ${renamed} renamed with a number` : '') + (skipped ? `, ${pl(skipped)} skipped (already here)` : '') + '.');
   } catch (err) { pmsg('Import failed: ' + err.message); }
 };
-renderPresets();
+renderPresets(); renderLooks();
 
 // ---------- slider fill (pink up to the thumb) ----------
 function fillRange(el) {
