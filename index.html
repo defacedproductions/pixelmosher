@@ -94,7 +94,9 @@
   .tonebox { padding:10px 0 4px; }
   .tonebox .tlabel { margin-bottom:8px; }
   .tonebox .row { margin-bottom:6px; }
-  .tonebox button.tone { flex:1; padding:9px 8px; }
+  .tonebox button.tone, #sec1Tones button.tone { flex:1; padding:9px 8px; font-size:13px; }
+  #sec1Tones { justify-content:flex-start; gap:8px; }
+  #sec1Tones button.tone.on { background:var(--snd); color:#111; border-color:var(--snd); }
   .tonebox button.tone.on { background:var(--snd); color:#111; border-color:var(--snd); box-shadow:0 0 12px rgba(255,210,63,.45); }
   .tonebox small { color:#b9b9c6; font-size:13px; line-height:1.45; display:block; }
   #meters { display:block; width:100%; height:64px; margin-top:6px; }
@@ -185,8 +187,9 @@
 <div id="vsetup" class="screen hide">
   <h2>video mosh</h2>
   <p>The motion video's movement smears the picture.</p>
-  <label class="pick"><span><b>1</b> · Picture: a video or photo (optional: leave it out and the motion video moshes itself)</span>
-    <input type="file" id="fA" accept="video/*,image/*"></label>
+  <div class="pick"><span><b>1</b> · What to mosh: a video or photo, or a sound (a song, or a test tone below). Optional: leave it out and the motion video moshes itself.</span>
+    <input type="file" id="fA" accept="video/*,image/*,audio/*">
+    <div class="row" id="sec1Tones"><button data-t="sine" class="tone">∿ Sine</button><button data-t="bass" class="tone">♪ Bass</button><button data-t="chord" class="tone">♫ Chord</button></div></div>
   <label class="pick"><span><b>2</b> · Motion: a video, or a song (the sound does the moshing)</span>
     <input type="file" id="fB" accept="video/*,audio/*"></label>
   <label class="opt">Picture video
@@ -195,7 +198,7 @@
     <select id="snd"><option value="b">motion video</option><option value="a">picture video</option><option value="song">a song (pick below)</option><option value="sine">test tone: ∿ sine</option><option value="bass">test tone: ♪ bass</option><option value="chord">test tone: ♫ chord</option><option value="none">none</option></select></label>
   <label class="pick hide" id="songPick"><span><b>3</b> · Sound to glitch: a song (the picture's motion and colour glitch it)</span>
     <input type="file" id="fS" accept="audio/*,video/*"></label>
-  <p class="vnote">To mosh a sound: pick the motion video, set <b>Sound from</b> to a test tone or a song, then add routes in 🎚 (try the “motion stutter” preset, or Hue plays pitch).</p>
+  <p class="vnote">Moshing a sound: once started, add routes in 🎚 (try the “motion stutter” or “dark delay” preset, or Hue plays pitch). <b>Sound from</b> can also add a song or tone to a picture mosh.</p>
   <div class="row"><button id="vback">Back</button><button id="vgo" disabled>Start</button></div>
   <p id="vmsg"></p>
 </div>
@@ -1545,7 +1548,7 @@ $('swap').onclick = () => {
 $('same').onclick = () => {
   if (busy) return;
   if (mode === 'file') {
-    if (fSelf && !fileA) { hud('no picture file loaded: the motion video moshes itself'); return; }
+    if (fSelf && !picA) { hud('no picture file loaded: the motion video moshes itself'); return; }
     fSelf = !fSelf; fileChanged(fSelf ? 'same video: the motion video moshes itself (try ⚙ time lag)' : 'picture video back'); return;
   }
   same = !same; reconfigure(() => same = !same);
@@ -1640,7 +1643,7 @@ $('rec').onclick = async () => {
 
 // ---------- video mosh ----------
 const vA = $('vA'), vB = $('vB');
-let aHold = false, aIsImage = false, fileA = null, fileB = null;
+let aHold = false, aIsImage = false, fileA = null, fileB = null, picA = null, sec1Tone = null;
 
 function stopCams() {
   stop(frontStream); stop(rearStream); frontStream = rearStream = null;
@@ -1672,10 +1675,23 @@ $('vid').onclick = () => {
 $('vback').onclick = toMenu;
 const pickOk = () => {
   const bAudio = fileB && fileB.type.startsWith('audio/');
-  $('vgo').disabled = !(fileB && (fileA || !bAudio));
-  $('vmsg').textContent = fileB && !fileA ? (bAudio ? 'A song needs a picture to move.' : 'No picture: the motion video will mosh itself.') : '';
+  const aSound = isAudio(fileA) || !!sec1Tone, aPic = fileA && !isAudio(fileA);
+  $('vgo').disabled = !(fileB && (aPic || !bAudio));
+  $('vmsg').textContent = !fileB ? '' : bAudio && !aPic ? 'A song as the motion needs a picture (a video or photo) in 1.'
+    : aSound ? `The motion video moshes the ${sec1Tone ? sec1Tone + ' tone' : 'song'}, and shows itself as the picture.`
+    : !aPic ? 'No picture: the motion video will mosh itself.' : '';
+  for (const b of document.querySelectorAll('#sec1Tones button')) b.classList.toggle('on', b.dataset.t === sec1Tone);
+  if (sec1Tone) $('snd').value = sec1Tone;
+  else if (isAudio(fileA)) { $('snd').value = 'song'; $('songPick').classList.add('hide'); }
 };
-$('fA').onchange = e => { fileA = e.target.files[0] || null; pickOk(); };
+const isAudio = f => !!f && f.type.startsWith('audio/');
+$('fA').onchange = e => { fileA = e.target.files[0] || null; if (fileA) sec1Tone = null; pickOk(); };
+for (const b of document.querySelectorAll('#sec1Tones button')) b.onclick = () => {
+  sec1Tone = sec1Tone === b.dataset.t ? null : b.dataset.t;
+  if (sec1Tone) { fileA = null; $('fA').value = ''; }
+  else if ($('snd').value === b.dataset.t) $('snd').value = 'b';
+  pickOk();
+};
 $('fB').onchange = e => { fileB = e.target.files[0] || null; pickOk(); };
 
 function loadVideo(v, file) {
@@ -1720,7 +1736,7 @@ function loadSong(f) {
 }
 function setSound() {
   const snd = $('snd').value;
-  const aDead = aIsImage || fSelf || !fileA;
+  const aDead = aIsImage || fSelf || !picA;
   vA.muted = aDead || snd !== 'a'; vB.muted = !(snd === 'b' || (snd === 'a' && aDead));
 }
 
@@ -1729,14 +1745,18 @@ $('vgo').onclick = async () => {
   try {
     initGL();
     audioInit();
-    aIsImage = !!fileA && fileA.type.startsWith('image/');
-    fSelf = !fileA; fSwap = false;
-    if (!fileA) { vA.removeAttribute('src'); vA.load(); }
-    else if (aIsImage) { vA.removeAttribute('src'); vA.load(); await loadImage(fileA); }
-    else await loadVideo(vA, fileA);
+    // section 1 is a sound (song or tone): the motion video moshes it, and is the picture too
+    if (isAudio(fileA)) { fileS = fileA; $('snd').value = 'song'; }
+    if (sec1Tone) $('snd').value = sec1Tone;
+    picA = fileA && !isAudio(fileA) ? fileA : null;
+    aIsImage = !!picA && picA.type.startsWith('image/');
+    fSelf = !picA; fSwap = false;
+    if (!picA) { vA.removeAttribute('src'); vA.load(); }
+    else if (aIsImage) { vA.removeAttribute('src'); vA.load(); await loadImage(picA); }
+    else await loadVideo(vA, picA);
     await loadVideo(vB, fileB);
     // iOS only decodes frames once a video has been played from a tap
-    for (const v of aIsImage || !fileA ? [vB] : [vA, vB]) { v.muted = true; try { await v.play(); } catch (e) {} v.pause(); }
+    for (const v of aIsImage || !picA ? [vB] : [vA, vB]) { v.muted = true; try { await v.play(); } catch (e) {} v.pause(); }
     aHold = aIsImage || $('aMode').value === 'hold';
     const bKey = fileB.name + ':' + fileB.size;
     if (bKey !== lastBKey) { regions = []; keys = []; pendingIn = null; sel = null; lastBKey = bKey; }
@@ -1757,7 +1777,7 @@ $('vgo').onclick = async () => {
 
 async function rewind() {
   vA.pause(); vB.pause();
-  await Promise.all([seek(vB, 0), aIsImage || !fileA ? 0 : seek(vA, 0)]);
+  await Promise.all([seek(vB, 0), aIsImage || !picA ? 0 : seek(vA, 0)]);
   if (musicLoaded) music.currentTime = 0;
   keyNext = true; prevL = null; wasActive = false;
 }
@@ -1769,7 +1789,7 @@ async function playBoth() {
   setSound();
   const ps = [vB.play()];
   if (musicLoaded) { music.currentTime = vB.currentTime % (music.duration || 1); ps.push(music.play()); }
-  if (!aIsImage && fileA && !fSelf) ps.push(vA.play());
+  if (!aIsImage && picA && !fSelf) ps.push(vA.play());
   await Promise.all(ps);
   setPlayBtn();
 }

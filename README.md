@@ -39,7 +39,8 @@ running, so tap âˆ… first for a clean camera, or keep a mosh going underneath. â
 
 From the start screen, **Video mosh** works on files instead of the cameras:
 
-1. **Picture**: a video or a photo (these are the pixels that get smeared).
+1. **What to mosh**: a video or a photo (these are the pixels that get smeared), or a sound: a song, or a
+   test tone (sine, bass, chord). With a sound, the motion video glitches it and shows itself as the picture.
 2. **Motion**: a video (its movement does the smearing).
 
 Choose whether the picture video plays along or holds its first frame, and which video's
