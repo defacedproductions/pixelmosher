@@ -12,7 +12,7 @@
 <style>
   :root {
     --fg:#ececf1; --dim:#8b8b98; --mute:#5c5c68;
-    --acc:#ff2e88; --acc2:#2ee6ff; --warn:#ffb347;
+    --acc:#ff2e88; --acc2:#2ee6ff; --snd:#ffd23f; --warn:#ffb347;
     --bg:#060608; --glass:rgba(15,15,21,.74); --card:#14141a; --line:#2a2a34; --track:#2c2c37;
   }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -105,6 +105,17 @@
     padding:10px; border-radius:14px; background:rgba(255,255,255,.03); border:1px solid var(--line); }
   .route select { padding:7px 26px 7px 8px; font-size:12px; min-width:0; background-position:right 8px center; }
   .route button { padding:6px 10px; }
+  /* colour code: yellow = sound, pink = picture. A route's stripe is the colour of what it changes */
+  .route.to-snd { border-left:4px solid var(--snd); }
+  .route.to-pic { border-left:4px solid var(--acc); }
+  .route select.snd { color:var(--snd); border-color:rgba(255,210,63,.45); }
+  .route select.pic { color:#ff6fae; border-color:rgba(255,46,136,.45); }
+  .route .arr { font-size:11px; color:var(--dim); text-align:center; line-height:1.1; }
+  input[type=range].snd { --acc:var(--snd); }
+  label:has(input.snd) output { color:var(--snd); }
+  input[type=range].snd::-webkit-slider-thumb { box-shadow:0 0 10px rgba(255,210,63,.55); }
+  .legend { display:flex; gap:14px; font-size:11.5px; color:var(--dim); margin:2px 0 4px; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
   .route input { grid-column:1 / -1; width:100%; }
   #addRoute { width:100%; border-style:dashed; }
 
@@ -285,6 +296,7 @@
     <small>How hard the sound shoves pixels. Separate from the main Strength.</small></label>
   <label>Preset <select id="preset"></select></label>
   <h3>routes</h3>
+  <div class="legend"><span><i style="background:var(--snd)"></i>sound</span><span><i style="background:var(--acc)"></i>picture</span><span>stripe = what gets changed</span></div>
   <div id="routes"></div>
   <button id="addRoute">+ Add route</button>
   <h3>sound</h3>
@@ -292,14 +304,14 @@
     <select id="ain"><option value="auto">auto</option><option value="mic">microphone</option><option value="play">music / videos</option></select>
     <small>Auto: the soundtrack in video mosh. With the cameras: the music file if loaded, otherwise the mic.</small></label>
   <label>Pitch (semitones) <output id="o_pitch"></output>
-    <input id="pitch" type="range" min="-5" max="5" step="1" value="0">
+    <input id="pitch" class="snd" type="range" min="-5" max="5" step="1" value="0">
     <small>Shifts what you hear and what's recorded or rendered.</small></label>
   <label>Reverb <output id="o_reverb"></output>
-    <input id="reverb" type="range" min="0" max="1" step="0.01" value="0"></label>
+    <input id="reverb" class="snd" type="range" min="0" max="1" step="0.01" value="0"></label>
   <label>Delay <output id="o_delay"></output>
-    <input id="delay" type="range" min="0" max="1" step="0.01" value="0"></label>
+    <input id="delay" class="snd" type="range" min="0" max="1" step="0.01" value="0"></label>
   <label>Chorus <output id="o_chorus"></output>
-    <input id="chorus" type="range" min="0" max="1" step="0.01" value="0">
+    <input id="chorus" class="snd" type="range" min="0" max="1" step="0.01" value="0">
     <small>Base amounts; routes add on top. They apply to what you hear and what's recorded.</small></label>
   <label class="col">Music <input type="file" id="fM" accept="audio/*">
     <small>Plays along, can drive the mosh, gets glitched and is recorded.</small></label>
@@ -951,6 +963,7 @@ function releaseMic(user) {
 }
 // the mic is only on when something needs it
 const AUDIO_SIGS = ['level', 'bass', 'mid', 'high', 'beat'];
+const SOUND_TARGETS = ['stutter', 'freeze', 'crunch', 'tape', 'reverb', 'delay', 'chorus'];
 function updMic() {
   routeAnalyser();
   const need = mode && ((useMicForAnalysis() && G.routes.some(r => AUDIO_SIGS.includes(r.src) || r.dst === 'amotion')) || (G.monitor && mode !== 'file'));
@@ -1684,15 +1697,22 @@ function renderRoutes() {
   const box = $('routes'); box.innerHTML = '';
   if (!G.routes.length) box.innerHTML = '<small style="color:var(--dim)">No routes. Pick a preset or add one.</small>';
   G.routes.forEach((r, i) => {
-    const row = document.createElement('div'); row.className = 'route';
+    const row = document.createElement('div');
     const src = sel_(SIG_NAMES, r.src), dst = sel_(TARGETS, r.dst), arrow = document.createElement('span'), del = document.createElement('button');
-    arrow.textContent = '→'; del.textContent = '✕';
+    arrow.className = 'arr'; del.textContent = '✕';
     const amt = document.createElement('input'); amt.type = 'range'; amt.min = 0; amt.max = 1; amt.step = 0.01; amt.value = r.amt;
-    src.onchange = () => { r.src = src.value; updMic(); };
-    dst.onchange = () => { r.dst = dst.value; updMic(); };
+    const paint = () => {
+      const a = AUDIO_SIGS.includes(r.src), b = SOUND_TARGETS.includes(r.dst);
+      row.className = 'route ' + (b ? 'to-snd' : 'to-pic');
+      src.className = a ? 'snd' : 'pic'; dst.className = b ? 'snd' : 'pic'; amt.className = b ? 'snd' : '';
+      arrow.textContent = '→'; arrow.title = (a ? 'sound' : 'picture') + ' changes ' + (b ? 'sound' : 'picture');
+      fillRange(amt);
+    };
+    src.onchange = () => { r.src = src.value; paint(); updMic(); };
+    dst.onchange = () => { r.dst = dst.value; paint(); updMic(); };
     amt.oninput = () => r.amt = +amt.value;
     del.onclick = () => { G.routes.splice(i, 1); $('preset').value = ''; renderRoutes(); updMic(); };
-    row.append(src, arrow, dst, del, amt); box.appendChild(row); fillRange(amt);
+    row.append(src, arrow, dst, del, amt); box.appendChild(row); paint();
   });
 }
 {
