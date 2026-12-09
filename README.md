@@ -126,6 +126,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Bloom (hold) | keep re-applying the current motion vectors |
 | ⇄ Flip | swap cameras: front motion moshes the rear image (in snap mode: rear still, front live) |
 | Same cam | take a still and mosh it with the **same** camera's motion; ⇄ Flip picks front or rear |
+| Same-cam time lag (⚙) | in Same cam (or with a lone camera) the picture is the camera itself N seconds ago (0–4 s) instead of a still, moshed by the live motion: an echo of yourself bleeding through. 0 = the still |
 | 📸 Resnap | grab a new still (snap and same-cam modes) |
 | ● Rec / ⤓ Still | save a video (mp4/webm, with mic sound; turn off in ⚙) or a PNG |
 | tap the picture | hides all the controls for a clean full-screen view; tap again to bring them back (with a panel open, a tap just closes it) |

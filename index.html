@@ -227,6 +227,9 @@
   <label>Auto keyframe (s) <output id="o_autoKey"></output>
     <input id="autoKey" type="range" min="0" max="15" step="0.5" value="0">
     <small>0 = never. ⟲ Key keyframes by hand.</small></label>
+  <label>Same-cam time lag (s) <output id="o_lag"></output>
+    <input id="lag" type="range" min="0" max="4" step="0.1" value="0">
+    <small>Same cam / one camera: the picture is the camera itself N seconds ago, moshed by the live motion. 0 = a still (Resnap)</small></label>
   <label>Block size
     <select id="block"><option value="8">8 (fine)</option><option value="16">16 (chunky)</option></select></label>
   <label>Search range <output id="o_range"></output>
@@ -313,8 +316,8 @@ const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- settings ----------
-const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, mosh:true, reverb:0, delay:0, chorus:0, arrows:0 };
-for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pitch','vcrunch','cbleed','rgb','corrupt','psort','tear','reverb','delay','chorus','arrows']) {
+const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, mosh:true, reverb:0, delay:0, chorus:0, arrows:0, lag:0 };
+for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pitch','vcrunch','cbleed','rgb','corrupt','psort','tear','reverb','delay','chorus','arrows','lag']) {
   const el = $(k), out = $('o_' + k);
   const upd = () => { S[k] = +el.value; out.textContent = k === 'pitch' && +el.value > 0 ? '+' + el.value : el.value; };
   el.addEventListener('input', upd); upd();
@@ -447,7 +450,10 @@ const imgIsFront = () => mode !== 'file' && (mode === 'self' || !swapped);
 
 // mosh off: one live picture, nothing else needed (the same camera still feeds the motion signals)
 const offSrc = () => mode === 'file' ? (aIsImage ? snap : vA) : mode === 'snap' ? vR : mode === 'self' ? vF : (swapped ? vR : vF);
-const imgSrc = () => !S.mosh ? offSrc() : mode === 'file' ? ((aIsImage || (aHold && wasActive)) ? snap : vA) : (mode === 'snap' || same) ? snap : (mode === 'dual' && swapped ? vR : vF);
+// time lag: in same cam (or a lone camera), the picture is the same camera's feed from S.lag seconds ago
+const lagVid = () => mode === 'snap' ? vR : liveVid();
+const lagOn = () => S.mosh && S.lag > 0 && (mode === 'self' || (same && (mode === 'dual' || (mode === 'snap' && liveFront === !swapped))));
+const imgSrc = () => lagOn() ? lagVid() : !S.mosh ? offSrc() : mode === 'file' ? ((aIsImage || (aHold && wasActive)) ? snap : vA) : (mode === 'snap' || same) ? snap : (mode === 'dual' && swapped ? vR : vF);
 const motSrc = () => mode === 'file' ? vB : !S.mosh ? offSrc() : mode === 'snap' ? vR : (same ? liveVid() : (mode === 'self' ? vF : (swapped ? vF : vR)));
 const srcW = s => s.videoWidth || s.width, srcH = s => s.videoHeight || s.height;
 
@@ -636,6 +642,24 @@ function prog(fs) {
   const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const nm = gl.getActiveUniform(p, i).name; u[nm] = gl.getUniformLocation(p, nm); }
   return { p, u };
+}
+// ring of past camera frames on the GPU (12 a second, up to 4 s)
+let ring = [], ringT = 0, ringW = 0, ringH = 0;
+function freeRing() { for (const r of ring) gl.deleteTexture(r.t); ring = []; }
+function lagFrame(v, now) {
+  if (v.videoWidth !== ringW || v.videoHeight !== ringH) { freeRing(); ringW = v.videoWidth; ringH = v.videoHeight; }
+  const max = Math.ceil(S.lag * 12) + 2;
+  while (ring.length > max) gl.deleteTexture(ring.shift().t);
+  if (now - ringT >= 80 && v.readyState >= 2) {
+    ringT = now;
+    const r = ring.length >= max ? ring.shift() : { t:tex(gl.LINEAR) };
+    gl.bindTexture(gl.TEXTURE_2D, r.t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
+    r.ts = now; ring.push(r);
+  }
+  let pick = ring[0];
+  for (const r of ring) if (r.ts <= now - S.lag * 1000) pick = r;     // newest frame that's old enough
+  return pick ? pick.t : null;
 }
 function tex(filter) {
   const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -1091,7 +1115,10 @@ function frame(now) {
   w = Math.round(w * sc); h = Math.round(h * sc);
   if (w !== W || h !== H) resize(w, h);
 
-  if (is instanceof HTMLVideoElement || imgDirty) {
+  let imgT = tImg;
+  if (lagOn()) imgT = lagFrame(is, now) || tImg;
+  else if (ring.length) freeRing();
+  if (imgT === tImg && (is instanceof HTMLVideoElement || imgDirty)) {
     gl.bindTexture(gl.TEXTURE_2D, tImg);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, is);
     imgDirty = false;
@@ -1126,7 +1153,7 @@ function frame(now) {
   gl.useProgram(P_MOSH.p); const u = P_MOSH.u;
   gl.bindFramebuffer(gl.FRAMEBUFFER, dst.f); gl.viewport(0, 0, W, H);
   const bind = (unit, t, name) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u[name], unit); };
-  bind(0, src.t, 'uPrev'); bind(1, tImg, 'uImg'); bind(2, tMot, 'uMot'); bind(3, tFlow, 'uFlow'); bind(4, tAFlow, 'uAFlow');
+  bind(0, src.t, 'uPrev'); bind(1, imgT, 'uImg'); bind(2, tMot, 'uMot'); bind(3, tFlow, 'uFlow'); bind(4, tAFlow, 'uAFlow');
   gl.uniform2f(u.uMotSize, MW, MH);
   gl.uniform4fv(u.uImgCrop, crop(srcW(is), srcH(is)));
   gl.uniform4fv(u.uMotCrop, audioOnly ? [1, 1, 0, 0] : crop(srcW(ms), srcH(ms)));
@@ -1281,6 +1308,10 @@ function setMosh(on) {
   S.mosh = on; reconfigure(() => S.mosh = !on);
 }
 $('mosh').onclick = () => { if (!busy) setMosh(!S.mosh); };
+$('lag').addEventListener('change', () => {
+  if (S.lag > 0 && mode && mode !== 'file' && !lagOn()) hud(S.mosh ? 'time lag works in Same cam: tap Same cam' : 'time lag needs the mosh on');
+  keyNext = true;
+});
 $('resnap').onclick = () => {
   if (busy) return;
   if (mode !== 'snap') { grab(liveVid()); return; }
@@ -1722,7 +1753,7 @@ function drawMeters() {
 
 // ---------- global presets: every setting in ⚙ and 🎚, saved in this browser ----------
 const PKEY = 'pixelmosher.presets.v1';
-const P_SLIDERS = ['strength', 'bleed', 'refresh', 'autoKey', 'range', 'astrength', 'pitch', 'vcrunch', 'cbleed', 'rgb', 'corrupt', 'psort', 'tear', 'reverb', 'delay', 'chorus', 'arrows'];
+const P_SLIDERS = ['strength', 'bleed', 'refresh', 'autoKey', 'range', 'astrength', 'pitch', 'vcrunch', 'cbleed', 'rgb', 'corrupt', 'psort', 'tear', 'reverb', 'delay', 'chorus', 'arrows', 'lag'];
 const P_SELECTS = ['resid', 'block'];
 const loadPresets = () => { try { return JSON.parse(localStorage.getItem(PKEY)) || []; } catch (e) { return []; } };
 const storePresets = list => { try { localStorage.setItem(PKEY, JSON.stringify(list)); return true; } catch (e) { return false; } };
