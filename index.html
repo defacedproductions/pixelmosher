@@ -338,6 +338,12 @@
   <label>Pitch (semitones) <output id="o_pitch"></output>
     <input id="pitch" class="snd" type="range" min="-5" max="5" step="1" value="0">
     <small>Shifts what you hear and what's recorded or rendered.</small></label>
+  <label>Hue plays pitch <output id="o_hue"></output>
+    <select id="hpitch"><option value="0">off</option><option value="1">chromatic</option><option value="2">major</option><option value="3">minor</option><option value="4">pentatonic</option></select>
+    <small>The picture's main colour picks a note: red = the root (the Pitch above), then round the colour wheel. Orange/yellow go up, magenta/blue go down. Snapped to the scale you pick. Grey pictures hold the last note.</small></label>
+  <label>Hue pitch spread <output id="o_hspread"></output>
+    <input id="hspread" class="snd" type="range" min="0.25" max="2" step="0.05" value="1">
+    <small>1 = the colour wheel spans an octave (±6 semitones); 2 = two octaves; lower = closer to the root.</small></label>
   <label>Reverb <output id="o_reverb"></output>
     <input id="reverb" class="snd" type="range" min="0" max="1" step="0.01" value="0"></label>
   <label>Delay <output id="o_delay"></output>
@@ -360,14 +366,15 @@ const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- settings ----------
-const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, mosh:true, reverb:0, delay:0, chorus:0, arrows:0, lag:0, rscan:0, rgrain:0, rvig:0, rsoft:0, rchroma:0, rsat:0, rwarm:0, rfade:0, rtrack:0, rghost:0, rflick:0, rcurve:0, rosd:0 };
-for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pitch','vcrunch','cbleed','rgb','corrupt','psort','tear','reverb','delay','chorus','arrows','lag','rscan','rgrain','rvig','rsoft','rchroma','rsat','rwarm','rfade','rtrack','rghost','rflick','rcurve']) {
+const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, mosh:true, reverb:0, delay:0, chorus:0, arrows:0, lag:0, rscan:0, rgrain:0, rvig:0, rsoft:0, rchroma:0, rsat:0, rwarm:0, rfade:0, rtrack:0, rghost:0, rflick:0, rcurve:0, rosd:0, hpitch:0, hspread:1 };
+for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pitch','vcrunch','cbleed','rgb','corrupt','psort','tear','reverb','delay','chorus','arrows','lag','rscan','rgrain','rvig','rsoft','rchroma','rsat','rwarm','rfade','rtrack','rghost','rflick','rcurve','hspread']) {
   const el = $(k), out = $('o_' + k);
   const upd = () => { S[k] = +el.value; out.textContent = k === 'pitch' && +el.value > 0 ? '+' + el.value : el.value; };
   el.addEventListener('input', upd); upd();
 }
 for (const k of ['resid','block']) $(k).addEventListener('change', e => { S[k] = +e.target.value; prevL = null; });
 $('rosd').addEventListener('change', e => { S.rosd = +e.target.value; osdKey = ''; });
+$('hpitch').addEventListener('change', e => { S.hpitch = +e.target.value; showHue(); });
 $('mirror').addEventListener('change', e => S.mirror = e.target.checked);
 $('sound').addEventListener('change', e => { S.sound = e.target.checked; if (micRec) micRec.gain.value = S.sound ? 1 : 0; });
 
@@ -1199,9 +1206,14 @@ function readPicture() {
   if (++picN % 3) return;                     // every third frame is plenty
   lx.drawImage(cv, 0, 0, 48, 27);
   const d = lx.getImageData(0, 0, 48, 27).data, n = d.length / 4;
-  let br = 0, dk = 0, st = 0;
+  let br = 0, dk = 0, st = 0, hx = 0, hy = 0, hw = 0;
   for (let i = 0; i < d.length; i += 4) {
     const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    if (mx > 40 && mx - mn > 30) {                         // colourful enough to have a hue
+      const c = mx - mn, h = mx === r ? ((g - b) / c + 6) % 6 : mx === g ? (b - r) / c + 2 : (r - g) / c + 4;
+      const w = c / 255 * (c / mx), a = h * Math.PI / 3;  // weight: chroma × saturation
+      hx += Math.cos(a) * w; hy += Math.sin(a) * w; hw += w;
+    }
     const l = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
     if (l > 0.7) br++; else if (l < 0.2) dk++;
     if (mx > 50 && (mx - mn) / mx > 0.5) st++;
@@ -1209,6 +1221,35 @@ function readPicture() {
   SIG.bright = sm(SIG.bright, c01(br / n * 1.5), 0.4);
   SIG.dark = sm(SIG.dark, c01(dk / n * 1.5), 0.4);
   SIG.sat = sm(SIG.sat, c01(st / n * 1.5), 0.4);
+  hueStep(hx, hy, hw / n);
+}
+// ---------- hue → pitch: the picture's main colour picks a note ----------
+const SCALES = { 2:[0, 2, 4, 5, 7, 9, 11], 3:[0, 2, 3, 5, 7, 8, 10], 4:[0, 2, 4, 7, 9] };
+const NOTE_COL = ['red', 'red-orange', 'orange', 'yellow', 'lime', 'green', 'cyan', 'azure', 'blue', 'violet', 'magenta', 'pink'];
+let hueVX = 0, hueVY = 0, hueDeg = -1, hueSemi = 0, hueCand = null, hueCandN = 0;
+function snapScale(st, sc) {
+  if (!sc) return st;
+  const o = Math.floor(st / 12), r = st - o * 12;
+  let best = 0, bd = 99;
+  for (const d of [...sc, 12]) if (Math.abs(d - r) < bd) { bd = Math.abs(d - r); best = d; }
+  return o * 12 + best;
+}
+function hueStep(x, y, cover) {
+  if (cover < 0.02) return;                               // hardly any colour: hold the note
+  hueVX = sm(hueVX, x, 0.5); hueVY = sm(hueVY, y, 0.5);
+  hueDeg = (Math.atan2(hueVY, hueVX) * 180 / Math.PI + 360) % 360;
+  let st = hueDeg / 30;                                   // 12 steps round the wheel
+  if (st > 6) st -= 12;                                   // past cyan: counts down from the root
+  st = Math.round(snapScale(Math.round(st * S.hspread), SCALES[S.hpitch]));
+  // only move to a new note once it's held for two readings (no flicker between neighbours)
+  if (st !== hueSemi) { if (st === hueCand) { if (++hueCandN >= 2) { hueSemi = st; showHue(); } } else { hueCand = st; hueCandN = 1; } }
+  else hueCand = null;
+}
+function showHue() {
+  const o = $('o_hue'); if (!o) return;
+  if (!S.hpitch) { o.textContent = ''; return; }
+  const col = hueDeg < 0 ? '#888' : `hsl(${hueDeg},90%,55%)`;
+  o.innerHTML = `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${col};margin-right:5px;vertical-align:-1px"></span>${hueDeg < 0 ? 'no colour yet' : NOTE_COL[Math.round(hueDeg / 30) % 12]} · ${hueSemi > 0 ? '+' : ''}${hueSemi}`;
 }
 
 // ---------- render loop ----------
@@ -1237,7 +1278,7 @@ function frame(now) {
   setAP('freeze', aOn && ((G.link && bloomNow) || T.freeze > 0.5) ? 1 : 0);
   setAP('crunch', aOn ? c01(T.crunch) : 0);
   setAP('tape', aOn ? c01(T.tape) : 0);
-  setAP('pitch', S.pitch);
+  setAP('pitch', Math.max(-12, Math.min(12, S.pitch + (S.hpitch && aOn ? hueSemi : 0))));
   if (fxP) {
     const rv = c01(S.reverb + (aOn ? T.reverb : 0)), dl = c01(S.delay + (aOn ? T.delay : 0)), ch = c01(S.chorus + (aOn ? T.chorus : 0));
     fxP.set(rv, dl, ch); fxM.set(rv, dl, ch);
@@ -1561,7 +1602,7 @@ $('menu').onclick = toMenu;
 // clear all effects: a clean picture to build up from (↶ brings the old settings back)
 $('clear').onclick = () => {
   rollHist.push(snapshot('before clear')); if (rollHist.length > 30) rollHist.shift();
-  const z = { mosh:false, pitch:0, autoKey:0, refresh:0 };
+  const z = { mosh:false, pitch:0, autoKey:0, refresh:0, hpitch:0 };
   for (const k of ['vcrunch','cbleed','rgb','corrupt','psort','tear','reverb','delay','chorus','arrows', ...RETRO_KEYS]) z[k] = 0;
   applyPreset({ S:z, G:{ routes:[] } }); updUndo();
   hud('∅ cleared · ↶ to go back');
@@ -1923,8 +1964,8 @@ function drawMeters() {
 
 // ---------- global presets: every setting in ⚙ and 🎚, saved in this browser ----------
 const PKEY = 'pixelmosher.presets.v1';
-const P_SLIDERS = ['strength', 'bleed', 'refresh', 'autoKey', 'range', 'astrength', 'pitch', 'vcrunch', 'cbleed', 'rgb', 'corrupt', 'psort', 'tear', 'reverb', 'delay', 'chorus', 'arrows', 'lag', 'rscan', 'rgrain', 'rvig', 'rsoft', 'rchroma', 'rsat', 'rwarm', 'rfade', 'rtrack', 'rghost', 'rflick', 'rcurve'];
-const P_SELECTS = ['resid', 'block', 'rosd'];
+const P_SLIDERS = ['strength', 'bleed', 'refresh', 'autoKey', 'range', 'astrength', 'pitch', 'vcrunch', 'cbleed', 'rgb', 'corrupt', 'psort', 'tear', 'reverb', 'delay', 'chorus', 'arrows', 'lag', 'rscan', 'rgrain', 'rvig', 'rsoft', 'rchroma', 'rsat', 'rwarm', 'rfade', 'rtrack', 'rghost', 'rflick', 'rcurve', 'hspread'];
+const P_SELECTS = ['resid', 'block', 'rosd', 'hpitch'];
 const loadPresets = () => { try { return JSON.parse(localStorage.getItem(PKEY)) || []; } catch (e) { return []; } };
 const storePresets = list => { try { localStorage.setItem(PKEY, JSON.stringify(list)); return true; } catch (e) { return false; } };
 function snapshot(name) {

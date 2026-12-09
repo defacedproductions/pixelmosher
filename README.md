@@ -97,6 +97,11 @@ picture plays the room, self glitch, chaos) or build your own routes. Each route
 - **Listen to**: auto uses the soundtrack in video mosh; with the cameras it uses the music file
   if one is loaded, otherwise the microphone (switched on only while something needs it).
 - **Music**: load a song to play along. It can drive the mosh, gets glitched, and is recorded.
+- **Hue plays pitch**: the picture's main colour picks a note, added to Pitch (which sets the root). Red = the root,
+  then round the colour wheel a semitone per 30°: orange +1, yellow +2, green +4, cyan ±6, blue −4, magenta −2.
+  Snap it to chromatic, major, minor or pentatonic. **Hue pitch spread** stretches the wheel (2 = two octaves) or
+  squeezes it towards the root. Grey or black-and-white pictures hold the last note. In video mosh it follows the
+  In/Out sections.
 - **Reverb, Delay, Chorus** set base amounts of each sound effect; routes add on top. They apply to the
   music, soundtracks and mic: what you hear and what's recorded or rendered.
 - **Pitch** shifts the sound up or down by up to 5 semitones: what you hear and what's recorded or rendered.
