@@ -24,6 +24,17 @@ In ⚙ → Artifacts, seven kinds of compression/signal damage, each 0–1 and e
   direction (still blocks get a faint dot). Recorded like the other artifacts. With the mosh off it shows the camera's own motion
   over the clean picture.
 
+## Retro TV / VHS
+
+Subtle old-camera and TV character, in ⚙ → retro: tape softness, chroma lag, tracking, ghosting, snow, scanlines,
+flicker & hum, CRT curve, vignette, faded, saturation, warmth, and on-screen text (VHS PLAY ▶ with a tape counter,
+a camcorder date stamp, a TV channel, a security-cam timestamp). The two noisy ones, **VHS tracking** and **TV snow**,
+are also route targets in 🎚.
+
+★ has 10 **retro looks**: home VHS, camcorder ’94, living-room CRT, rabbit ears, black & white TV, super 8 home movie,
+sepia memories, worn dub, security cam, saturday cartoons (and **none**). They're layered on top of whatever is
+running, so tap ∅ first for a clean camera, or keep a mosh going underneath. ↶ undoes; ∅ clears them too.
+
 ## Video mosh
 
 From the start screen, **Video mosh** works on files instead of the cameras:

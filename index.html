@@ -93,8 +93,9 @@
   .panel .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
   #meters { display:block; width:100%; height:64px; margin-top:6px; }
   .prow { display:flex; gap:6px; margin:6px 0; }
-  #looks { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 4px; }
-  #looks button { padding:8px 12px; border-radius:12px; font-size:13px; }
+  #looks, #retros { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 4px; }
+  #retros button { border-color:rgba(46,230,255,.3); }
+  #looks button, #retros button { padding:8px 12px; border-radius:12px; font-size:13px; }
   .prow .pload { flex:1; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border-radius:12px; }
   .prow .pload small { color:var(--dim); margin-left:6px; }
   .prow .pload.cur { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc) inset; }
@@ -268,6 +269,34 @@
   <label>Motion arrows <output id="o_arrows"></output>
     <input id="arrows" type="range" min="0" max="1" step="0.01" value="0">
     <small>Draws the motion vectors: where each block's pixels are moving, coloured by direction</small></label>
+  <h3>retro tv / vhs</h3>
+  <div class="pnote">Subtle old-camera and TV character. ★ has ready-made retro looks.</div>
+  <label>Tape softness <output id="o_rsoft"></output>
+    <input id="rsoft" type="range" min="0" max="1" step="0.01" value="0"><small>Low-bandwidth blur, like a VHS picture</small></label>
+  <label>Chroma lag <output id="o_rchroma"></output>
+    <input id="rchroma" type="range" min="0" max="1" step="0.01" value="0"><small>Colour smeared and shifted right of the picture</small></label>
+  <label>Tracking <output id="o_rtrack"></output>
+    <input id="rtrack" type="range" min="0" max="1" step="0.01" value="0"><small>Line jitter, head-switching noise at the bottom, a drifting tracking band</small></label>
+  <label>Ghosting <output id="o_rghost"></output>
+    <input id="rghost" type="range" min="0" max="1" step="0.01" value="0"><small>A faint echo to the right, like a weak aerial</small></label>
+  <label>Snow / grain <output id="o_rgrain"></output>
+    <input id="rgrain" type="range" min="0" max="1" step="0.01" value="0"><small>Animated noise</small></label>
+  <label>Scanlines <output id="o_rscan"></output>
+    <input id="rscan" type="range" min="0" max="1" step="0.01" value="0"><small>Dark lines between the TV lines</small></label>
+  <label>Flicker & hum <output id="o_rflick"></output>
+    <input id="rflick" type="range" min="0" max="1" step="0.01" value="0"><small>Brightness flicker and a slow hum bar rolling up</small></label>
+  <label>CRT curve <output id="o_rcurve"></output>
+    <input id="rcurve" type="range" min="0" max="1" step="0.01" value="0"><small>Bulging glass with dark rounded corners</small></label>
+  <label>Vignette <output id="o_rvig"></output>
+    <input id="rvig" type="range" min="0" max="1" step="0.01" value="0"><small>Darker edges</small></label>
+  <label>Faded <output id="o_rfade"></output>
+    <input id="rfade" type="range" min="0" max="1" step="0.01" value="0"><small>Lifted blacks and soft whites, like old tape or film</small></label>
+  <label>Saturation <output id="o_rsat"></output>
+    <input id="rsat" type="range" min="-1" max="1" step="0.01" value="0"><small>−1 = black and white</small></label>
+  <label>Warmth <output id="o_rwarm"></output>
+    <input id="rwarm" type="range" min="-1" max="1" step="0.01" value="0"><small>Orange (+) or blue (−) cast; with saturation at −1, + gives sepia</small></label>
+  <label>On-screen text
+    <select id="rosd"><option value="0">none</option><option value="1">VHS PLAY ▶</option><option value="2">camcorder date</option><option value="3">TV channel</option><option value="4">security cam</option></select></label>
   <h3>camera</h3>
   <label>Mirror image cam <input id="mirror" type="checkbox" checked></label>
   <label>Record sound (mic) <input id="sound" type="checkbox" checked></label>
@@ -277,6 +306,9 @@
   <h3>starter looks</h3>
   <div class="pnote">Tuned starting points. Load one, then tweak and save your own below. ↶ undoes.</div>
   <div id="looks"></div>
+  <h3>retro tv / vhs</h3>
+  <div class="pnote">Subtle old-camera and TV character, layered on top of whatever's running: tap ∅ first for a clean camera, or keep a mosh going underneath. Fine-tune in ⚙ → retro.</div>
+  <div id="retros"></div>
   <h3>global presets</h3>
   <div class="pnote">Saves everything in ⚙ and 🎚: strengths, block size, routes, sound strength… (not the timeline). Works in every mode.</div>
   <div class="row"><input type="text" id="pname" placeholder="name this look" maxlength="40"><button id="psave">★ Save</button></div>
@@ -328,13 +360,14 @@ const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- settings ----------
-const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, mosh:true, reverb:0, delay:0, chorus:0, arrows:0, lag:0 };
-for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pitch','vcrunch','cbleed','rgb','corrupt','psort','tear','reverb','delay','chorus','arrows','lag']) {
+const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, mosh:true, reverb:0, delay:0, chorus:0, arrows:0, lag:0, rscan:0, rgrain:0, rvig:0, rsoft:0, rchroma:0, rsat:0, rwarm:0, rfade:0, rtrack:0, rghost:0, rflick:0, rcurve:0, rosd:0 };
+for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pitch','vcrunch','cbleed','rgb','corrupt','psort','tear','reverb','delay','chorus','arrows','lag','rscan','rgrain','rvig','rsoft','rchroma','rsat','rwarm','rfade','rtrack','rghost','rflick','rcurve']) {
   const el = $(k), out = $('o_' + k);
   const upd = () => { S[k] = +el.value; out.textContent = k === 'pitch' && +el.value > 0 ? '+' + el.value : el.value; };
   el.addEventListener('input', upd); upd();
 }
 for (const k of ['resid','block']) $(k).addEventListener('change', e => { S[k] = +e.target.value; prevL = null; });
+$('rosd').addEventListener('change', e => { S.rosd = +e.target.value; osdKey = ''; });
 $('mirror').addEventListener('change', e => S.mirror = e.target.checked);
 $('sound').addEventListener('change', e => { S.sound = e.target.checked; if (micRec) micRec.gain.value = S.sound ? 1 : 0; });
 
@@ -547,6 +580,8 @@ in vec2 vUv; out vec4 o;
 uniform sampler2D uTex; uniform vec2 uRes;
 uniform float uVCrunch, uCBleed, uRGB, uTear, uSeed, uTime;
 uniform sampler2D uFlow, uAFlow; uniform vec2 uGrid, uMotSize; uniform float uArrows, uStrengthA;
+uniform sampler2D uOsd; uniform bool uRetro, uOsdOn;
+uniform float uScan, uGrain, uVig, uSoft, uChroma, uSat, uWarm, uFade, uTrack, uGhost, uFlick, uCurve;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 vec3 at(vec2 uv){ return texture(uTex, vec2(fract(uv.x), 1.-fract(uv.y))).rgb; }
 vec3 toY(vec3 c){ return vec3(dot(c, vec3(.299, .587, .114)), dot(c, vec3(-.169, -.331, .5)), dot(c, vec3(.5, -.419, -.081))); }
@@ -593,6 +628,21 @@ vec3 arrows(vec3 c, vec2 uv){
 }
 void main(){
   vec2 uv = vUv;
+  // retro: CRT curvature, then VHS tracking (line jitter, head switching at the bottom, a drifting band)
+  float trackN = 0.;
+  if (uRetro) {
+    if (uCurve > 0.) { vec2 cc = uv - .5; uv = .5 + cc*(1. + uCurve*.35*dot(cc, cc)*2.); }
+    if (uTrack > 0.) {
+      float row = floor(uv.y*uRes.y/2.);
+      uv.x += uTrack*.004*(hash(vec2(row, floor(uTime*24.))) - .5);
+      float hs = smoothstep(.96, 1., uv.y);
+      uv.x += hs*uTrack*(.02 + .04*hash(vec2(row, floor(uTime*30.))));
+      float band = smoothstep(.025, 0., abs(uv.y - (1. - fract(uTime*.06))))*smoothstep(.3, .6, uTrack);
+      uv.x += band*uTrack*.02*(hash(vec2(row, uTime)) - .5);
+      trackN = max(hs*.6, band)*uTrack;
+    }
+  }
+  vec2 wuv = uv;
   // scanline tearing: bands of rows jump sideways (wrapping round), plus a rolling tracking band
   if (uTear > 0.) {
     float k = uTear*uTear*uTear;                                          // the top end gets a lot more
@@ -638,7 +688,32 @@ void main(){
     y.yz = mix(y.yz, acc/12.*(1. + uCBleed*.6 + k*1.2), uCBleed);
     c = toRGB(y);
   }
+  // retro, part 1: tape softness, chroma lag, ghosting (in luma/chroma like a real composite signal)
+  if (uRetro && (uSoft > 0. || uChroma > 0. || uGhost > 0.)) {
+    vec2 px = vec2(1./uRes.x, 0.)*(uRes.x/640.);           // in "640-line" pixels so it looks the same at any size
+    vec3 y = toY(c);
+    if (uSoft > 0.) { float sm = 0.; for (int i = -3; i <= 3; i++) sm += toY(at(uv + px*float(i)*uSoft*1.6)).x; y.x = mix(y.x, sm/7., min(1., uSoft*1.4)); }
+    if (uChroma > 0.) { vec2 sc = vec2(0.); for (int i = 0; i < 6; i++) sc += toY(at(uv - px*(1. + float(i)*(.6 + uChroma*2.5)))).yz; y.yz = mix(y.yz, sc/6., min(1., uChroma*1.5)); }
+    if (uGhost > 0.) y.x += uGhost*.3*(toY(at(uv - px*18.)).x - y.x*.6);
+    c = toRGB(y);
+  }
   if (uArrows > 0.) c = arrows(c, vUv);
+  // retro, part 2: colour, on-screen text, flicker, scanlines, snow, vignette, the tube's edges
+  if (uRetro) {
+    float l = dot(c, vec3(.299, .587, .114));
+    c = max(mix(vec3(l), c, 1. + uSat), 0.);
+    c *= uWarm >= 0. ? mix(vec3(1.), vec3(1.13, 1.01, .8), uWarm) : mix(vec3(1.), vec3(.85, .97, 1.16), -uWarm);
+    c = mix(c, vec3(.075, .07, .09) + c*.8, uFade);
+    if (uOsdOn) { vec4 od = texture(uOsd, clamp(wuv, 0., 1.)); c = mix(c, od.rgb, od.a); }
+    if (trackN > 0.) c = mix(c, vec3(hash(gl_FragCoord.xy + uTime)), trackN*.5*step(.5, hash(vec2(floor(gl_FragCoord.y/2.), floor(uTime*30.)))));
+    c *= 1. + uFlick*(.08*(hash(vec2(floor(uTime*30.), 5.)) - .5) - .07*(.5 + .5*sin((wuv.y + uTime*.11)*6.2832)));
+    float per = max(3., uRes.y/240.);
+    c *= 1. - uScan*.45*(.5 - .5*cos(6.2832*gl_FragCoord.y/per));
+    c += uGrain*.25*(vec3(hash(gl_FragCoord.xy + fract(uTime*7.31)*vec2(91., 37.))) - .5 + .15*(vec3(hash(gl_FragCoord.yx + uTime), hash(gl_FragCoord.xy*1.7 - uTime), 0.) - .5));
+    vec2 vv = (vUv - .5)*vec2(1., .9);
+    c *= 1. - uVig*.8*smoothstep(.2, .75, length(vv)*1.2);
+    if (uCurve > 0.) { float e = .004 + uCurve*.015; vec2 m = smoothstep(0., e, wuv)*smoothstep(0., e, 1. - wuv); c *= m.x*m.y; }
+  }
   o = vec4(clamp(c, 0., 1.), 1.);
 }`;
 
@@ -672,6 +747,51 @@ function lagFrame(v, now) {
   let pick = ring[0];
   for (const r of ring) if (r.ts <= now - S.lag * 1000) pick = r;     // newest frame that's old enough
   return pick ? pick.t : null;
+}
+// ---------- retro: uniforms and the on-screen text (drawn on a canvas, then a texture) ----------
+const oc = document.createElement('canvas'), ox = oc.getContext('2d');
+let tOsd = null, osdKey = '';
+const T0 = Date.now(), FAKE0 = new Date(1994, 5, 14, 22, 41, 30).getTime();
+const p2 = n => String(n).padStart(2, '0');
+function drawOsd() {
+  const t = new Date(FAKE0 + Date.now() - T0), sec = Math.floor((Date.now() - T0) / 1000);
+  const key = S.rosd + ':' + sec + ':' + W + 'x' + H;
+  if (key === osdKey) return; osdKey = key;
+  oc.width = 640; oc.height = Math.max(200, Math.round(640 * H / Math.max(W, 1)));
+  const w = oc.width, h = oc.height, f = Math.round(h * 0.065);
+  ox.clearRect(0, 0, w, h);
+  ox.font = `bold ${f}px "Courier New", monospace`; ox.textBaseline = 'top'; ox.lineJoin = 'round';
+  const txt = (s, x, y, col, al = 'left') => { ox.textAlign = al; ox.lineWidth = f * 0.18; ox.strokeStyle = 'rgba(0,0,0,.75)'; ox.strokeText(s, x, y); ox.fillStyle = col; ox.fillText(s, x, y); };
+  const mon = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][t.getMonth()];
+  const hr = t.getHours(), h12 = hr % 12 || 12, ap = hr < 12 ? 'AM' : 'PM';
+  const m = w * 0.07, top = h * 0.08, bot = h * 0.86;
+  if (S.rosd === 1) {
+    txt('PLAY \u25B6', m, top, '#f2f2f2');
+    txt(`${Math.floor(sec / 3600)}:${p2(Math.floor(sec / 60) % 60)}:${p2(sec % 60)}`, w - m, top, '#f2f2f2', 'right');
+    txt('SP', m, top + f * 1.3, '#f2f2f2');
+  } else if (S.rosd === 2) {
+    txt(`${mon} ${p2(t.getDate())} ${t.getFullYear()}`, m, bot, '#fff6d8');
+    txt(`${h12}:${p2(t.getMinutes())}:${p2(t.getSeconds())} ${ap}`, w - m, bot, '#fff6d8', 'right');
+  } else if (S.rosd === 3) {
+    txt('CH 03', w - m, top, '#5dff6a', 'right');
+  } else if (S.rosd === 4) {
+    txt('CAM 01', m, top, '#ffffff');
+    txt(`${p2(t.getMonth() + 1)}-${p2(t.getDate())}-${t.getFullYear()}  ${p2(hr)}:${p2(t.getMinutes())}:${p2(t.getSeconds())}`, m, bot, '#ffffff');
+  }
+  if (!tOsd) tOsd = tex(gl.LINEAR);
+  gl.bindTexture(gl.TEXTURE_2D, tOsd);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, oc);
+}
+function setRetro(now) {
+  const u = P_SHOW.u, tr = c01(S.rtrack + T.rtrack), gr = c01(S.rgrain + T.rgrain);
+  const on = !!(S.rscan || gr || S.rvig || S.rsoft || S.rchroma || S.rsat || S.rwarm || S.rfade || tr || S.rghost || S.rflick || S.rcurve || S.rosd);
+  gl.uniform1i(u.uRetro, on ? 1 : 0);
+  if (!on) return;
+  gl.uniform1f(u.uScan, S.rscan); gl.uniform1f(u.uGrain, gr); gl.uniform1f(u.uVig, S.rvig); gl.uniform1f(u.uSoft, S.rsoft);
+  gl.uniform1f(u.uChroma, S.rchroma); gl.uniform1f(u.uSat, S.rsat); gl.uniform1f(u.uWarm, S.rwarm); gl.uniform1f(u.uFade, S.rfade);
+  gl.uniform1f(u.uTrack, tr); gl.uniform1f(u.uGhost, S.rghost); gl.uniform1f(u.uFlick, S.rflick); gl.uniform1f(u.uCurve, S.rcurve);
+  gl.uniform1i(u.uOsdOn, S.rosd ? 1 : 0);
+  if (S.rosd) { drawOsd(); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, tOsd); gl.uniform1i(u.uOsd, 5); gl.activeTexture(gl.TEXTURE0); }
 }
 function tex(filter) {
   const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -975,7 +1095,7 @@ function updMic() {
 const SIG = { level:0, bass:0, mid:0, high:0, beat:0, motion:0, change:0, bright:0, dark:0, sat:0 };
 const SIG_NAMES = { level:'loudness', bass:'bass', mid:'mids', high:'treble', beat:'beat', motion:'motion', change:'pic change', bright:'bright px', dark:'dark px', sat:'saturated px' };
 const TARGETS = { strength:'mosh strength', bleed:'residual bleed', bloom:'bloom', key:'keyframe', amotion:'sound shoves pixels',
-  vcrunch:'block crunch', cbleed:'color bleed', rgb:'RGB split', corrupt:'corruption', psort:'pixel sort', tear:'scanline tear', arrows:'motion arrows',
+  vcrunch:'block crunch', cbleed:'color bleed', rgb:'RGB split', corrupt:'corruption', psort:'pixel sort', tear:'scanline tear', arrows:'motion arrows', rtrack:'VHS tracking', rgrain:'TV snow',
   stutter:'sound stutter', freeze:'sound freeze', crunch:'sound crunch', tape:'tape slow', reverb:'reverb', delay:'delay', chorus:'chorus' };
 const PRESETS = {
   'off': [],
@@ -1035,7 +1155,7 @@ function readAudio(now) {
   bassAvg = bassAvg * 0.95 + bass * 0.05;
 }
 function applyRoutes() {
-  T = { strength:0, bleed:0, bloom:0, key:0, amotion:0, stutter:0, freeze:0, crunch:0, tape:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, reverb:0, delay:0, chorus:0, arrows:0 };
+  T = { strength:0, bleed:0, bloom:0, key:0, amotion:0, stutter:0, freeze:0, crunch:0, tape:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, reverb:0, delay:0, chorus:0, arrows:0, rtrack:0, rgrain:0 };
   for (const r of G.routes) T[r.dst] += SIG[r.src] * r.amt;
 }
 const apLast = {};
@@ -1218,6 +1338,7 @@ function frame(now) {
   gl.uniform1f(P_SHOW.u.uVCrunch, c01(S.vcrunch + T.vcrunch));
   gl.uniform1f(P_SHOW.u.uCBleed, c01(S.cbleed + T.cbleed));
   gl.uniform1f(P_SHOW.u.uRGB, c01(S.rgb + T.rgb));
+  setRetro(now);
   const arw = c01(S.arrows + T.arrows);
   gl.uniform1f(P_SHOW.u.uArrows, arw);
   if (arw > 0) {
@@ -1419,7 +1540,7 @@ $('menu').onclick = toMenu;
 $('clear').onclick = () => {
   rollHist.push(snapshot('before clear')); if (rollHist.length > 30) rollHist.shift();
   const z = { mosh:false, pitch:0, autoKey:0, refresh:0 };
-  for (const k of ['vcrunch','cbleed','rgb','corrupt','psort','tear','reverb','delay','chorus','arrows']) z[k] = 0;
+  for (const k of ['vcrunch','cbleed','rgb','corrupt','psort','tear','reverb','delay','chorus','arrows', ...RETRO_KEYS]) z[k] = 0;
   applyPreset({ S:z, G:{ routes:[] } }); updUndo();
   hud('∅ cleared · ↶ to go back');
 };
@@ -1773,8 +1894,8 @@ function drawMeters() {
 
 // ---------- global presets: every setting in ⚙ and 🎚, saved in this browser ----------
 const PKEY = 'pixelmosher.presets.v1';
-const P_SLIDERS = ['strength', 'bleed', 'refresh', 'autoKey', 'range', 'astrength', 'pitch', 'vcrunch', 'cbleed', 'rgb', 'corrupt', 'psort', 'tear', 'reverb', 'delay', 'chorus', 'arrows', 'lag'];
-const P_SELECTS = ['resid', 'block'];
+const P_SLIDERS = ['strength', 'bleed', 'refresh', 'autoKey', 'range', 'astrength', 'pitch', 'vcrunch', 'cbleed', 'rgb', 'corrupt', 'psort', 'tear', 'reverb', 'delay', 'chorus', 'arrows', 'lag', 'rscan', 'rgrain', 'rvig', 'rsoft', 'rchroma', 'rsat', 'rwarm', 'rfade', 'rtrack', 'rghost', 'rflick', 'rcurve'];
+const P_SELECTS = ['resid', 'block', 'rosd'];
 const loadPresets = () => { try { return JSON.parse(localStorage.getItem(PKEY)) || []; } catch (e) { return []; } };
 const storePresets = list => { try { localStorage.setItem(PKEY, JSON.stringify(list)); return true; } catch (e) { return false; } };
 function snapshot(name) {
@@ -1819,6 +1940,32 @@ const LOOKS = {
   'vector field':   { S:{ strength:1.1, bleed:0.08, refresh:0.006, arrows:0.55 }, routes:[['beat', 'arrows', 0.4]] },
   'broken signal':  { S:{ strength:1.3, bleed:0.1, corrupt:0.12, vcrunch:0.2, tear:0.15 }, routes:[['change', 'corrupt', 0.5], ['motion', 'stutter', 0.4]] },
 };
+const RETRO_KEYS = ['rscan', 'rgrain', 'rvig', 'rsoft', 'rchroma', 'rsat', 'rwarm', 'rfade', 'rtrack', 'rghost', 'rflick', 'rcurve'].concat('rosd');
+const RETRO = {
+  'home VHS':        { rsoft:0.5, rchroma:0.45, rtrack:0.25, rgrain:0.12, rsat:-0.12, rwarm:0.08, rfade:0.12, rscan:0.1, rosd:1 },
+  'camcorder ’94':   { rsoft:0.35, rchroma:0.3, rgrain:0.1, rsat:0.05, rwarm:0.15, rvig:0.25, rtrack:0.08, rosd:2 },
+  'living-room CRT': { rscan:0.55, rcurve:0.5, rvig:0.35, rsoft:0.2, rchroma:0.15, rflick:0.15, rgrain:0.06 },
+  'rabbit ears':     { rgrain:0.45, rghost:0.45, rtrack:0.15, rsat:-0.35, rflick:0.3, rscan:0.3, rsoft:0.3, rosd:3 },
+  'black & white TV':{ rsat:-1, rscan:0.5, rcurve:0.45, rvig:0.5, rgrain:0.2, rflick:0.25, rsoft:0.3, rfade:0.1 },
+  'super 8 home movie': { rwarm:0.4, rfade:0.35, rgrain:0.3, rvig:0.55, rflick:0.35, rsat:-0.1, rsoft:0.25 },
+  'sepia memories':  { rsat:-1, rwarm:0.7, rfade:0.3, rgrain:0.2, rvig:0.45, rsoft:0.3 },
+  'worn dub':        { rsoft:0.75, rchroma:0.8, rtrack:0.55, rfade:0.3, rgrain:0.25, rsat:-0.3, rghost:0.15 },
+  'security cam':    { rsat:-1, rwarm:-0.2, rgrain:0.3, rsoft:0.4, rvig:0.3, rscan:0.2, rosd:4 },
+  'saturday cartoons': { rsat:0.35, rwarm:0.1, rscan:0.35, rcurve:0.35, rvig:0.25, rchroma:0.2, rsoft:0.15 },
+};
+function renderRetro() {
+  const box = $('retros'); box.innerHTML = '';
+  for (const [name, l] of [['none', {}], ...Object.entries(RETRO)]) {
+    const b = document.createElement('button'); b.textContent = name;
+    b.onclick = () => {
+      rollHist.push(snapshot('before retro')); if (rollHist.length > 30) rollHist.shift();
+      const z = {}; for (const k of RETRO_KEYS) z[k] = 0;
+      applyPreset({ S:{ ...z, ...l } }); updUndo(); setCur(null); renderPresets();
+      pmsg(name === 'none' ? 'Retro off.' : `Retro: “${name}”.`);
+    };
+    box.appendChild(b);
+  }
+}
 function renderLooks() {
   const box = $('looks'); box.innerHTML = '';
   for (const [name, l] of Object.entries(LOOKS)) {
@@ -1900,7 +2047,7 @@ $('pimp').onchange = async e => {
     pmsg(`Imported ${pl(added)}` + (renamed ? `, ${renamed} renamed with a number` : '') + (skipped ? `, ${pl(skipped)} skipped (already here)` : '') + '.');
   } catch (err) { pmsg('Import failed: ' + err.message); }
 };
-renderPresets(); renderLooks();
+renderPresets(); renderLooks(); renderRetro();
 
 // ---------- slider fill (pink up to the thumb) ----------
 function fillRange(el) {
