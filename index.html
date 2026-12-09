@@ -152,6 +152,8 @@
   .pick { width:min(340px,100%); display:flex; flex-direction:column; gap:8px; text-align:left; position:relative;
     border:1px dashed #3a3a46; border-radius:16px; padding:14px 16px; background:rgba(255,255,255,.02); }
   .pick b { color:var(--acc); font-weight:normal; }
+  .vnote { width:min(340px,100%); color:#b9b9c6; font-size:13px; line-height:1.45; text-align:left; margin:4px 0; }
+  .vnote b { color:var(--snd); font-weight:normal; }
   .opt { width:min(340px,100%); display:flex; justify-content:space-between; align-items:center; gap:10px; white-space:nowrap; position:relative; }
   .row { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; position:relative; }
   #vgo:not(:disabled) { background:var(--acc); border-color:var(--acc); color:#0b0b0e; box-shadow:0 0 18px rgba(255,46,136,.45); }
@@ -190,7 +192,10 @@
   <label class="opt">Picture video
     <select id="aMode"><option value="play">plays along</option><option value="hold">holds its first frame</option></select></label>
   <label class="opt">Sound from
-    <select id="snd"><option value="b">motion video</option><option value="a">picture video</option><option value="none">none</option></select></label>
+    <select id="snd"><option value="b">motion video</option><option value="a">picture video</option><option value="song">a song (pick below)</option><option value="sine">test tone: ∿ sine</option><option value="bass">test tone: ♪ bass</option><option value="chord">test tone: ♫ chord</option><option value="none">none</option></select></label>
+  <label class="pick hide" id="songPick"><span><b>3</b> · Sound to glitch: a song (the picture's motion and colour glitch it)</span>
+    <input type="file" id="fS" accept="audio/*,video/*"></label>
+  <p class="vnote">To mosh a sound: pick the motion video, set <b>Sound from</b> to a test tone or a song, then add routes in 🎚 (try the “motion stutter” preset, or Hue plays pitch).</p>
   <div class="row"><button id="vback">Back</button><button id="vgo" disabled>Start</button></div>
   <p id="vmsg"></p>
 </div>
@@ -1108,7 +1113,7 @@ function setTone(kind) {
       const o = actx.createOscillator(), gg = actx.createGain();
       o.type = type; o.frequency.value = hz; gg.gain.value = g; o.connect(gg); gg.connect(dest); o.start(); return o;
     });
-    out.connect(playBus); toneNodes = { out, oscs };
+    out.connect(playBus); toneNodes = { out, oscs, g:d.gain, live:true };
   }
   for (const [id, k] of [['tSine', 'sine'], ['tBass', 'bass'], ['tChord', 'chord']]) $(id).classList.toggle('on', toneKind === k);
   updMic();
@@ -1305,6 +1310,10 @@ function frame(now) {
   requestAnimationFrame(frame);
   if (busy || !mode) return;
   readAudio(now); applyRoutes();
+  if (toneNodes) {                      // in video mosh the tone plays and pauses with the video
+    const want = mode !== 'file' || playing();
+    if (want !== toneNodes.live) { toneNodes.live = want; toneNodes.out.gain.setTargetAtTime(want ? toneNodes.g : 0, actx.currentTime, 0.03); }
+  }
   if ($('gpanel').classList.contains('show')) drawMeters();
   let strength = S.strength;
   if (mode === 'file') {
@@ -1696,6 +1705,19 @@ const seek = (v, t) => new Promise(r => {
   v.addEventListener('seeked', done, { once:true });
   v.currentTime = t;
 });
+const TONE_SND = { sine:'sine', bass:'bass', chord:'chord' };
+let fileS = null;
+$('snd').addEventListener('change', () => { $('songPick').classList.toggle('hide', $('snd').value !== 'song'); if (mode === 'file') { setSound(); sndTone(); } });
+$('fS').onchange = e => { fileS = e.target.files[0] || null; };
+// in video mosh, "Sound from" can be a test tone or a song: start (or stop) it to match
+function sndTone() {
+  const k = TONE_SND[$('snd').value] || null;
+  if (k !== toneKind) { if (k) setTone(k); else if (toneKind) setTone(toneKind); }
+}
+function loadSong(f) {
+  if (music.src) URL.revokeObjectURL(music.src);
+  music.src = URL.createObjectURL(f); musicLoaded = true; setMusicBtns(); updMic();
+}
 function setSound() {
   const snd = $('snd').value;
   const aDead = aIsImage || fSelf || !fileA;
@@ -1722,6 +1744,8 @@ $('vgo').onclick = async () => {
     await rewind();
     setSound();
     mode = 'file';
+    if ($('snd').value === 'song' && fileS) loadSong(fileS);
+    sndTone();
     $('vsetup').classList.add('hide'); $('bar').classList.remove('hide');
     updButtons(); setPlayBtn(); msg.textContent = '';
     startLoop(); hud(); updMic();
@@ -2235,7 +2259,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveL
     if ('mirror' in o.S) { $('mirror').checked = !!o.S.mirror; S.mirror = !!o.S.mirror; }
     if ('sound' in o.S) { $('sound').checked = !!o.S.sound; S.sound = !!o.S.sound; }
     if (o.G && o.G.ain) { $('ain').value = o.G.ain; G.ain = o.G.ain; }
-    if (o.ui) { if (o.ui.aMode) $('aMode').value = o.ui.aMode; if (o.ui.snd) $('snd').value = o.ui.snd; }
+    if (o.ui) { if (o.ui.aMode) $('aMode').value = o.ui.aMode; if (o.ui.snd) { $('snd').value = o.ui.snd; $('snd').dispatchEvent(new Event('change')); } }
     $('preset').value = o.G && o.G.routes && o.G.routes.length ? '' : 'off';
   }
   updButtons(); fillAll();

@@ -52,6 +52,9 @@ directions (the soundtrack moshes the picture, and the picture's motion, brightn
 soundtrack), sound effects, pitch, presets, 🎲, ∅, Mosh on/off, Key, Bloom, tap-to-hide, and the mic if you pick it
 in "Listen to" or turn on "Hear the glitched mic". Plus:
 
+- **Mosh a sound**: set **Sound from** to a test tone (sine, bass, chord) or **a song** (pick it as file 3). The video's
+  motion, change and colour then glitch that sound through your 🎚 routes, and it's in the render. The tone plays
+  and pauses with the video.
 - **Same video**: the motion video moshes itself. Leave the picture out to start like this. With ⚙ **time lag**
   the picture is the video itself N seconds earlier, like Same cam.
 - **⇄ Flip**: swaps the roles of the two videos (the motion video becomes the picture).
