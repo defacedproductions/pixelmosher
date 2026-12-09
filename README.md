@@ -47,6 +47,17 @@ sound to keep. ▶ Play previews it; **● Render** plays it from the start and 
 (it renders in real time, so a 30-second clip takes 30 seconds). It ends when the motion
 video ends; a shorter picture video loops.
 
+Everything from the live modes works here too: all the artifacts, retro looks, motion arrows, routes in both
+directions (the soundtrack moshes the picture, and the picture's motion, brightness and colour glitch the
+soundtrack), sound effects, pitch, presets, 🎲, ∅, Mosh on/off, Key, Bloom, tap-to-hide, and the mic if you pick it
+in "Listen to" or turn on "Hear the glitched mic". Plus:
+
+- **Same video**: the motion video moshes itself. Leave the picture out to start like this. With ⚙ **time lag**
+  the picture is the video itself N seconds earlier, like Same cam.
+- **⇄ Flip**: swaps the roles of the two videos (the motion video becomes the picture).
+- The base Reverb / Delay / Chorus apply to the whole clip; route-driven sound glitches follow the In/Out sections
+  like the mosh does.
+
 ### Timeline
 
 Video mosh has a timeline under the picture (pink = moshing, yellow line = strength):

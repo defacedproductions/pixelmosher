@@ -177,7 +177,7 @@
 <div id="vsetup" class="screen hide">
   <h2>video mosh</h2>
   <p>The motion video's movement smears the picture.</p>
-  <label class="pick"><span><b>1</b> · Picture: a video or photo</span>
+  <label class="pick"><span><b>1</b> · Picture: a video or photo (optional: leave it out and the motion video moshes itself)</span>
     <input type="file" id="fA" accept="video/*,image/*"></label>
   <label class="pick"><span><b>2</b> · Motion: a video, or a song (the sound does the moshing)</span>
     <input type="file" id="fB" accept="video/*,audio/*"></label>
@@ -239,9 +239,9 @@
   <label>Auto keyframe (s) <output id="o_autoKey"></output>
     <input id="autoKey" type="range" min="0" max="15" step="0.5" value="0">
     <small>0 = never. ⟲ Key keyframes by hand.</small></label>
-  <label>Same-cam time lag (s) <output id="o_lag"></output>
+  <label>Same cam / video time lag (s) <output id="o_lag"></output>
     <input id="lag" type="range" min="0" max="4" step="0.1" value="0">
-    <small>Same cam / one camera: the picture is the camera itself N seconds ago, moshed by the live motion. 0 = a still (Resnap)</small></label>
+    <small>Same cam, one camera or Same video: the picture is itself N seconds ago, moshed by the current motion. 0 = a still (Resnap) or, in video mosh, the picture-video setting</small></label>
   <label>Block size
     <select id="block"><option value="8">8 (fine)</option><option value="16">16 (chunky)</option></select></label>
   <label>Search range <output id="o_range"></output>
@@ -494,12 +494,15 @@ const liveVid = () => mode === 'self' ? vF : (swapped ? vR : vF);
 const imgIsFront = () => mode !== 'file' && (mode === 'self' || !swapped);
 
 // mosh off: one live picture, nothing else needed (the same camera still feeds the motion signals)
-const offSrc = () => mode === 'file' ? (aIsImage ? snap : vA) : mode === 'snap' ? vR : mode === 'self' ? vF : (swapped ? vR : vF);
+const offSrc = () => mode === 'file' ? (aIsImage ? snap : fPic()) : mode === 'snap' ? vR : mode === 'self' ? vF : (swapped ? vR : vF);
 // time lag: in same cam (or a lone camera), the picture is the same camera's feed from S.lag seconds ago
-const lagVid = () => mode === 'snap' ? vR : liveVid();
-const lagOn = () => S.mosh && S.lag > 0 && (mode === 'self' || (same && (mode === 'dual' || (mode === 'snap' && liveFront === !swapped))));
-const imgSrc = () => lagOn() ? lagVid() : !S.mosh ? offSrc() : mode === 'file' ? ((aIsImage || (aHold && wasActive)) ? snap : vA) : (mode === 'snap' || same) ? snap : (mode === 'dual' && swapped ? vR : vF);
-const motSrc = () => mode === 'file' ? vB : !S.mosh ? offSrc() : mode === 'snap' ? vR : (same ? liveVid() : (mode === 'self' ? vF : (swapped ? vF : vR)));
+// video mosh: the picture is the picture video, the motion video itself (Same), or swapped (Flip)
+let fSelf = false, fSwap = false;
+const fPic = () => fSelf || fSwap ? vB : vA;
+const lagVid = () => mode === 'file' ? vB : mode === 'snap' ? vR : liveVid();
+const lagOn = () => S.mosh && S.lag > 0 && ((mode === 'file' && fSelf && !!vB.videoWidth) || mode === 'self' || (same && (mode === 'dual' || (mode === 'snap' && liveFront === !swapped))));
+const imgSrc = () => lagOn() ? lagVid() : !S.mosh ? offSrc() : mode === 'file' ? ((aIsImage || (aHold && wasActive)) ? snap : fPic()) : (mode === 'snap' || same) ? snap : (mode === 'dual' && swapped ? vR : vF);
+const motSrc = () => mode === 'file' ? (fSwap && !fSelf ? vA : vB) : !S.mosh ? offSrc() : mode === 'snap' ? vR : (same ? liveVid() : (mode === 'self' ? vF : (swapped ? vF : vR)));
 const srcW = s => s.videoWidth || s.width, srcH = s => s.videoHeight || s.height;
 
 // ---------- WebGL ----------
@@ -1086,7 +1089,7 @@ const AUDIO_SIGS = ['level', 'bass', 'mid', 'high', 'beat'];
 const SOUND_TARGETS = ['stutter', 'freeze', 'crunch', 'tape', 'reverb', 'delay', 'chorus'];
 function updMic() {
   routeAnalyser();
-  const need = mode && ((useMicForAnalysis() && G.routes.some(r => AUDIO_SIGS.includes(r.src) || r.dst === 'amotion')) || (G.monitor && mode !== 'file'));
+  const need = mode && ((useMicForAnalysis() && G.routes.some(r => AUDIO_SIGS.includes(r.src) || r.dst === 'amotion')) || G.monitor);
   if (need) ensureMic('an').then(ok => { if (!ok) hud('no microphone access: sound-driven routes are silent'); });
   else releaseMic('an');
 }
@@ -1218,7 +1221,7 @@ function frame(now) {
   let strength = S.strength;
   if (mode === 'file') {
     const t = vB.currentTime, act = activeAt(t);
-    if (act && !wasActive && aHold && !aIsImage) grab(vA);   // freeze the picture at the in point
+    if (act && !wasActive && aHold && !aIsImage) grab(fPic());   // freeze the picture at the in point
     if (!act) keyNext = true;                                  // outside in/out: show the clean picture
     wasActive = act;
     if (keys.length) { strength = interp(t); if (playing()) syncSlider(); }
@@ -1236,7 +1239,7 @@ function frame(now) {
   setAP('tape', aOn ? c01(T.tape) : 0);
   setAP('pitch', S.pitch);
   if (fxP) {
-    const rv = aOn ? c01(S.reverb + T.reverb) : 0, dl = aOn ? c01(S.delay + T.delay) : 0, ch = aOn ? c01(S.chorus + T.chorus) : 0;
+    const rv = c01(S.reverb + (aOn ? T.reverb : 0)), dl = c01(S.delay + (aOn ? T.delay : 0)), ch = c01(S.chorus + (aOn ? T.chorus : 0));
     fxP.set(rv, dl, ch); fxM.set(rv, dl, ch);
   }
 
@@ -1361,7 +1364,7 @@ const MODE_TXT = {
   dual: () => swapped ? 'both cams live · <b>front motion → rear pixels</b>' : 'both cams live · <b>rear motion → front pixels</b>',
   snap: () => `one camera at a time · <b>${swapped ? 'front motion → rear still' : 'rear motion → front still'}</b> (📸 resnap · ⇄ flip)`,
   self: () => 'only one camera found · <b>it moshes itself</b>',
-  file: () => `video mosh · <b>${fmt(vB.currentTime)} / ${fmt(vB.duration)}</b>${rec && rendering ? ' · <b>● RENDERING</b>' : ''}`,
+  file: () => `video mosh${fSelf ? ' · same video' : fSwap ? ' · flipped' : ''} · <b>${fmt(vB.currentTime)} / ${fmt(vB.duration)}</b>${rec && rendering ? ' · <b>● RENDERING</b>' : ''}`,
 };
 const fmt = t => isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '–';
 function hud(txt) {
@@ -1408,16 +1411,18 @@ let loopOn = false;
 function startLoop() { if (!loopOn) { loopOn = true; requestAnimationFrame(frame); } }
 function updButtons() {
   const f = mode === 'file';
-  $('swap').classList.toggle('hide', f || mode === 'self');
-  $('same').classList.toggle('hide', f);
+  const fVid = f && !aIsImage && !!vB.videoWidth;           // video mosh with two real videos
+  $('swap').classList.toggle('hide', f ? !fVid || fSelf : mode === 'self');
   $('rec').classList.toggle('hide', f);
   $('play').classList.toggle('hide', !f);
   $('render').classList.toggle('hide', !f);
   $('tl').classList.toggle('hide', !f);
   setMusicBtns();
   $('resnap').classList.toggle('hide', f || !S.mosh || !(mode === 'snap' || same));
-  $('same').classList.toggle('hide', f || !S.mosh);
-  $('same').classList.toggle('on', same);
+  $('same').classList.toggle('hide', f ? !(f && vB.videoWidth) || !S.mosh : !S.mosh);
+  $('same').classList.toggle('on', f ? fSelf : same);
+  $('same').textContent = f ? 'Same video' : 'Same cam';
+  $('swap').classList.toggle('on', f && fSwap);
   $('mosh').classList.toggle('on', S.mosh);
   $('mosh').textContent = S.mosh ? 'Mosh on' : 'Mosh off';
 }
@@ -1435,15 +1440,32 @@ function reconfigure(undo) {
     hud();
   }
 }
-$('swap').onclick = () => { if (busy) return; swapped = !swapped; reconfigure(() => swapped = !swapped); };
-$('same').onclick = () => { if (busy) return; same = !same; reconfigure(() => same = !same); };
+$('swap').onclick = () => {
+  if (busy) return;
+  if (mode === 'file') { fSwap = !fSwap; fileChanged(fSwap ? 'flipped: the motion video is the picture, the picture video moves it' : 'unflipped'); return; }
+  swapped = !swapped; reconfigure(() => swapped = !swapped);
+};
+$('same').onclick = () => {
+  if (busy) return;
+  if (mode === 'file') {
+    if (fSelf && !fileA) { hud('no picture file loaded: the motion video moshes itself'); return; }
+    fSelf = !fSelf; fileChanged(fSelf ? 'same video: the motion video moshes itself (try ⚙ time lag)' : 'picture video back'); return;
+  }
+  same = !same; reconfigure(() => same = !same);
+};
+function fileChanged(m) {
+  keyNext = true; prevL = null; wasActive = false; setSound(); updButtons();
+  if (playing() && !aIsImage && !fSelf) { vA.currentTime = vB.currentTime % (vA.duration || 1); vA.play().catch(() => {}); }
+  if (fSelf) vA.pause();
+  hud(m);
+}
 function setMosh(on) {
   if (S.mosh === on) return;
   S.mosh = on; reconfigure(() => S.mosh = !on);
 }
 $('mosh').onclick = () => { if (!busy) setMosh(!S.mosh); };
 $('lag').addEventListener('change', () => {
-  if (S.lag > 0 && mode && mode !== 'file' && !lagOn()) hud(S.mosh ? 'time lag works in Same cam: tap Same cam' : 'time lag needs the mosh on');
+  if (S.lag > 0 && mode && !lagOn()) hud(!S.mosh ? 'time lag needs the mosh on' : mode === 'file' ? 'time lag works with Same video: tap Same video' : 'time lag works in Same cam: tap Same cam');
   keyNext = true;
 });
 $('resnap').onclick = () => {
@@ -1550,7 +1572,11 @@ $('vid').onclick = () => {
   $('start').classList.add('hide'); $('vsetup').classList.remove('hide');
 };
 $('vback').onclick = toMenu;
-const pickOk = () => $('vgo').disabled = !(fileA && fileB);
+const pickOk = () => {
+  const bAudio = fileB && fileB.type.startsWith('audio/');
+  $('vgo').disabled = !(fileB && (fileA || !bAudio));
+  $('vmsg').textContent = fileB && !fileA ? (bAudio ? 'A song needs a picture to move.' : 'No picture: the motion video will mosh itself.') : '';
+};
 $('fA').onchange = e => { fileA = e.target.files[0] || null; pickOk(); };
 $('fB').onchange = e => { fileB = e.target.files[0] || null; pickOk(); };
 
@@ -1583,7 +1609,8 @@ const seek = (v, t) => new Promise(r => {
 });
 function setSound() {
   const snd = $('snd').value;
-  vA.muted = aIsImage || snd !== 'a'; vB.muted = snd !== 'b';
+  const aDead = aIsImage || fSelf || !fileA;
+  vA.muted = aDead || snd !== 'a'; vB.muted = !(snd === 'b' || (snd === 'a' && aDead));
 }
 
 $('vgo').onclick = async () => {
@@ -1591,12 +1618,14 @@ $('vgo').onclick = async () => {
   try {
     initGL();
     audioInit();
-    aIsImage = fileA.type.startsWith('image/');
-    if (aIsImage) { vA.removeAttribute('src'); vA.load(); await loadImage(fileA); }
+    aIsImage = !!fileA && fileA.type.startsWith('image/');
+    fSelf = !fileA; fSwap = false;
+    if (!fileA) { vA.removeAttribute('src'); vA.load(); }
+    else if (aIsImage) { vA.removeAttribute('src'); vA.load(); await loadImage(fileA); }
     else await loadVideo(vA, fileA);
     await loadVideo(vB, fileB);
     // iOS only decodes frames once a video has been played from a tap
-    for (const v of aIsImage ? [vB] : [vA, vB]) { v.muted = true; try { await v.play(); } catch (e) {} v.pause(); }
+    for (const v of aIsImage || !fileA ? [vB] : [vA, vB]) { v.muted = true; try { await v.play(); } catch (e) {} v.pause(); }
     aHold = aIsImage || $('aMode').value === 'hold';
     const bKey = fileB.name + ':' + fileB.size;
     if (bKey !== lastBKey) { regions = []; keys = []; pendingIn = null; sel = null; lastBKey = bKey; }
@@ -1615,7 +1644,7 @@ $('vgo').onclick = async () => {
 
 async function rewind() {
   vA.pause(); vB.pause();
-  await Promise.all([seek(vB, 0), aIsImage ? 0 : seek(vA, 0)]);
+  await Promise.all([seek(vB, 0), aIsImage || !fileA ? 0 : seek(vA, 0)]);
   if (musicLoaded) music.currentTime = 0;
   keyNext = true; prevL = null; wasActive = false;
 }
@@ -1627,7 +1656,7 @@ async function playBoth() {
   setSound();
   const ps = [vB.play()];
   if (musicLoaded) { music.currentTime = vB.currentTime % (music.duration || 1); ps.push(music.play()); }
-  if (!aIsImage) ps.push(vA.play());
+  if (!aIsImage && fileA && !fSelf) ps.push(vA.play());
   await Promise.all(ps);
   setPlayBtn();
 }
