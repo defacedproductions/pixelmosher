@@ -91,6 +91,12 @@
   .panel output { color:var(--acc); font-size:12px; min-width:3ch; text-align:right; }
   .panel .col { display:flex; flex-direction:column; align-items:stretch; }
   .panel .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .tonebox { padding:10px 0 4px; }
+  .tonebox .tlabel { margin-bottom:8px; }
+  .tonebox .row { margin-bottom:6px; }
+  .tonebox button.tone { flex:1; padding:9px 8px; }
+  .tonebox button.tone.on { background:var(--snd); color:#111; border-color:var(--snd); box-shadow:0 0 12px rgba(255,210,63,.45); }
+  .tonebox small { color:#b9b9c6; font-size:13px; line-height:1.45; display:block; }
   #meters { display:block; width:100%; height:64px; margin-top:6px; }
   .prow { display:flex; gap:6px; margin:6px 0; }
   #looks, #retros { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 4px; }
@@ -351,6 +357,11 @@
   <label>Chorus <output id="o_chorus"></output>
     <input id="chorus" class="snd" type="range" min="0" max="1" step="0.01" value="0">
     <small>Base amounts; routes add on top. They apply to what you hear and what's recorded.</small></label>
+  <div class="tonebox">
+    <div class="tlabel">Test tone</div>
+    <div class="row"><button id="tSine" class="tone">∿ Sine</button><button id="tBass" class="tone">♪ Bass</button><button id="tChord" class="tone">♫ Chord</button></div>
+    <small>A steady sound to hear what the picture does to it (routes, hue pitch, effects). Tap again to stop. It's recorded too.</small>
+  </div>
   <label class="col">Music <input type="file" id="fM" accept="audio/*">
     <small>Plays along, can drive the mosh, gets glitched and is recorded.</small></label>
   <div class="row"><button id="mPlay" class="hide">▶ Music</button><button id="mDel" class="hide">✕ Remove</button></div>
@@ -1068,7 +1079,43 @@ function audioInit() {
     }).catch(e => console.warn('audio glitch unavailable:', e));
   }
 }
-const useMicForAnalysis = () => G.ain === 'mic' || (G.ain === 'auto' && mode && mode !== 'file' && !musicLoaded);
+const useMicForAnalysis = () => G.ain === 'mic' || (G.ain === 'auto' && mode && mode !== 'file' && !musicLoaded && !toneKind);
+// ---------- test tones: into the same path as the music, so they get glitched, effected and recorded ----------
+let toneKind = null, toneNodes = null;
+const TONES = {
+  sine:  { parts:[[220, 'sine', 1]], gain:0.28 },                                            // A3
+  bass:  { parts:[[55, 'sawtooth', 1], [110, 'sine', 0.5]], gain:0.3, lp:420 },             // A1, warm and audible on phone speakers
+  chord: { parts:[[220, 'triangle', 1], [277.18, 'triangle', 0.8], [329.63, 'triangle', 0.8], [110, 'sine', 0.6]], gain:0.16 }, // A major
+};
+function stopTone() {
+  if (!toneNodes) return;
+  const { out, oscs } = toneNodes, t = actx.currentTime;
+  out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(0, t, 0.05);
+  for (const o of oscs) o.stop(t + 0.4);
+  setTimeout(() => out.disconnect(), 500);
+  toneNodes = null;
+}
+function setTone(kind) {
+  audioInit(); actx.resume();
+  stopTone();
+  toneKind = kind === toneKind ? null : kind;
+  if (toneKind) {
+    const d = TONES[toneKind], t = actx.currentTime, out = actx.createGain();
+    out.gain.value = 0; out.gain.setTargetAtTime(d.gain, t, 0.05);
+    let dest = out;
+    if (d.lp) { const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = d.lp; f.connect(out); dest = f; }
+    const oscs = d.parts.map(([hz, type, g]) => {
+      const o = actx.createOscillator(), gg = actx.createGain();
+      o.type = type; o.frequency.value = hz; gg.gain.value = g; o.connect(gg); gg.connect(dest); o.start(); return o;
+    });
+    out.connect(playBus); toneNodes = { out, oscs };
+  }
+  for (const [id, k] of [['tSine', 'sine'], ['tBass', 'bass'], ['tChord', 'chord']]) $(id).classList.toggle('on', toneKind === k);
+  updMic();
+}
+$('tSine').onclick = () => setTone('sine');
+$('tBass').onclick = () => setTone('bass');
+$('tChord').onclick = () => setTone('chord');
 function routeAnalyser() {
   if (!actx) return;
   const want = useMicForAnalysis() ? micBus : playBus;
@@ -1592,6 +1639,7 @@ function stopCams() {
 }
 function toMenu() {
   document.body.classList.remove('clean');
+  if (toneKind) setTone(toneKind);
   if (rec) rec.stop();
   stopCams(); vA.pause(); vB.pause(); music.pause(); releaseMic('an');
   mode = null; same = false; swapped = false;

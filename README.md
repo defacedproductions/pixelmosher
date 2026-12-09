@@ -97,6 +97,9 @@ picture plays the room, self glitch, chaos) or build your own routes. Each route
 - **Listen to**: auto uses the soundtrack in video mosh; with the cameras it uses the music file
   if one is loaded, otherwise the microphone (switched on only while something needs it).
 - **Music**: load a song to play along. It can drive the mosh, gets glitched, and is recorded.
+- **Test tone**: ∿ Sine (A3), ♪ Bass (A1, warm saw) or ♫ Chord (A major). A steady sound that goes through the same
+  glitches and effects as music, so you can hear what the picture does to it. Tap again to stop. It's recorded too,
+  and while it plays "auto" listens to it instead of the mic.
 - **Hue plays pitch**: the picture's main colour picks a note, added to Pitch (which sets the root). Red = the root,
   then round the colour wheel a semitone per 30°: orange +1, yellow +2, green +4, cyan ±6, blue −4, magenta −2.
   Snap it to chromatic, major, minor or pentatonic. **Hue pitch spread** stretches the wheel (2 = two octaves) or
