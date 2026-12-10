@@ -10,7 +10,7 @@ keyframe, so your face smears along with whatever the back of the phone sees.
 
 ## Artifacts
 
-In ⚙ → Artifacts, seven kinds of compression/signal damage, each 0–1 and each a target in 🎚:
+In ✨ → Artifacts, seven kinds of compression/signal damage, each 0–1 and each a target in 🎚:
 
 - **Block crunch**: over-compressed blocks and banding, like a terrible JPEG.
 - **Color bleed**: colour smears sideways off the picture, like bad VHS or a cheap codec.
@@ -24,9 +24,21 @@ In ⚙ → Artifacts, seven kinds of compression/signal damage, each 0–1 and e
   direction (still blocks get a faint dot). Recorded like the other artifacts. With the mosh off it shows the camera's own motion
   over the clean picture.
 
+## Effects (✨): before or after the mosh
+
+Artifacts and retro live in their own ✨ panel. **Effects go** picks where they sit:
+
+- **after the mosh** (default): on top of the finished mosh, so they stay crisp while the pixels smear underneath.
+- **before the mosh**: baked into the picture going into the mosh, so the mosh smears them: scanlines melt,
+  chroma fringes and tracking glitches drag along with the motion. They come through wherever fresh picture gets in
+  (keyframes, residual bleed, heal), so turn those up to see more of them.
+
+Routes drive the effects either way. Corruption and pixel sort always live inside the mosh, and motion arrows and the
+sonify spectrogram always sit on top.
+
 ## Retro TV / VHS
 
-Subtle old-camera and TV character, in ⚙ → retro: tape softness, chroma lag, tracking, ghosting, snow, scanlines,
+Subtle old-camera and TV character, in ✨ → retro: tape softness, chroma lag, tracking, ghosting, snow, scanlines,
 flicker & hum, CRT curve, vignette, faded, saturation, warmth, and on-screen text (VHS PLAY ▶ with a tape counter,
 a camcorder date stamp, a TV channel, a security-cam timestamp). The two noisy ones, **VHS tracking** and **TV snow**,
 are also route targets in 🎚.
@@ -141,17 +153,17 @@ loud tracks both pump.
 
 ## Remembers your settings
 
-Every setting in ⚙ and 🎚 (plus mirror, record-sound, listen-to and the video mosh options) is
+Every setting in ⚙, ✨ and 🎚 (plus mirror, record-sound, listen-to and the video mosh options) is
 saved in the browser as you go and comes back when you reopen the app. The timeline and loaded
 files are not kept.
 
 ## Global presets (★)
 
 **Starter looks** at the top of ★ are tuned starting points: classic melt, soft ghost, p-frame chunks,
-slow bloom, vhs dream, neon smear, beat cuts, glass wash, vector field and broken signal. Each one sets everything in ⚙
+slow bloom, vhs dream, neon smear, beat cuts, glass wash, vector field and broken signal. Each one sets everything in ⚙, ✨
 and 🎚 (and turns the mosh on); ↶ undoes it. Tweak from there and save your own.
 
-Found a good look? Name it and tap **★ Save**. A preset stores everything in ⚙ and 🎚
+Found a good look? Name it and tap **★ Save**. A preset stores everything in ⚙, ✨ and 🎚
 (strength, bleed, heal, auto keyframe, block size, search range, residual source, sound strength,
 routes, pitch, and the Bloom/Key sound link), but not the video mosh timeline. Tap a saved preset to load
 it in any mode. Saving never overwrites: a name that's taken gets a number added ("gold 2").

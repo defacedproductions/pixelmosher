@@ -236,6 +236,7 @@
   <button id="undo" class="hide" title="Back to the settings before the last roll">↶</button>
   <button id="pcfg" title="Global presets: save and load looks">★</button>
   <button id="gcfg" title="Sound ⇄ picture glitch routing">🎚</button>
+  <button id="fxcfg" title="Effects: artifacts and retro">✨</button>
   <button id="cfg" title="Settings and artifacts">⚙</button>
   <button id="menu" title="Back to the start screen">☰</button>
   </div>
@@ -264,6 +265,16 @@
   <label>Search range <output id="o_range"></output>
     <input id="range" type="range" min="2" max="12" step="1" value="6">
     <small>Largest motion it can detect per frame (slower when higher)</small></label>
+  <h3>camera</h3>
+  <label>Mirror image cam <input id="mirror" type="checkbox" checked></label>
+  <label>Record sound (mic) <input id="sound" type="checkbox" checked></label>
+</div>
+
+<div id="fxpanel" class="panel">
+  <h3>effects</h3>
+  <label>Effects go <output id="o_fxpre"></output>
+    <select id="fxpre"><option value="0">after the mosh (on top)</option><option value="1">before the mosh (get moshed)</option></select>
+    <small>After: the effects sit on top of the finished mosh and stay crisp. Before: they're baked into the picture going into the mosh, so the mosh smears them (scanlines melt, fringes drag along with the motion). Routes drive them either way. Corruption and pixel sort always live inside the mosh; motion arrows always sit on top.</small></label>
   <h3>artifacts</h3>
   <label>Block crunch <output id="o_vcrunch"></output>
     <input id="vcrunch" type="range" min="0" max="1" step="0.01" value="0">
@@ -314,9 +325,6 @@
     <input id="rwarm" type="range" min="-1" max="1" step="0.01" value="0"><small>Orange (+) or blue (−) cast; with saturation at −1, + gives sepia</small></label>
   <label>On-screen text
     <select id="rosd"><option value="0">none</option><option value="1">VHS PLAY ▶</option><option value="2">camcorder date</option><option value="3">TV channel</option><option value="4">security cam</option></select></label>
-  <h3>camera</h3>
-  <label>Mirror image cam <input id="mirror" type="checkbox" checked></label>
-  <label>Record sound (mic) <input id="sound" type="checkbox" checked></label>
 </div>
 
 <div id="ppanel" class="panel">
@@ -324,10 +332,10 @@
   <div class="pnote">Tuned starting points. Load one, then tweak and save your own below. ↶ undoes.</div>
   <div id="looks"></div>
   <h3>retro tv / vhs</h3>
-  <div class="pnote">Subtle old-camera and TV character, layered on top of whatever's running: tap ∅ first for a clean camera, or keep a mosh going underneath. Fine-tune in ⚙ → retro.</div>
+  <div class="pnote">Subtle old-camera and TV character, layered on top of whatever's running: tap ∅ first for a clean camera, or keep a mosh going underneath. Fine-tune in ✨ → retro.</div>
   <div id="retros"></div>
   <h3>global presets</h3>
-  <div class="pnote">Saves everything in ⚙ and 🎚: strengths, block size, routes, sound strength… (not the timeline). Works in every mode.</div>
+  <div class="pnote">Saves everything in ⚙, ✨ and 🎚: strengths, block size, routes, sound strength… (not the timeline). Works in every mode.</div>
   <div class="row"><input type="text" id="pname" placeholder="name this look" maxlength="40"><button id="psave">★ Save</button></div>
   <button id="pupd" class="hide" title="Replace the loaded preset with the current settings"></button>
   <div id="pmsg" class="pnote"></div>
@@ -416,7 +424,7 @@ const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- settings ----------
-const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, mosh:true, reverb:0, delay:0, chorus:0, arrows:0, lag:0, rscan:0, rgrain:0, rvig:0, rsoft:0, rchroma:0, rsat:0, rwarm:0, rfade:0, rtrack:0, rghost:0, rflick:0, rcurve:0, rosd:0, hpitch:0, hspread:1, sscan:3, smode:0, sscale:4, sview:1, ftype:0, fcut:0.5, fres:0.35, fsweep:0, pan:0, panf:0, panw:0.8 };
+const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, mosh:true, reverb:0, delay:0, chorus:0, arrows:0, lag:0, rscan:0, rgrain:0, rvig:0, rsoft:0, rchroma:0, rsat:0, rwarm:0, rfade:0, rtrack:0, rghost:0, rflick:0, rcurve:0, rosd:0, hpitch:0, hspread:1, sscan:3, smode:0, sscale:4, sview:1, ftype:0, fcut:0.5, fres:0.35, fsweep:0, pan:0, panf:0, panw:0.8, fxpre:0 };
 for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pitch','vcrunch','cbleed','rgb','corrupt','psort','tear','reverb','delay','chorus','arrows','lag','rscan','rgrain','rvig','rsoft','rchroma','rsat','rwarm','rfade','rtrack','rghost','rflick','rcurve','hspread','sscan','fcut','fres','fsweep','pan','panw']) {
   const el = $(k), out = $('o_' + k);
   const upd = () => { S[k] = +el.value; out.textContent = k === 'pitch' && +el.value > 0 ? '+' + el.value : el.value; };
@@ -425,6 +433,7 @@ for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pit
 for (const k of ['resid','block']) $(k).addEventListener('change', e => { S[k] = +e.target.value; prevL = null; });
 $('rosd').addEventListener('change', e => { S.rosd = +e.target.value; osdKey = ''; });
 $('hpitch').addEventListener('change', e => { S.hpitch = +e.target.value; showHue(); });
+$('fxpre').addEventListener('change', e => { S.fxpre = +e.target.value; keyNext = true; });
 for (const k of ['ftype', 'panf']) $(k).addEventListener('change', e => { S[k] = +e.target.value; panShown = null; });
 for (const k of ['smode', 'sscale', 'sview']) $(k).addEventListener('change', e => { S[k] = +e.target.value; sonifyCfg(); });
 $('sscan').addEventListener('input', () => sonifyCfg());
@@ -583,7 +592,8 @@ uniform vec2 uRes;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 uniform int uResid; uniform bool uMirror, uBypass;
 vec3 prevAt(vec2 uv){ return texture(uPrev, vec2(uv.x, 1.-uv.y)).rgb; }
-vec3 img(vec2 uv){ if(uMirror) uv.x = 1.-uv.x; return texture(uImg, uv*uImgCrop.xy + uImgCrop.zw).rgb; }
+uniform bool uImgFlip;
+vec3 img(vec2 uv){ if(uMirror) uv.x = 1.-uv.x; vec2 t = uv*uImgCrop.xy + uImgCrop.zw; if (uImgFlip) t.y = 1. - t.y; return texture(uImg, t).rgb; }
 vec3 mot(vec2 uv){ return texture(uMot, uv*uMotCrop.xy + uMotCrop.zw).rgb; }
 void main(){
   vec4 f = texture(uFlow, vUv);
@@ -635,6 +645,13 @@ void main(){
   bool swap = luma(a) > uThresh && luma(b) > uThresh && luma(lo) < luma(hi);
   o = swap ? b : a;
 }`;
+
+// copy pass: the source picture (cropped, mirrored) into a buffer, for effects-before-the-mosh
+const FS_COPY = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uImg; uniform vec4 uImgCrop; uniform bool uMirror;
+void main(){ vec2 uv = vUv; if (uMirror) uv.x = 1. - uv.x; o = vec4(texture(uImg, uv*uImgCrop.xy + uImgCrop.zw).rgb, 1.); }`;
 
 // display pass: artifacts applied on top of the mosh (what you see, record and save)
 const FS_SHOW = `#version 300 es
@@ -830,6 +847,16 @@ function lagFrame(v, now) {
   for (const r of ring) if (r.ts <= now - S.lag * 1000) pick = r;     // newest frame that's old enough
   return pick ? pick.t : null;
 }
+// the display shader's effect uniforms; fx = false turns the artifacts and retro off (they went in before the mosh)
+function showUniforms(now, fx) {
+  const u = P_SHOW.u, v = k => fx ? c01(S[k] + T[k]) : 0;
+  gl.uniform1f(u.uTear, v('tear'));
+  gl.uniform1f(u.uSeed, Math.floor(now / 50) % 1000);
+  gl.uniform1f(u.uTime, (now / 1000) % 1000);
+  gl.uniform2f(u.uRes, W, H);
+  gl.uniform1f(u.uVCrunch, v('vcrunch')); gl.uniform1f(u.uCBleed, v('cbleed')); gl.uniform1f(u.uRGB, v('rgb'));
+  if (fx) setRetro(now); else gl.uniform1i(u.uRetro, 0);
+}
 // ---------- retro: uniforms and the on-screen text (drawn on a canvas, then a texture) ----------
 const oc = document.createElement('canvas'), ox = oc.getContext('2d');
 let tOsd = null, osdKey = '';
@@ -884,11 +911,11 @@ function tex(filter) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,255]));
   return t;
 }
-let P_MOSH, P_SHOW, P_SORT, sortParity = 0, tImg, tMot, tFlow, tAFlow, fb = [], W = 0, H = 0, cur = 0, imgDirty = true;
+let P_COPY, pre = [], P_MOSH, P_SHOW, P_SORT, sortParity = 0, tImg, tMot, tFlow, tAFlow, fb = [], W = 0, H = 0, cur = 0, imgDirty = true;
 function initGL() {
   if (!gl) throw new Error('WebGL2 is not available in this browser.');
   if (P_MOSH) return;
-  P_MOSH = prog(FS_MOSH); P_SHOW = prog(FS_SHOW); P_SORT = prog(FS_SORT);
+  P_MOSH = prog(FS_MOSH); P_SHOW = prog(FS_SHOW); P_SORT = prog(FS_SORT); P_COPY = prog(FS_COPY);
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -897,14 +924,15 @@ function initGL() {
 }
 function resize(w, h) {
   W = w; H = h; cv.width = W; cv.height = H;
-  for (const f of fb) { gl.deleteTexture(f.t); gl.deleteFramebuffer(f.f); }
-  fb = [0, 1].map(() => {
+  for (const f of [...fb, ...pre]) { gl.deleteTexture(f.t); gl.deleteFramebuffer(f.f); }
+  const mk = () => {
     const t = tex(gl.NEAREST);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
     return { t, f };
-  });
+  };
+  fb = [mk(), mk()]; pre = [mk(), mk()];
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   keyNext = true; prevL = null;
 }
@@ -1562,13 +1590,26 @@ function frame(now) {
   }
   if (S.autoKey > 0 && now - lastKey > S.autoKey * 1000) keyNext = true;
 
+  // effects before the mosh: source → buffer → effects → buffer, and the mosh reads that
+  let mImg = imgT, mCrop = crop(srcW(is), srcH(is)), mMirror = S.mirror && imgIsFront(), mFlip = false;
+  if (S.fxpre) {
+    gl.useProgram(P_COPY.p); gl.bindFramebuffer(gl.FRAMEBUFFER, pre[0].f); gl.viewport(0, 0, W, H);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, imgT); gl.uniform1i(P_COPY.u.uImg, 0);
+    gl.uniform4fv(P_COPY.u.uImgCrop, mCrop); gl.uniform1i(P_COPY.u.uMirror, mMirror ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.useProgram(P_SHOW.p); gl.bindFramebuffer(gl.FRAMEBUFFER, pre[1].f);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, pre[0].t); gl.uniform1i(P_SHOW.u.uTex, 0);
+    showUniforms(now, true); gl.uniform1f(P_SHOW.u.uArrows, 0); gl.uniform1f(P_SHOW.u.uSpec, 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    mImg = pre[1].t; mCrop = [1, 1, 0, 0]; mMirror = false; mFlip = true;
+  }
   const src = fb[cur], dst = fb[cur ^ 1];
   gl.useProgram(P_MOSH.p); const u = P_MOSH.u;
   gl.bindFramebuffer(gl.FRAMEBUFFER, dst.f); gl.viewport(0, 0, W, H);
   const bind = (unit, t, name) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u[name], unit); };
-  bind(0, src.t, 'uPrev'); bind(1, imgT, 'uImg'); bind(2, tMot, 'uMot'); bind(3, tFlow, 'uFlow'); bind(4, tAFlow, 'uAFlow');
+  bind(0, src.t, 'uPrev'); bind(1, mImg, 'uImg'); bind(2, tMot, 'uMot'); bind(3, tFlow, 'uFlow'); bind(4, tAFlow, 'uAFlow');
   gl.uniform2f(u.uMotSize, MW, MH);
-  gl.uniform4fv(u.uImgCrop, crop(srcW(is), srcH(is)));
+  gl.uniform4fv(u.uImgCrop, mCrop); gl.uniform1i(u.uImgFlip, mFlip ? 1 : 0);
   gl.uniform4fv(u.uMotCrop, audioOnly ? [1, 1, 0, 0] : crop(srcW(ms), srcH(ms)));
   gl.uniform1f(u.uStrength, bloomNow ? Math.max(strength, 0.5) : strength);
   gl.uniform1f(u.uStrengthA, aStrength);
@@ -1579,7 +1620,7 @@ function frame(now) {
   gl.uniform1f(u.uRefresh, S.refresh);
   gl.uniform1f(u.uKey, keyNext ? 1 : 0);
   gl.uniform1i(u.uResid, S.resid);
-  gl.uniform1i(u.uMirror, S.mirror && imgIsFront() ? 1 : 0);
+  gl.uniform1i(u.uMirror, mMirror ? 1 : 0);
   gl.uniform1i(u.uBypass, S.mosh ? 0 : 1);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   if (keyNext) { keyNext = false; lastKey = now; }
@@ -1611,14 +1652,7 @@ function frame(now) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
   gl.useProgram(P_SHOW.p);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fb[cur].t); gl.uniform1i(P_SHOW.u.uTex, 0);
-  gl.uniform1f(P_SHOW.u.uTear, c01(S.tear + T.tear));
-  gl.uniform1f(P_SHOW.u.uSeed, Math.floor(now / 50) % 1000);
-  gl.uniform1f(P_SHOW.u.uTime, (now / 1000) % 1000);
-  gl.uniform2f(P_SHOW.u.uRes, W, H);
-  gl.uniform1f(P_SHOW.u.uVCrunch, c01(S.vcrunch + T.vcrunch));
-  gl.uniform1f(P_SHOW.u.uCBleed, c01(S.cbleed + T.cbleed));
-  gl.uniform1f(P_SHOW.u.uRGB, c01(S.rgb + T.rgb));
-  setRetro(now);
+  showUniforms(now, !S.fxpre);
   const arw = c01(S.arrows + T.arrows);
   gl.uniform1f(P_SHOW.u.uArrows, arw);
   if (arw > 0) {
@@ -1681,7 +1715,7 @@ $('go').onclick = async () => {
 $('key').onclick = () => { keyNext = true; cleanAudio(); };
 // tap the picture: closes an open panel, otherwise hides / shows all the controls
 cv.addEventListener('pointerdown', () => {
-  const open = ['panel', 'gpanel', 'ppanel'].filter(id => $(id).classList.contains('show'));
+  const open = ['panel', 'gpanel', 'ppanel', 'fxpanel'].filter(id => $(id).classList.contains('show'));
   if (open.length) { for (const id of open) $(id).classList.remove('show'); return; }
   if (mode) document.body.classList.toggle('clean');
 });
@@ -1760,7 +1794,7 @@ $('resnap').onclick = () => {
   snapStill().then(() => hud()).catch(e => hud('resnap failed: ' + e.message));
 };
 function togglePanel(id) {
-  for (const o of ['panel', 'gpanel', 'ppanel']) {
+  for (const o of ['panel', 'gpanel', 'ppanel', 'fxpanel']) {
     const el = $(o);
     if (o === id) {
       const r = $('bar').getBoundingClientRect(), bottom = innerHeight - r.top + 10;
@@ -1773,6 +1807,7 @@ function togglePanel(id) {
 }
 $('cfg').onclick = () => togglePanel('panel');
 $('gcfg').onclick = () => togglePanel('gpanel');
+$('fxcfg').onclick = () => togglePanel('fxpanel');
 $('pcfg').onclick = () => togglePanel('ppanel');
 
 function download(blob, name) {
@@ -2241,7 +2276,7 @@ function drawMeters() {
 // ---------- global presets: every setting in ⚙ and 🎚, saved in this browser ----------
 const PKEY = 'pixelmosher.presets.v1';
 const P_SLIDERS = ['strength', 'bleed', 'refresh', 'autoKey', 'range', 'astrength', 'pitch', 'vcrunch', 'cbleed', 'rgb', 'corrupt', 'psort', 'tear', 'reverb', 'delay', 'chorus', 'arrows', 'lag', 'rscan', 'rgrain', 'rvig', 'rsoft', 'rchroma', 'rsat', 'rwarm', 'rfade', 'rtrack', 'rghost', 'rflick', 'rcurve', 'hspread', 'sscan', 'fcut', 'fres', 'fsweep', 'pan', 'panw'];
-const P_SELECTS = ['resid', 'block', 'rosd', 'hpitch', 'smode', 'sscale', 'sview', 'ftype', 'panf'];
+const P_SELECTS = ['resid', 'block', 'rosd', 'hpitch', 'smode', 'sscale', 'sview', 'ftype', 'panf', 'fxpre'];
 const loadPresets = () => { try { return JSON.parse(localStorage.getItem(PKEY)) || []; } catch (e) { return []; } };
 const storePresets = list => { try { localStorage.setItem(PKEY, JSON.stringify(list)); return true; } catch (e) { return false; } };
 function snapshot(name) {
