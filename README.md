@@ -102,7 +102,7 @@ Sound and picture glitch each other. The 🎚 panel connects **signals** to **ta
 **Sound strength** (in 🎚) sets how hard the sound shoves pixels, separately from the main
 Strength. When a song is the motion source in video mosh, the timeline's strength curve drives it.
 
-Colour code: **yellow = sound**, **pink = picture**, in the signal meters, the route boxes and the sliders.
+Colour code: **🔊 yellow = sound**, **🖼 pink = picture** (the route dropdowns are grouped and marked the same way), in the signal meters, the route boxes and the sliders.
 Each route has a stripe in the colour of what it changes: pink when sound (or motion) changes the picture,
 yellow when the picture (or the sound) changes the sound.
 

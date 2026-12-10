@@ -127,7 +127,10 @@
   input[type=range].snd::-webkit-slider-thumb { box-shadow:0 0 10px rgba(255,210,63,.55); }
   .legend { display:flex; flex-wrap:wrap; gap:14px; font-size:13px; color:#b9b9c6; margin:2px 0 4px; }
   .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
-  .route input { grid-column:1 / -1; width:100%; }
+  .route select:nth-of-type(2) { grid-column:3 / 5; }
+  .panel .route input[type=range] { grid-column:1 / 4; grid-row:2; width:100%; }
+  .route button { grid-column:4; grid-row:2; }
+  .route select { padding-left:6px; padding-right:22px; background-position:right 6px center; }
   #addRoute { width:100%; border-style:dashed; }
 
   /* ---- start / setup screens ---- */
@@ -353,7 +356,7 @@
     <small>How hard the sound shoves pixels. Separate from the main Strength.</small></label>
   <label>Preset <select id="preset"></select></label>
   <h3>routes</h3>
-  <div class="legend"><span><i style="background:var(--snd)"></i>sound</span><span><i style="background:var(--acc)"></i>picture</span><span>stripe = what gets changed</span></div>
+  <div class="legend"><span><i style="background:var(--snd)"></i>🔊 sound</span><span><i style="background:var(--acc)"></i>🖼 picture</span><span>stripe = what gets changed</span></div>
   <div id="routes"></div>
   <button id="addRoute">+ Add route</button>
   <h3>sound</h3>
@@ -2192,9 +2195,24 @@ $('tDel').onclick = () => {
 };
 
 // ---------- glitch panel ----------
-const sel_ = (opts, v) => { const el = document.createElement('select');
-  for (const [k, t] of Object.entries(opts)) { const o = document.createElement('option'); o.value = k; o.textContent = t; el.appendChild(o); }
-  el.value = v; return el; };
+// route dropdowns, grouped and colour coded: 🔊 yellow = sound, 🖼 pink = picture
+const sel_ = (opts, v) => {
+  const el = document.createElement('select'), isTargets = opts === TARGETS;
+  const snd = k => isTargets ? SOUND_TARGETS.includes(k) : AUDIO_SIGS.includes(k);
+  const groups = isTargets
+    ? [['🖼 changes the picture', false], ['🔊 changes the sound', true]]
+    : [['🔊 from the sound', true], ['🖼 from the picture', false]];
+  for (const [label, isSnd] of groups) {
+    const g = document.createElement('optgroup'); g.label = label;
+    for (const [k, t] of Object.entries(opts)) {
+      if (snd(k) !== isSnd) continue;
+      const o = document.createElement('option'); o.value = k; o.textContent = (isSnd ? '🔊 ' : '🖼 ') + t;
+      o.style.color = isSnd ? '#ffd23f' : '#ff6fae'; g.appendChild(o);
+    }
+    el.appendChild(g);
+  }
+  el.value = v; return el;
+};
 function renderRoutes() {
   const box = $('routes'); box.innerHTML = '';
   if (!G.routes.length) box.innerHTML = '<small style="color:var(--dim)">No routes. Pick a preset or add one.</small>';
