@@ -355,6 +355,25 @@
   <label>Pitch (semitones) <output id="o_pitch"></output>
     <input id="pitch" class="snd" type="range" min="-5" max="5" step="1" value="0">
     <small>Shifts what you hear and what's recorded or rendered.</small></label>
+  <label>Filter
+    <select id="ftype"><option value="0">off</option><option value="1">low-pass (muffle)</option><option value="2">high-pass (thin)</option><option value="3">band-pass (telephone / wah)</option></select></label>
+  <label>Filter cutoff <output id="o_fcut"></output>
+    <input id="fcut" class="snd" type="range" min="0" max="1" step="0.01" value="0.5">
+    <small>Where the filter bites (low → high). Route “filter cutoff” to sweep it with the picture, e.g. light opens it.</small></label>
+  <label>Resonance <output id="o_fres"></output>
+    <input id="fres" class="snd" type="range" min="0" max="1" step="0.01" value="0.35">
+    <small>A singing peak at the cutoff: higher is more whistly and acid.</small></label>
+  <label>Auto sweep <output id="o_fsweep"></output>
+    <input id="fsweep" class="snd" type="range" min="0" max="1" step="0.01" value="0">
+    <small>0 = off; then a slow to fast wobble of the cutoff on its own.</small></label>
+  <label>Pan <output id="o_pan"></output>
+    <input id="pan" class="snd" type="range" min="-1" max="1" step="0.05" value="0">
+    <small>Left (−) to right (+).</small></label>
+  <label>Pan follows <output id="o_panf"></output>
+    <select id="panf"><option value="0">nothing</option><option value="1">the movement (left ↔ right)</option><option value="2">the light (left ↔ right)</option><option value="3">the beat (ping-pong)</option></select></label>
+  <label>Pan width <output id="o_panw"></output>
+    <input id="panw" class="snd" type="range" min="0" max="1" step="0.05" value="0.8">
+    <small>How far “pan follows” swings. Wear headphones to hear it properly: phone speakers are close together.</small></label>
   <label>Hue plays pitch <output id="o_hue"></output>
     <select id="hpitch"><option value="0">off</option><option value="1">chromatic</option><option value="2">major</option><option value="3">minor</option><option value="4">pentatonic</option></select>
     <small>The picture's main colour picks a note: red = the root (the Pitch above), then round the colour wheel. Orange/yellow go up, magenta/blue go down. Snapped to the scale you pick. Grey pictures hold the last note.</small></label>
@@ -397,8 +416,8 @@ const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- settings ----------
-const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, mosh:true, reverb:0, delay:0, chorus:0, arrows:0, lag:0, rscan:0, rgrain:0, rvig:0, rsoft:0, rchroma:0, rsat:0, rwarm:0, rfade:0, rtrack:0, rghost:0, rflick:0, rcurve:0, rosd:0, hpitch:0, hspread:1, sscan:3, smode:0, sscale:4, sview:1 };
-for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pitch','vcrunch','cbleed','rgb','corrupt','psort','tear','reverb','delay','chorus','arrows','lag','rscan','rgrain','rvig','rsoft','rchroma','rsat','rwarm','rfade','rtrack','rghost','rflick','rcurve','hspread','sscan']) {
+const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, mosh:true, reverb:0, delay:0, chorus:0, arrows:0, lag:0, rscan:0, rgrain:0, rvig:0, rsoft:0, rchroma:0, rsat:0, rwarm:0, rfade:0, rtrack:0, rghost:0, rflick:0, rcurve:0, rosd:0, hpitch:0, hspread:1, sscan:3, smode:0, sscale:4, sview:1, ftype:0, fcut:0.5, fres:0.35, fsweep:0, pan:0, panf:0, panw:0.8 };
+for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pitch','vcrunch','cbleed','rgb','corrupt','psort','tear','reverb','delay','chorus','arrows','lag','rscan','rgrain','rvig','rsoft','rchroma','rsat','rwarm','rfade','rtrack','rghost','rflick','rcurve','hspread','sscan','fcut','fres','fsweep','pan','panw']) {
   const el = $(k), out = $('o_' + k);
   const upd = () => { S[k] = +el.value; out.textContent = k === 'pitch' && +el.value > 0 ? '+' + el.value : el.value; };
   el.addEventListener('input', upd); upd();
@@ -406,6 +425,7 @@ for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pit
 for (const k of ['resid','block']) $(k).addEventListener('change', e => { S[k] = +e.target.value; prevL = null; });
 $('rosd').addEventListener('change', e => { S.rosd = +e.target.value; osdKey = ''; });
 $('hpitch').addEventListener('change', e => { S.hpitch = +e.target.value; showHue(); });
+for (const k of ['ftype', 'panf']) $(k).addEventListener('change', e => { S[k] = +e.target.value; panShown = null; });
 for (const k of ['smode', 'sscale', 'sview']) $(k).addEventListener('change', e => { S[k] = +e.target.value; sonifyCfg(); });
 $('sscan').addEventListener('input', () => sonifyCfg());
 $('mirror').addEventListener('change', e => S.mirror = e.target.checked);
@@ -920,7 +940,7 @@ function estimate(src) {
   if (!prevL || prevL.length !== curL.length) { prevL = curL.slice(); neutralFlow(); return false; }
 
   const L = curL, P = prevL, BB = B * B;
-  let magSum = 0, resSum = 0;
+  let magSum = 0, resSum = 0, mxs = 0, mys = 0;
   for (let by = 0; by < GH; by++) for (let bx = 0; bx < GW; bx++) {
     const x0 = bx * B, y0 = by * B;
     const sad = (dx, dy, lim) => {
@@ -948,9 +968,12 @@ function estimate(src) {
     flow[k] = 128 + bdx; flow[k + 1] = 128 + bdy;
     flow[k + 2] = Math.min(255, best / BB * 2);      // residual
     flow[k + 3] = 255;
-    magSum += Math.abs(bdx) + Math.abs(bdy); resSum += flow[k + 2];
+    const mg = Math.abs(bdx) + Math.abs(bdy);
+    magSum += mg; resSum += flow[k + 2]; mxs += mg * (bx + 0.5) / GW; mys += mg * (by + 0.5) / GH;
   }
   SIG.motion = sm(SIG.motion, c01(magSum / (GW * GH) / (R * 0.25)), 0.5);
+  // where the movement is (0 = left / bottom, 1 = right / top); holds when nothing moves
+  if (magSum > GW * GH * 0.03) { SIG.mx = sm(SIG.mx, mxs / magSum, 0.3); SIG.my = sm(SIG.my, 1 - mys / magSum, 0.3); }
   SIG.change = sm(SIG.change, c01(resSum / (GW * GH) / 25), 0.5);
   const t = prevL; prevL = curL; curL = t;
   return true;
@@ -1098,16 +1121,21 @@ function impulse(sec) {
 function makeFx() {
   const c = actx, input = c.createGain(), dry = c.createGain(), lim = c.createDynamicsCompressor();
   lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 10; lim.attack.value = 0.003; lim.release.value = 0.25;
-  input.connect(dry); dry.connect(lim);
+  // resonant filter first (wide open = no effect), stereo pan last
+  const flt = c.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 22000; flt.Q.value = 0;
+  const pre = flt; input.connect(flt);
+  const pn = c.createStereoPanner ? c.createStereoPanner() : null, output = pn || lim;
+  if (pn) lim.connect(pn);
+  pre.connect(dry); dry.connect(lim);
   // reverb
   const rv = c.createConvolver(), rvG = c.createGain(); rv.buffer = impulse(2.8); rvG.gain.value = 0;
-  input.connect(rvG); rvG.connect(rv); rv.connect(lim);
+  pre.connect(rvG); rvG.connect(rv); rv.connect(lim);
   // delay with filtered feedback
   const dl = c.createDelay(2), fb = c.createGain(), lp = c.createBiquadFilter(), dlG = c.createGain();
   dl.delayTime.value = 0.34; fb.gain.value = 0.4; lp.type = 'lowpass'; lp.frequency.value = 3500; dlG.gain.value = 0;
-  input.connect(dlG); dlG.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(lim);
+  pre.connect(dlG); dlG.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(lim);
   // chorus: two modulated short delays, spread left/right
-  const chG = c.createGain(); chG.gain.value = 0; input.connect(chG);
+  const chG = c.createGain(); chG.gain.value = 0; pre.connect(chG);
   [[0.8, 0.018, -0.7], [1.13, 0.025, 0.7]].forEach(([rate, base, pan]) => {
     const d = c.createDelay(0.1), lfo = c.createOscillator(), depth = c.createGain();
     d.delayTime.value = base; lfo.frequency.value = rate; depth.gain.value = 0.006;
@@ -1117,12 +1145,24 @@ function makeFx() {
   });
   const last = {};
   const ramp = (prm, k, v) => { if (Math.abs((last[k] ?? -1) - v) < 0.01) return; last[k] = v; prm.setTargetAtTime(v, c.currentTime, 0.05); };
-  return { input, output:lim, set(r, d, ch) {
+  const FT = [null, 'lowpass', 'highpass', 'bandpass'];
+  return { input, output, set(r, d, ch) {
     ramp(rvG.gain, 'r', r * 1.4); ramp(dlG.gain, 'd', d * 0.9); ramp(fb.gain, 'f', 0.3 + d * 0.4);
     ramp(chG.gain, 'c', ch * 0.9); ramp(dry.gain, 'y', 1 - Math.max(r, d, ch) * 0.25);
-  } };
+  }, filter(type, cut, res) {
+    // type 0 = off: a wide-open low-pass
+    const t = FT[type] || 'lowpass'; if (flt.type !== t) flt.type = t;
+    const f = type ? 40 * Math.pow(2, cut * 9.1) : 22000;           // 40 Hz … ~22 kHz
+    if (Math.abs((last.fq ?? 0) - f) > f * 0.01) { last.fq = f; flt.frequency.setTargetAtTime(f, c.currentTime, 0.04); }
+    const q = !type ? 0 : type === 3 ? 0.7 + res * 12 : res * 22;  // band-pass: sharpness; others: resonance in dB
+    ramp(flt.Q, 'q', q);
+  }, pan(v) { if (pn) ramp(pn.pan, 'p', v); } };
 }
-let fxP = null, fxM = null;
+let fxP = null, fxM = null, ppSide = 0, ppGate = false, panShown = null;
+function showPan(v) {
+  const r = Math.round(v * 10) / 10; if (r === panShown) return; panShown = r;
+  const o = $('o_panf'); if (o) o.textContent = S.panf ? (Math.abs(r) < 0.05 ? 'centre' : (r < 0 ? 'L ' : 'R ') + Math.abs(r).toFixed(1)) : '';
+}
 function audioInit() {
   if (actx) { actx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -1271,7 +1311,7 @@ function releaseMic(user) {
 }
 // the mic is only on when something needs it
 const AUDIO_SIGS = ['level', 'bass', 'mid', 'high', 'beat'];
-const SOUND_TARGETS = ['stutter', 'freeze', 'crunch', 'tape', 'reverb', 'delay', 'chorus'];
+const SOUND_TARGETS = ['stutter', 'freeze', 'crunch', 'tape', 'reverb', 'delay', 'chorus', 'cutoff'];
 function updMic() {
   routeAnalyser();
   const need = mode && ((useMicForAnalysis() && G.routes.some(r => AUDIO_SIGS.includes(r.src) || r.dst === 'amotion')) || G.monitor);
@@ -1280,11 +1320,11 @@ function updMic() {
 }
 
 // ---------- signals & routing ----------
-const SIG = { level:0, bass:0, mid:0, high:0, beat:0, motion:0, change:0, bright:0, dark:0, sat:0 };
-const SIG_NAMES = { level:'loudness', bass:'bass', mid:'mids', high:'treble', beat:'beat', motion:'motion', change:'pic change', bright:'bright px', dark:'dark px', sat:'saturated px' };
+const SIG = { level:0, bass:0, mid:0, high:0, beat:0, motion:0, change:0, bright:0, dark:0, sat:0, mx:0.5, my:0.5, lx:0.5 };
+const SIG_NAMES = { level:'loudness', bass:'bass', mid:'mids', high:'treble', beat:'beat', motion:'motion', change:'pic change', bright:'bright px', dark:'dark px', sat:'saturated px', mx:'motion ← →', my:'motion ↓ ↑', lx:'light ← →' };
 const TARGETS = { strength:'mosh strength', bleed:'residual bleed', bloom:'bloom', key:'keyframe', amotion:'sound shoves pixels',
   vcrunch:'block crunch', cbleed:'color bleed', rgb:'RGB split', corrupt:'corruption', psort:'pixel sort', tear:'scanline tear', arrows:'motion arrows', rtrack:'VHS tracking', rgrain:'TV snow',
-  stutter:'sound stutter', freeze:'sound freeze', crunch:'sound crunch', tape:'tape slow', reverb:'reverb', delay:'delay', chorus:'chorus' };
+  stutter:'sound stutter', freeze:'sound freeze', crunch:'sound crunch', tape:'tape slow', reverb:'reverb', delay:'delay', chorus:'chorus', cutoff:'filter cutoff' };
 const PRESETS = {
   'off': [],
   'bass smear': [['bass', 'strength', 0.8]],
@@ -1304,6 +1344,9 @@ const PRESETS = {
   'dark delay': [['dark', 'delay', 0.9]],
   'colour chorus': [['sat', 'chorus', 1]],
   'picture plays the room': [['bright', 'reverb', 0.8], ['dark', 'delay', 0.7], ['sat', 'chorus', 0.8]],
+  'light opens filter': [['bright', 'cutoff', 0.8]],
+  'motion wah': [['motion', 'cutoff', 0.9], ['mx', 'chorus', 0.3]],
+  'height sweeps filter': [['my', 'cutoff', 1]],
   'self glitch': [['level', 'strength', 0.7], ['beat', 'key', 1], ['motion', 'stutter', 0.8], ['change', 'crunch', 0.5]],
   'chaos': [['bass', 'strength', 0.6], ['beat', 'bloom', 1], ['motion', 'stutter', 0.8], ['change', 'crunch', 0.5], ['level', 'amotion', 0.5]],
 };
@@ -1343,7 +1386,7 @@ function readAudio(now) {
   bassAvg = bassAvg * 0.95 + bass * 0.05;
 }
 function applyRoutes() {
-  T = { strength:0, bleed:0, bloom:0, key:0, amotion:0, stutter:0, freeze:0, crunch:0, tape:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, reverb:0, delay:0, chorus:0, arrows:0, rtrack:0, rgrain:0 };
+  T = { strength:0, bleed:0, bloom:0, key:0, amotion:0, stutter:0, freeze:0, crunch:0, tape:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, reverb:0, delay:0, chorus:0, arrows:0, rtrack:0, rgrain:0, cutoff:0 };
   for (const r of G.routes) T[r.dst] += SIG[r.src] * r.amt;
 }
 const apLast = {};
@@ -1384,7 +1427,7 @@ function readPicture() {
   if (++picN % 3) return;                     // every third frame is plenty
   lx.drawImage(cv, 0, 0, 48, 27);
   const d = lx.getImageData(0, 0, 48, 27).data, n = d.length / 4;
-  let br = 0, dk = 0, st = 0, hx = 0, hy = 0, hw = 0;
+  let br = 0, dk = 0, st = 0, hx = 0, hy = 0, hw = 0, lxs = 0, lws = 0;
   for (let i = 0; i < d.length; i += 4) {
     const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
     if (mx > 40 && mx - mn > 30) {                         // colourful enough to have a hue
@@ -1393,6 +1436,7 @@ function readPicture() {
       hx += Math.cos(a) * w; hy += Math.sin(a) * w; hw += w;
     }
     const l = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
+    lxs += l * l * l * ((i / 4) % 48) / 47; lws += l * l * l;   // where the light is, left → right
     if (l > 0.7) br++; else if (l < 0.2) dk++;
     if (mx > 50 && (mx - mn) / mx > 0.5) st++;
   }
@@ -1400,6 +1444,7 @@ function readPicture() {
   SIG.dark = sm(SIG.dark, c01(dk / n * 1.5), 0.4);
   SIG.sat = sm(SIG.sat, c01(st / n * 1.5), 0.4);
   hueStep(hx, hy, hw / n);
+  if (lws > 0.5) SIG.lx = sm(SIG.lx, lxs / lws, 0.3);
 }
 // ---------- hue → pitch: the picture's main colour picks a note ----------
 const SCALES = { 2:[0, 2, 4, 5, 7, 9, 11], 3:[0, 2, 3, 5, 7, 8, 10], 4:[0, 2, 4, 7, 9] };
@@ -1464,6 +1509,15 @@ function frame(now) {
   if (fxP) {
     const rv = c01(S.reverb + (aOn ? T.reverb : 0)), dl = c01(S.delay + (aOn ? T.delay : 0)), ch = c01(S.chorus + (aOn ? T.chorus : 0));
     fxP.set(rv, dl, ch); fxM.set(rv, dl, ch);
+    // filter: base cutoff + routes + an optional slow LFO sweep
+    const sw = S.fsweep ? Math.sin(now / 1000 * Math.PI * 2 * 0.05 * Math.pow(40, S.fsweep)) * 0.35 : 0;
+    const cut = c01(S.fcut + (aOn ? T.cutoff : 0) + sw);
+    fxP.filter(S.ftype, cut, S.fres); fxM.filter(S.ftype, cut, S.fres);
+    // pan: base + following where the movement / light is, or ping-pong on the beat
+    if (SIG.beat > 0.5 && !ppGate) ppSide = 1 - ppSide; ppGate = SIG.beat > 0.5;
+    const pf = [0.5, SIG.mx, SIG.lx, ppSide][S.panf] ?? 0.5;
+    const pv = Math.max(-1, Math.min(1, S.pan + (S.panf && aOn ? (pf - 0.5) * 2 * S.panw : 0)));
+    fxP.pan(pv); fxM.pan(pv); showPan(pv);
   }
 
   const is = imgSrc(), ms = motSrc();
@@ -1792,7 +1846,7 @@ $('menu').onclick = toMenu;
 // clear all effects: a clean picture to build up from (↶ brings the old settings back)
 $('clear').onclick = () => {
   rollHist.push(snapshot('before clear')); if (rollHist.length > 30) rollHist.shift();
-  const z = { mosh:false, pitch:0, autoKey:0, refresh:0, hpitch:0 };
+  const z = { mosh:false, pitch:0, autoKey:0, refresh:0, hpitch:0, ftype:0, fsweep:0, pan:0, panf:0 };
   for (const k of ['vcrunch','cbleed','rgb','corrupt','psort','tear','reverb','delay','chorus','arrows', ...RETRO_KEYS]) z[k] = 0;
   applyPreset({ S:z, G:{ routes:[] } }); updUndo();
   hud('∅ cleared · ↶ to go back');
@@ -2168,7 +2222,7 @@ $('mDel').onclick = () => {
 music.addEventListener('loadedmetadata', () => { if (mode === 'file') music.currentTime = vB.currentTime % (music.duration || 1); });
 
 const mcv = $('meters'), mctx2 = mcv.getContext('2d');
-const METER_NAMES = { level:'loud', bass:'bass', mid:'mids', high:'treble', beat:'beat', motion:'motion', change:'change', bright:'bright', dark:'dark', sat:'sat' };
+const METER_NAMES = { level:'loud', bass:'bass', mid:'mids', high:'treble', beat:'beat', motion:'motion', change:'change', bright:'bright', dark:'dark', sat:'sat', mx:'mot x', my:'mot y', lx:'light x' };
 function drawMeters() {
   const dpr = devicePixelRatio || 1, w = mcv.clientWidth, h = mcv.clientHeight;
   if (!w) return;
@@ -2186,8 +2240,8 @@ function drawMeters() {
 
 // ---------- global presets: every setting in ⚙ and 🎚, saved in this browser ----------
 const PKEY = 'pixelmosher.presets.v1';
-const P_SLIDERS = ['strength', 'bleed', 'refresh', 'autoKey', 'range', 'astrength', 'pitch', 'vcrunch', 'cbleed', 'rgb', 'corrupt', 'psort', 'tear', 'reverb', 'delay', 'chorus', 'arrows', 'lag', 'rscan', 'rgrain', 'rvig', 'rsoft', 'rchroma', 'rsat', 'rwarm', 'rfade', 'rtrack', 'rghost', 'rflick', 'rcurve', 'hspread', 'sscan'];
-const P_SELECTS = ['resid', 'block', 'rosd', 'hpitch', 'smode', 'sscale', 'sview'];
+const P_SLIDERS = ['strength', 'bleed', 'refresh', 'autoKey', 'range', 'astrength', 'pitch', 'vcrunch', 'cbleed', 'rgb', 'corrupt', 'psort', 'tear', 'reverb', 'delay', 'chorus', 'arrows', 'lag', 'rscan', 'rgrain', 'rvig', 'rsoft', 'rchroma', 'rsat', 'rwarm', 'rfade', 'rtrack', 'rghost', 'rflick', 'rcurve', 'hspread', 'sscan', 'fcut', 'fres', 'fsweep', 'pan', 'panw'];
+const P_SELECTS = ['resid', 'block', 'rosd', 'hpitch', 'smode', 'sscale', 'sview', 'ftype', 'panf'];
 const loadPresets = () => { try { return JSON.parse(localStorage.getItem(PKEY)) || []; } catch (e) { return []; } };
 const storePresets = list => { try { localStorage.setItem(PKEY, JSON.stringify(list)); return true; } catch (e) { return false; } };
 function snapshot(name) {

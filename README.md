@@ -113,6 +113,12 @@ picture plays the room, self glitch, chaos) or build your own routes. Each route
   **Sonify view** shows the picture as the spectrogram being played: the exact 64 × 48 grid, coloured black → purple
   → orange → yellow by loudness, with the column under the playhead glowing. Or blend it over the picture, or turn it
   off. The view is recorded; the sound and the signals still read the real picture underneath.
+- **Filter**: low-pass (muffle), high-pass (thin) or band-pass (telephone / wah), with **cutoff**, **resonance**
+  (a singing peak) and **auto sweep** (a wobble on its own). **Filter cutoff** is a route target, so the picture can
+  sweep it: presets *light opens filter*, *motion wah*, *height sweeps filter*.
+- **Pan**: left/right, and **pan follows** the movement or the light across the picture (left ↔ right), or ping-pongs
+  on the beat, by **pan width**. Use headphones to hear it.
+- New "where" signals: **motion ← →**, **motion ↓ ↑** (where the movement is) and **light ← →** (where the light is).
 - **Hue plays pitch**: the picture's main colour picks a note, added to Pitch (which sets the root). Red = the root,
   then round the colour wheel a semitone per 30°: orange +1, yellow +2, green +4, cyan ±6, blue −4, magenta −2.
   Snap it to chromatic, major, minor or pentatonic. **Hue pitch spread** stretches the wheel (2 = two octaves) or
