@@ -110,6 +110,9 @@ picture plays the room, self glitch, chaos) or build your own routes. Each route
   scale (pentatonic by default) or leaves them free. It reads the finished picture, mosh and effects included, and the
   sound then goes through all the sound glitches and effects like the tones do. In video mosh it's a **Sound from**
   option. The playhead isn't recorded; the sound is.
+  **Sonify view** shows the picture as the spectrogram being played: the exact 64 × 48 grid, coloured black → purple
+  → orange → yellow by loudness, with the column under the playhead glowing. Or blend it over the picture, or turn it
+  off. The view is recorded; the sound and the signals still read the real picture underneath.
 - **Hue plays pitch**: the picture's main colour picks a note, added to Pitch (which sets the root). Red = the root,
   then round the colour wheel a semitone per 30°: orange +1, yellow +2, green +4, cyan ±6, blue −4, magenta −2.
   Snap it to chromatic, major, minor or pentatonic. **Hue pitch spread** stretches the wheel (2 = two octaves) or

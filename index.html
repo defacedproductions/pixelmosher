@@ -378,6 +378,8 @@
     <input id="sscan" class="snd" type="range" min="0.5" max="10" step="0.5" value="3"><small>How long the playhead takes to cross the picture.</small></label>
   <label>Sonify mode
     <select id="smode"><option value="0">scan (left → right)</option><option value="1">drone (whole picture at once)</option></select></label>
+  <label>Sonify view
+    <select id="sview"><option value="1">spectrogram</option><option value="2">spectrogram over the picture</option><option value="0">picture only</option></select></label>
   <label>Sonify notes
     <select id="sscale"><option value="0">free (smooth)</option><option value="1">chromatic</option><option value="2">major</option><option value="3">minor</option><option value="4" selected>pentatonic</option></select></label>
   <label class="col">Music <input type="file" id="fM" accept="audio/*">
@@ -395,7 +397,7 @@ const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- settings ----------
-const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, mosh:true, reverb:0, delay:0, chorus:0, arrows:0, lag:0, rscan:0, rgrain:0, rvig:0, rsoft:0, rchroma:0, rsat:0, rwarm:0, rfade:0, rtrack:0, rghost:0, rflick:0, rcurve:0, rosd:0, hpitch:0, hspread:1, sscan:3, smode:0, sscale:4 };
+const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, mosh:true, reverb:0, delay:0, chorus:0, arrows:0, lag:0, rscan:0, rgrain:0, rvig:0, rsoft:0, rchroma:0, rsat:0, rwarm:0, rfade:0, rtrack:0, rghost:0, rflick:0, rcurve:0, rosd:0, hpitch:0, hspread:1, sscan:3, smode:0, sscale:4, sview:1 };
 for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pitch','vcrunch','cbleed','rgb','corrupt','psort','tear','reverb','delay','chorus','arrows','lag','rscan','rgrain','rvig','rsoft','rchroma','rsat','rwarm','rfade','rtrack','rghost','rflick','rcurve','hspread','sscan']) {
   const el = $(k), out = $('o_' + k);
   const upd = () => { S[k] = +el.value; out.textContent = k === 'pitch' && +el.value > 0 ? '+' + el.value : el.value; };
@@ -404,7 +406,7 @@ for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pit
 for (const k of ['resid','block']) $(k).addEventListener('change', e => { S[k] = +e.target.value; prevL = null; });
 $('rosd').addEventListener('change', e => { S.rosd = +e.target.value; osdKey = ''; });
 $('hpitch').addEventListener('change', e => { S.hpitch = +e.target.value; showHue(); });
-for (const k of ['smode', 'sscale']) $(k).addEventListener('change', e => { S[k] = +e.target.value; sonifyCfg(); });
+for (const k of ['smode', 'sscale', 'sview']) $(k).addEventListener('change', e => { S[k] = +e.target.value; sonifyCfg(); });
 $('sscan').addEventListener('input', () => sonifyCfg());
 $('mirror').addEventListener('change', e => S.mirror = e.target.checked);
 $('sound').addEventListener('change', e => { S.sound = e.target.checked; if (micRec) micRec.gain.value = S.sound ? 1 : 0; });
@@ -622,6 +624,7 @@ uniform sampler2D uTex; uniform vec2 uRes;
 uniform float uVCrunch, uCBleed, uRGB, uTear, uSeed, uTime;
 uniform sampler2D uFlow, uAFlow; uniform vec2 uGrid, uMotSize; uniform float uArrows, uStrengthA;
 uniform sampler2D uOsd; uniform bool uRetro, uOsdOn;
+uniform sampler2D uSpecT; uniform float uSpec, uScanX;
 uniform float uScan, uGrain, uVig, uSoft, uChroma, uSat, uWarm, uFade, uTrack, uGhost, uFlick, uCurve;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 vec3 at(vec2 uv){ return texture(uTex, vec2(fract(uv.x), 1.-fract(uv.y))).rgb; }
@@ -635,6 +638,14 @@ vec3 split(vec2 uv){
   vec2 off = vec2(uRGB*.025 + k*.12, uRGB*.006 + k*.03);
   vec2 g = vec2(0., k*.02*sin(uv.y*40. + uv.x*13.));
   return vec3(at(uv + off).r, at(uv + g).g, at(uv - off).b);
+}
+// inferno colour map (black → purple → orange → yellow), like a spectrogram
+vec3 inferno(float t){
+  const vec3 c0 = vec3(.0002189, .0016510, -.0194809), c1 = vec3(.1065134, .5639564, 3.9327124);
+  const vec3 c2 = vec3(11.6024931, -3.9728540, -15.9423941), c3 = vec3(-41.7039961, 17.4363989, 44.3541452);
+  const vec3 c4 = vec3(77.1629357, -33.4023589, -81.8073093), c5 = vec3(-71.3194282, 32.6260643, 73.2095199);
+  const vec3 c6 = vec3(25.1311262, -12.2426690, -23.0703250);
+  return clamp(c0 + t*(c1 + t*(c2 + t*(c3 + t*(c4 + t*(c5 + t*c6))))), 0., 1.);
 }
 // distance from p to the segment a-b
 float seg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; return length(pa - ba*clamp(dot(pa, ba)/max(dot(ba, ba), 1e-4), 0., 1.)); }
@@ -754,6 +765,16 @@ void main(){
     vec2 vv = (vUv - .5)*vec2(1., .9);
     c *= 1. - uVig*.8*smoothstep(.2, .75, length(vv)*1.2);
     if (uCurve > 0.) { float e = .004 + uCurve*.015; vec2 m = smoothstep(0., e, wuv)*smoothstep(0., e, 1. - wuv); c *= m.x*m.y; }
+  }
+  // sonify's spectrogram view: exactly the grid being played (rows = pitch, brightness = loudness)
+  if (uSpec > 0.) {
+    vec2 g = vec2(64., 48.), q = vUv*g, cell = floor(q), f = fract(q);
+    float a = texture(uSpecT, (cell + .5)/g).r;
+    float hot = uScanX < 0. ? 0. : smoothstep(1.6/64., 0., abs(vUv.x - uScanX));   // the column being played
+    vec3 sc = inferno(clamp(a*(1. + hot) + hot*.08, 0., 1.));
+    sc *= mix(.55, 1., step(.07, f.x)*step(.07, f.y));                               // fine grid between cells
+    sc += .06*step(fract(cell.y/8.), .01)*(1. - step(.07, f.y));                     // a faint line every 8 rows
+    c = mix(c, sc, uSpec);
   }
   o = vec4(clamp(c, 0., 1.), 1.);
 }`;
@@ -1197,7 +1218,8 @@ function sonifyCfg() {
 // feed it the picture: 64 × 48, brightness with the darks pushed to silence
 const sgc = document.createElement('canvas'); sgc.width = 64; sgc.height = 48;
 const sgx = sgc.getContext('2d', { willReadFrequently:true });
-let sonT = 0;
+let sonT = 0, tSpec = null;
+const specAmt = () => toneKind === 'sonify' && gS ? [0, 1, 0.5][S.sview] || 0 : 0;
 function feedSonify(now) {
   const bar = $('scanbar');
   if (toneKind !== 'sonify' || !gS) { bar.style.display = 'none'; return; }
@@ -1208,6 +1230,13 @@ function feedSonify(now) {
     for (let i = 0, j = 0; i < img.length; i++, j += 4) {
       const l = (d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114) / 255;
       img[i] = Math.pow(Math.max(0, (l - 0.12) / 0.88), 1.6);
+    }
+    if (specAmt() > 0) {                                   // the same grid, as a texture for the spectrogram view
+      const u8 = new Uint8Array(64 * 48); for (let i = 0; i < u8.length; i++) u8[i] = Math.min(255, img[i] * 255);
+      if (!tSpec) tSpec = tex(gl.NEAREST);
+      gl.bindTexture(gl.TEXTURE_2D, tSpec);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 64, 48, 0, gl.RED, gl.UNSIGNED_BYTE, u8);
     }
     gS.port.postMessage({ img }, [img.buffer]);
   }
@@ -1544,9 +1573,16 @@ function frame(now) {
     gl.uniform2f(P_SHOW.u.uGrid, GW, GH); gl.uniform2f(P_SHOW.u.uMotSize, MW, MH);
     gl.uniform1f(P_SHOW.u.uStrengthA, aStrength);
   }
+  const spec = specAmt();
+  gl.uniform1f(P_SHOW.u.uSpec, 0);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-
-  readPicture(); feedSonify(now);
+  readPicture(); feedSonify(now);                       // these read the real picture…
+  if (spec > 0 && tSpec) {                              // …then the spectrogram view is drawn over it
+    gl.uniform1f(P_SHOW.u.uSpec, spec);
+    gl.uniform1f(P_SHOW.u.uScanX, S.smode === 0 && scanPos >= 0 ? scanPos : -1);
+    gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, tSpec); gl.uniform1i(P_SHOW.u.uSpecT, 6); gl.activeTexture(gl.TEXTURE0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
   frames++;
   if (now - fpsT > 1000) { fps = frames; frames = 0; fpsT = now; hud(); }
 }
@@ -2151,7 +2187,7 @@ function drawMeters() {
 // ---------- global presets: every setting in ⚙ and 🎚, saved in this browser ----------
 const PKEY = 'pixelmosher.presets.v1';
 const P_SLIDERS = ['strength', 'bleed', 'refresh', 'autoKey', 'range', 'astrength', 'pitch', 'vcrunch', 'cbleed', 'rgb', 'corrupt', 'psort', 'tear', 'reverb', 'delay', 'chorus', 'arrows', 'lag', 'rscan', 'rgrain', 'rvig', 'rsoft', 'rchroma', 'rsat', 'rwarm', 'rfade', 'rtrack', 'rghost', 'rflick', 'rcurve', 'hspread', 'sscan'];
-const P_SELECTS = ['resid', 'block', 'rosd', 'hpitch', 'smode', 'sscale'];
+const P_SELECTS = ['resid', 'block', 'rosd', 'hpitch', 'smode', 'sscale', 'sview'];
 const loadPresets = () => { try { return JSON.parse(localStorage.getItem(PKEY)) || []; } catch (e) { return []; } };
 const storePresets = list => { try { localStorage.setItem(PKEY, JSON.stringify(list)); return true; } catch (e) { return false; } };
 function snapshot(name) {
