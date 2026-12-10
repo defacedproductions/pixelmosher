@@ -18,6 +18,8 @@
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { margin:0; height:100%; background:var(--bg); color:var(--fg);
     font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; overflow:hidden; -webkit-font-smoothing:antialiased; }
+  #scanbar { position:fixed; width:2px; margin-left:-1px; background:var(--snd); box-shadow:0 0 10px var(--snd); opacity:.75;
+    pointer-events:none; z-index:2; display:none; }
   #out { position:fixed; inset:0; width:100%; height:100%; object-fit:contain; touch-action:none; }
   /* videos must stay "visible" or iOS stops decoding them */
   video { position:fixed; left:0; top:0; width:2px; height:2px; opacity:.01; pointer-events:none; }
@@ -170,6 +172,7 @@
 </head>
 <body>
 <canvas id="out"></canvas>
+<div id="scanbar"></div>
 <video id="vFront" playsinline muted autoplay></video>
 <video id="vRear" playsinline muted autoplay></video>
 <video id="vA" playsinline muted loop preload="auto"></video>
@@ -195,7 +198,7 @@
   <label class="opt">Picture video
     <select id="aMode"><option value="play">plays along</option><option value="hold">holds its first frame</option></select></label>
   <label class="opt">Sound from
-    <select id="snd"><option value="b">motion video</option><option value="a">picture video</option><option value="song">a song (pick below)</option><option value="sine">test tone: ∿ sine</option><option value="bass">test tone: ♪ bass</option><option value="chord">test tone: ♫ chord</option><option value="none">none</option></select></label>
+    <select id="snd"><option value="b">motion video</option><option value="a">picture video</option><option value="song">a song (pick below)</option><option value="sine">test tone: ∿ sine</option><option value="bass">test tone: ♪ bass</option><option value="chord">test tone: ♫ chord</option><option value="sonify">🖼 sonify the picture</option><option value="none">none</option></select></label>
   <label class="pick hide" id="songPick"><span><b>3</b> · Sound to glitch: a song (the picture's motion and colour glitch it)</span>
     <input type="file" id="fS" accept="audio/*,video/*"></label>
   <p class="vnote">Moshing a sound: once started, add routes in 🎚 (try the “motion stutter” or “dark delay” preset, or Hue plays pitch). <b>Sound from</b> can also add a song or tone to a picture mosh.</p>
@@ -367,9 +370,16 @@
     <small>Base amounts; routes add on top. They apply to what you hear and what's recorded.</small></label>
   <div class="tonebox">
     <div class="tlabel">Test tone</div>
-    <div class="row"><button id="tSine" class="tone">∿ Sine</button><button id="tBass" class="tone">♪ Bass</button><button id="tChord" class="tone">♫ Chord</button></div>
-    <small>A steady sound to hear what the picture does to it (routes, hue pitch, effects). Tap again to stop. It's recorded too.</small>
+    <div class="row"><button id="tSine" class="tone">∿ Sine</button><button id="tBass" class="tone">♪ Bass</button><button id="tChord" class="tone">♫ Chord</button><button id="tSon" class="tone">🖼 Sonify</button></div>
+    <small>A steady sound to hear what the picture does to it (routes, hue pitch, effects). Tap again to stop. It's recorded too.
+    <b style="color:var(--snd);font-weight:normal">🖼 Sonify</b> plays the picture itself: each row is a pitch (top = high), brightness is loudness, and a playhead reads it left to right.</small>
   </div>
+  <label>Sonify scan time (s) <output id="o_sscan"></output>
+    <input id="sscan" class="snd" type="range" min="0.5" max="10" step="0.5" value="3"><small>How long the playhead takes to cross the picture.</small></label>
+  <label>Sonify mode
+    <select id="smode"><option value="0">scan (left → right)</option><option value="1">drone (whole picture at once)</option></select></label>
+  <label>Sonify notes
+    <select id="sscale"><option value="0">free (smooth)</option><option value="1">chromatic</option><option value="2">major</option><option value="3">minor</option><option value="4" selected>pentatonic</option></select></label>
   <label class="col">Music <input type="file" id="fM" accept="audio/*">
     <small>Plays along, can drive the mosh, gets glitched and is recorded.</small></label>
   <div class="row"><button id="mPlay" class="hide">▶ Music</button><button id="mDel" class="hide">✕ Remove</button></div>
@@ -385,8 +395,8 @@ const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- settings ----------
-const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, mosh:true, reverb:0, delay:0, chorus:0, arrows:0, lag:0, rscan:0, rgrain:0, rvig:0, rsoft:0, rchroma:0, rsat:0, rwarm:0, rfade:0, rtrack:0, rghost:0, rflick:0, rcurve:0, rosd:0, hpitch:0, hspread:1 };
-for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pitch','vcrunch','cbleed','rgb','corrupt','psort','tear','reverb','delay','chorus','arrows','lag','rscan','rgrain','rvig','rsoft','rchroma','rsat','rwarm','rfade','rtrack','rghost','rflick','rcurve','hspread']) {
+const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, mosh:true, reverb:0, delay:0, chorus:0, arrows:0, lag:0, rscan:0, rgrain:0, rvig:0, rsoft:0, rchroma:0, rsat:0, rwarm:0, rfade:0, rtrack:0, rghost:0, rflick:0, rcurve:0, rosd:0, hpitch:0, hspread:1, sscan:3, smode:0, sscale:4 };
+for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pitch','vcrunch','cbleed','rgb','corrupt','psort','tear','reverb','delay','chorus','arrows','lag','rscan','rgrain','rvig','rsoft','rchroma','rsat','rwarm','rfade','rtrack','rghost','rflick','rcurve','hspread','sscan']) {
   const el = $(k), out = $('o_' + k);
   const upd = () => { S[k] = +el.value; out.textContent = k === 'pitch' && +el.value > 0 ? '+' + el.value : el.value; };
   el.addEventListener('input', upd); upd();
@@ -394,6 +404,8 @@ for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pit
 for (const k of ['resid','block']) $(k).addEventListener('change', e => { S[k] = +e.target.value; prevL = null; });
 $('rosd').addEventListener('change', e => { S.rosd = +e.target.value; osdKey = ''; });
 $('hpitch').addEventListener('change', e => { S.hpitch = +e.target.value; showHue(); });
+for (const k of ['smode', 'sscale']) $(k).addEventListener('change', e => { S[k] = +e.target.value; sonifyCfg(); });
+$('sscan').addEventListener('input', () => sonifyCfg());
 $('mirror').addEventListener('change', e => S.mirror = e.target.checked);
 $('sound').addEventListener('change', e => { S.sound = e.target.checked; if (micRec) micRec.gain.value = S.sound ? 1 : 0; });
 
@@ -1012,9 +1024,46 @@ class Glitch extends AudioWorkletProcessor {
   }
 }
 registerProcessor('glitch', Glitch);
+
+// sonify: the picture as a spectrogram. Each row is a sine (top = high), brightness = loudness;
+// a playhead scans the columns left to right (or all columns at once: drone)
+class Sonify extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.N = 48; this.C = 64; this.ph = new Float32Array(48); this.fr = new Float32Array(48);
+    this.img = new Float32Array(48 * 64); this.cur = new Float32Array(48); this.tgt = new Float32Array(48);
+    this.period = 3; this.pos = 0; this.mode = 0; this.k = 0; this.g = 0.2;
+    this.tab = new Float32Array(2049); for (let i = 0; i <= 2048; i++) this.tab[i] = Math.sin(i / 2048 * Math.PI * 2);
+    this.port.onmessage = e => { const d = e.data;
+      if (d.img) this.img = d.img; if (d.freqs) this.fr = d.freqs; if (d.period) this.period = d.period; if (d.mode != null) this.mode = d.mode; };
+  }
+  process(ins, outs) {
+    const o = outs[0], L = o[0], n = L.length, N = this.N, C = this.C, img = this.img, tgt = this.tgt;
+    if (this.mode === 0) {
+      this.pos = (this.pos + n / sampleRate / this.period) % 1;
+      const x = this.pos * (C - 1), c0 = Math.floor(x), f = x - c0, c1 = Math.min(C - 1, c0 + 1);
+      for (let r = 0; r < N; r++) tgt[r] = img[r * C + c0] * (1 - f) + img[r * C + c1] * f;
+    } else {
+      for (let r = 0; r < N; r++) { let a = 0; for (let c = 0; c < C; c++) a += img[r * C + c]; tgt[r] = a / C; }
+    }
+    let sum = 0; for (let r = 0; r < N; r++) sum += tgt[r];
+    this.g += (0.45 / Math.max(1.5, sum) - this.g) * 0.05;          // louder pictures don't clip, sparse ones still sound
+    for (let r = 0; r < N; r++) {
+      let a = this.cur[r]; const st = (tgt[r] * this.g - a) / n;
+      if (a < 1e-5 && Math.abs(st) < 1e-8) continue;
+      const inc = this.fr[r] * 2048 / sampleRate; let p = this.ph[r];
+      for (let i = 0; i < n; i++) { p += inc; if (p >= 2048) p -= 2048; L[i] += this.tab[p | 0] * a; a += st; }
+      this.ph[r] = p; this.cur[r] = a;
+    }
+    for (let c = 1; c < o.length; c++) o[c].set(L);
+    if (++this.k % 12 === 0) this.port.postMessage(this.mode === 0 ? this.pos : -1);
+    return true;
+  }
+}
+registerProcessor('sonify', Sonify);
 `;
 const music = $('music');
-let actx = null, aDest = null, playBus = null, micBus = null, micRec = null, micMon = null, gP = null, gM = null;
+let actx = null, aDest = null, playBus = null, micBus = null, micRec = null, micMon = null, gP = null, gM = null, gS = null, scanPos = -1;
 let analyser = null, fbuf = new Uint8Array(1024), tbuf = new Float32Array(2048), anIn = null, musicLoaded = false;
 let micStream = null, micNode = null; const micUsers = new Set();
 const c01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
@@ -1081,6 +1130,10 @@ function audioInit() {
       .then(() => {
       gP = new AudioWorkletNode(actx, 'glitch', { outputChannelCount:[2] });
       gM = new AudioWorkletNode(actx, 'glitch', { outputChannelCount:[2] });
+      gS = new AudioWorkletNode(actx, 'sonify', { numberOfInputs:0, outputChannelCount:[2] });
+      gS.port.onmessage = e => { scanPos = e.data; };
+      sonifyCfg();
+      if (sonifyPending) { sonifyPending = false; setTone('sonify'); }
       playBus.disconnect(); playBus.connect(gP); gP.connect(fxP.input);
       micRec.disconnect(); micRec.connect(gM); gM.connect(fxM.input);
       anIn = null; routeAnalyser();
@@ -1089,15 +1142,17 @@ function audioInit() {
 }
 const useMicForAnalysis = () => G.ain === 'mic' || (G.ain === 'auto' && mode && mode !== 'file' && !musicLoaded && !toneKind);
 // ---------- test tones: into the same path as the music, so they get glitched, effected and recorded ----------
-let toneKind = null, toneNodes = null;
+let toneKind = null, toneNodes = null, sonifyPending = false;
 const TONES = {
   sine:  { parts:[[220, 'sine', 1]], gain:0.28 },                                            // A3
   bass:  { parts:[[55, 'sawtooth', 1], [110, 'sine', 0.5]], gain:0.3, lp:420 },             // A1, warm and audible on phone speakers
   chord: { parts:[[220, 'triangle', 1], [277.18, 'triangle', 0.8], [329.63, 'triangle', 0.8], [110, 'sine', 0.6]], gain:0.16 }, // A major
+  sonify:{ parts:[], gain:1, sonify:true },                                                  // the picture itself
 };
 function stopTone() {
   if (!toneNodes) return;
-  const { out, oscs } = toneNodes, t = actx.currentTime;
+  const { out, oscs, src } = toneNodes, t = actx.currentTime;
+  if (src) setTimeout(() => { try { src.disconnect(out); } catch (e) {} }, 500);
   out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(0, t, 0.05);
   for (const o of oscs) o.stop(t + 0.4);
   setTimeout(() => out.disconnect(), 500);
@@ -1107,6 +1162,7 @@ function setTone(kind) {
   audioInit(); actx.resume();
   stopTone();
   toneKind = kind === toneKind ? null : kind;
+  if (toneKind === 'sonify' && !gS) { toneKind = null; sonifyPending = true; hud('picture → sound is loading…'); }
   if (toneKind) {
     const d = TONES[toneKind], t = actx.currentTime, out = actx.createGain();
     out.gain.value = 0; out.gain.setTargetAtTime(d.gain, t, 0.05);
@@ -1116,14 +1172,52 @@ function setTone(kind) {
       const o = actx.createOscillator(), gg = actx.createGain();
       o.type = type; o.frequency.value = hz; gg.gain.value = g; o.connect(gg); gg.connect(dest); o.start(); return o;
     });
-    out.connect(playBus); toneNodes = { out, oscs, g:d.gain, live:true };
+    let src = null;
+    if (d.sonify) { src = gS; gS.connect(dest); sonifyCfg(); }
+    out.connect(playBus); toneNodes = { out, oscs, src, g:d.gain, live:true };
   }
-  for (const [id, k] of [['tSine', 'sine'], ['tBass', 'bass'], ['tChord', 'chord']]) $(id).classList.toggle('on', toneKind === k);
+  for (const [id, k] of [['tSine', 'sine'], ['tBass', 'bass'], ['tChord', 'chord'], ['tSon', 'sonify']]) $(id).classList.toggle('on', toneKind === k);
   updMic();
 }
 $('tSine').onclick = () => setTone('sine');
 $('tBass').onclick = () => setTone('bass');
 $('tChord').onclick = () => setTone('chord');
+$('tSon').onclick = () => setTone('sonify');
+// sonify settings → the processor: row frequencies (snapped to a scale, A = root), scan time, mode
+function sonifyCfg() {
+  if (!gS) return;
+  const N = 48, lo = 70, hi = 4200, fr = new Float32Array(N), sc = SCALES[S.sscale];
+  for (let r = 0; r < N; r++) {
+    let f = lo * Math.pow(hi / lo, (N - 1 - r) / (N - 1));
+    if (S.sscale) { const st = snapScale(Math.round(12 * Math.log2(f / 440)), sc); f = 440 * Math.pow(2, st / 12); }
+    fr[r] = f;
+  }
+  gS.port.postMessage({ freqs:fr, period:S.sscan, mode:S.smode });
+}
+// feed it the picture: 64 × 48, brightness with the darks pushed to silence
+const sgc = document.createElement('canvas'); sgc.width = 64; sgc.height = 48;
+const sgx = sgc.getContext('2d', { willReadFrequently:true });
+let sonT = 0;
+function feedSonify(now) {
+  const bar = $('scanbar');
+  if (toneKind !== 'sonify' || !gS) { bar.style.display = 'none'; return; }
+  if (now - sonT > 70) {
+    sonT = now;
+    sgx.drawImage(cv, 0, 0, 64, 48);
+    const d = sgx.getImageData(0, 0, 64, 48).data, img = new Float32Array(64 * 48);
+    for (let i = 0, j = 0; i < img.length; i++, j += 4) {
+      const l = (d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114) / 255;
+      img[i] = Math.pow(Math.max(0, (l - 0.12) / 0.88), 1.6);
+    }
+    gS.port.postMessage({ img }, [img.buffer]);
+  }
+  // the playhead, drawn over the picture (not recorded)
+  if (scanPos < 0) { bar.style.display = 'none'; return; }
+  const r = cv.getBoundingClientRect(), k = Math.min(r.width / W, r.height / H), w = W * k, h = H * k;
+  bar.style.display = 'block';
+  bar.style.left = (r.left + (r.width - w) / 2 + scanPos * w) + 'px';
+  bar.style.top = (r.top + (r.height - h) / 2) + 'px'; bar.style.height = h + 'px';
+}
 function routeAnalyser() {
   if (!actx) return;
   const want = useMicForAnalysis() ? micBus : playBus;
@@ -1452,7 +1546,7 @@ function frame(now) {
   }
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-  readPicture();
+  readPicture(); feedSonify(now);
   frames++;
   if (now - fpsT > 1000) { fps = frames; frames = 0; fpsT = now; hud(); }
 }
@@ -1721,7 +1815,7 @@ const seek = (v, t) => new Promise(r => {
   v.addEventListener('seeked', done, { once:true });
   v.currentTime = t;
 });
-const TONE_SND = { sine:'sine', bass:'bass', chord:'chord' };
+const TONE_SND = { sine:'sine', bass:'bass', chord:'chord', sonify:'sonify' };
 let fileS = null;
 $('snd').addEventListener('change', () => { $('songPick').classList.toggle('hide', $('snd').value !== 'song'); if (mode === 'file') { setSound(); sndTone(); } });
 $('fS').onchange = e => { fileS = e.target.files[0] || null; };
@@ -2056,8 +2150,8 @@ function drawMeters() {
 
 // ---------- global presets: every setting in ⚙ and 🎚, saved in this browser ----------
 const PKEY = 'pixelmosher.presets.v1';
-const P_SLIDERS = ['strength', 'bleed', 'refresh', 'autoKey', 'range', 'astrength', 'pitch', 'vcrunch', 'cbleed', 'rgb', 'corrupt', 'psort', 'tear', 'reverb', 'delay', 'chorus', 'arrows', 'lag', 'rscan', 'rgrain', 'rvig', 'rsoft', 'rchroma', 'rsat', 'rwarm', 'rfade', 'rtrack', 'rghost', 'rflick', 'rcurve', 'hspread'];
-const P_SELECTS = ['resid', 'block', 'rosd', 'hpitch'];
+const P_SLIDERS = ['strength', 'bleed', 'refresh', 'autoKey', 'range', 'astrength', 'pitch', 'vcrunch', 'cbleed', 'rgb', 'corrupt', 'psort', 'tear', 'reverb', 'delay', 'chorus', 'arrows', 'lag', 'rscan', 'rgrain', 'rvig', 'rsoft', 'rchroma', 'rsat', 'rwarm', 'rfade', 'rtrack', 'rghost', 'rflick', 'rcurve', 'hspread', 'sscan'];
+const P_SELECTS = ['resid', 'block', 'rosd', 'hpitch', 'smode', 'sscale'];
 const loadPresets = () => { try { return JSON.parse(localStorage.getItem(PKEY)) || []; } catch (e) { return []; } };
 const storePresets = list => { try { localStorage.setItem(PKEY, JSON.stringify(list)); return true; } catch (e) { return false; } };
 function snapshot(name) {

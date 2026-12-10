@@ -104,6 +104,12 @@ picture plays the room, self glitch, chaos) or build your own routes. Each route
 - **Test tone**: ∿ Sine (A3), ♪ Bass (A1, warm saw) or ♫ Chord (A major). A steady sound that goes through the same
   glitches and effects as music, so you can hear what the picture does to it. Tap again to stop. It's recorded too,
   and while it plays "auto" listens to it instead of the mic.
+- **🖼 Sonify** (next to the test tones): the picture becomes the sound, like a spectrogram played back. Each of 48
+  rows is a pitch (top = high, bottom = low), brightness is loudness, and a yellow playhead reads the picture left to
+  right (**scan time** 0.5–10 s). **Drone** plays the whole picture at once instead. **Notes** snaps the rows to a
+  scale (pentatonic by default) or leaves them free. It reads the finished picture, mosh and effects included, and the
+  sound then goes through all the sound glitches and effects like the tones do. In video mosh it's a **Sound from**
+  option. The playhead isn't recorded; the sound is.
 - **Hue plays pitch**: the picture's main colour picks a note, added to Pitch (which sets the root). Red = the root,
   then round the colour wheel a semitone per 30°: orange +1, yellow +2, green +4, cyan ±6, blue −4, magenta −2.
   Snap it to chromatic, major, minor or pentatonic. **Hue pitch spread** stretches the wheel (2 = two octaves) or
