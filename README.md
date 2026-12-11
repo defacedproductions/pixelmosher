@@ -154,6 +154,29 @@ picture plays the room, self glitch, chaos) or build your own routes. Each route
 Signals adapt to the material (each is measured against its own recent range), so quiet and
 loud tracks both pump.
 
+## Hand gestures (✋)
+
+Your hand can be a trigger. In 🎚 routes, pick a **✋ from your hand** source (cyan):
+
+| Source | What it is |
+|---|---|
+| ✋ open palm · ✊ fist · 👍 thumbs up · 👎 thumbs down · ✌️ victory · ☝️ pointing up · 🤟 love you | on (1) while you hold the pose, fades out when you drop it |
+| 🤏 pinch (finger gap) | 0 with thumb and index touching, 1 spread wide: a knob in the air |
+| hand openness | 0 fist, 1 fingers spread |
+| hand ↓ ↑ (height) · hand ← → | where your hand is in the frame (as you see it on screen) |
+| hand in view | 1 while a hand is visible |
+
+Presets: **hand gestures** (✋ → black & white, 👍 → pixel sort, ✌️ → RGB split, ✊ → keyframe,
+☝️ → bloom, 🤟 → corruption) and **hand controls** (pinch → strength, height → filter, left/right → chorus,
+openness → block crunch). There's a new **black & white** target too.
+
+- It uses Google's MediaPipe gesture recognizer, running on the phone in a background worker
+  (no server; nothing leaves the device). The files (~10 MB, in `vendor/`) load the first time a hand
+  route is used and are cached after that. It only runs while a hand route exists, about 10 times a second.
+- **Hands seen by** (🎚 → hands): the motion camera/video, or the front or rear camera.
+- The cyan pill under the 🎙 pill shows what it sees (e.g. "👍 thumbs up · 🤏 72").
+- Needs a reasonably lit, clearly visible hand; 🎲 never adds hand routes.
+
 ## Remembers your settings
 
 Every setting in ⚙, ✨ and 🎚 (plus mirror, record-sound, listen-to and the video mosh options) is

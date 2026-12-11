@@ -103,6 +103,7 @@
     max-height:calc(100% - 150px); overflow:auto; box-shadow:0 24px 60px rgba(0,0,0,.65);
     overflow-x:hidden; overscroll-behavior:contain; touch-action:pan-y; }   /* scrolls up/down only, never sideways or zoomed */
   .panel select { max-width:62%; min-width:0; text-overflow:ellipsis; }
+  .panel .route select { max-width:none; width:100%; }
   .panel.show { display:block; animation:rise .18s ease-out; }
   @keyframes rise { from { opacity:0; transform:translateY(12px); } }
   .panel h3 { margin:16px 0 4px; font-size:10.5px; font-weight:normal; color:var(--acc); letter-spacing:.16em;
@@ -122,7 +123,7 @@
   #sec1Tones button.tone.on { background:var(--snd); color:#111; border-color:var(--snd); }
   .tonebox button.tone.on { background:var(--snd); color:#111; border-color:var(--snd); box-shadow:0 0 12px rgba(255,210,63,.45); }
   .tonebox small { color:#b9b9c6; font-size:13px; line-height:1.45; display:block; }
-  #meters { display:block; width:100%; height:64px; margin-top:6px; }
+  #meters { display:block; width:100%; height:72px; margin-top:6px; }
   .prow { display:flex; gap:6px; margin:6px 0; }
   #looks, #retros { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 4px; }
   #retros button { border-color:rgba(46,230,255,.3); }
@@ -142,6 +143,14 @@
   .route.to-pic { border-left:4px solid var(--acc); }
   .route select.snd { color:var(--snd); border-color:rgba(255,210,63,.45); }
   .route select.pic { color:#ff6fae; border-color:rgba(255,46,136,.45); }
+  .route select.hand { color:#5fe3ff; border-color:rgba(95,227,255,.5); }
+  /* ---- hand tracking pill ---- */
+  #handbadge { position:fixed; top:calc(env(safe-area-inset-top,0px) + 80px); right:10px; z-index:6; display:none;
+    padding:6px 11px; border-radius:999px; font-size:11.5px; color:#5fe3ff; pointer-events:none;
+    background:rgba(8,8,12,.6); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); border:1px solid rgba(95,227,255,.35); }
+  #handbadge.on { display:block; }
+  #handbadge.lit { background:rgba(20,90,110,.85); color:#fff; border-color:#5fe3ff; }
+  body.clean #handbadge { display:none; }
   .route .arr { font-size:11px; color:var(--dim); text-align:center; line-height:1.1; }
   input[type=range].snd { --acc:var(--snd); }
   label:has(input.snd) output { color:var(--snd); }
@@ -211,7 +220,7 @@
   <button id="go" class="card hot"><b>Live cameras</b><span>The rear camera's motion moshes the front camera, live.</span></button>
   <button id="vid" class="card"><b>Video mosh</b><span>Mosh a video or photo with the motion of another video, or a song.</span></button>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 48 · panels locked</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 49 · hand gestures</p>
 </div>
 
 <div id="vsetup" class="screen hide">
@@ -234,6 +243,7 @@
 </div>
 
 <div id="hud"></div>
+<div id="handbadge"></div>
 <div id="micbadge" title="Mic status – tap to reconnect the mic"><span>🎙</span><i><b></b></i></div>
 
 <div id="bar" class="hide">
@@ -391,9 +401,13 @@
     <small>How hard the sound shoves pixels. Separate from the main Strength.</small></label>
   <label>Preset <select id="preset"></select></label>
   <h3>routes</h3>
-  <div class="legend"><span><i style="background:var(--snd)"></i>🔊 sound</span><span><i style="background:var(--acc)"></i>🖼 picture</span><span>stripe = what gets changed</span></div>
+  <div class="legend"><span><i style="background:var(--snd)"></i>🔊 sound</span><span><i style="background:var(--acc)"></i>🖼 picture</span><span><i style="background:#5fe3ff"></i>✋ hand</span><span>stripe = what gets changed</span></div>
   <div id="routes"></div>
   <button id="addRoute">+ Add route</button>
+  <h3>hands</h3>
+  <label>Hands seen by
+    <select id="hsrc"><option value="0">the motion camera / video</option><option value="1">front camera</option><option value="2">rear camera</option></select>
+    <small>Pick a <span style="color:#5fe3ff">✋ hand</span> trigger in a route: gestures (✋ open palm, ✊ fist, 👍, 👎, ✌️, ☝️, 🤟) or smooth controls (🤏 pinch, hand height, left/right, openness). The tracker (~10 MB) loads the first time, then only runs while a hand route exists. The cyan pill shows what it sees.</small></label>
   <h3>sound</h3>
   <label>Listen to
     <select id="ain"><option value="auto">auto</option><option value="mic">microphone</option><option value="play">music / videos</option></select>
@@ -462,7 +476,7 @@ const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- settings ----------
-const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, mosh:true, reverb:0, delay:0, chorus:0, arrows:0, lag:0, rscan:0, rgrain:0, rvig:0, rsoft:0, rchroma:0, rsat:0, rwarm:0, rfade:0, rtrack:0, rghost:0, rflick:0, rcurve:0, rosd:0, hpitch:0, hspread:1, sscan:3, smode:0, sscale:4, sview:1, ftype:0, fcut:0.5, fres:0.35, fsweep:0, pan:0, panf:0, panw:0.8, fxpre:0 };
+const S = { strength:1, bleed:0.2, resid:0, refresh:0, autoKey:0, block:8, range:6, mirror:true, sound:true, astrength:1, pitch:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, mosh:true, reverb:0, delay:0, chorus:0, arrows:0, lag:0, rscan:0, rgrain:0, rvig:0, rsoft:0, rchroma:0, rsat:0, rwarm:0, rfade:0, rtrack:0, rghost:0, rflick:0, rcurve:0, rosd:0, hpitch:0, hspread:1, sscan:3, smode:0, sscale:4, sview:1, ftype:0, fcut:0.5, fres:0.35, fsweep:0, pan:0, panf:0, panw:0.8, fxpre:0, hsrc:0 };
 for (const k of ['strength','bleed','refresh','autoKey','range','astrength','pitch','vcrunch','cbleed','rgb','corrupt','psort','tear','reverb','delay','chorus','arrows','lag','rscan','rgrain','rvig','rsoft','rchroma','rsat','rwarm','rfade','rtrack','rghost','rflick','rcurve','hspread','sscan','fcut','fres','fsweep','pan','panw']) {
   const el = $(k), out = $('o_' + k);
   const upd = () => { S[k] = +el.value; out.textContent = k === 'pitch' && +el.value > 0 ? '+' + el.value : el.value; };
@@ -472,6 +486,7 @@ for (const k of ['resid','block']) $(k).addEventListener('change', e => { S[k] =
 $('rosd').addEventListener('change', e => { S.rosd = +e.target.value; osdKey = ''; });
 $('hpitch').addEventListener('change', e => { S.hpitch = +e.target.value; showHue(); });
 $('fxpre').addEventListener('change', e => { S.fxpre = +e.target.value; keyNext = true; });
+$('hsrc').addEventListener('change', e => { S.hsrc = +e.target.value; });
 for (const k of ['ftype', 'panf']) $(k).addEventListener('change', e => { S[k] = +e.target.value; panShown = null; });
 for (const k of ['smode', 'sscale', 'sview']) $(k).addEventListener('change', e => { S[k] = +e.target.value; sonifyCfg(); });
 $('sscan').addEventListener('input', () => sonifyCfg());
@@ -931,11 +946,12 @@ function drawOsd() {
 }
 function setRetro(now) {
   const u = P_SHOW.u, tr = c01(S.rtrack + T.rtrack), gr = c01(S.rgrain + T.rgrain);
-  const on = !!(S.rscan || gr || S.rvig || S.rsoft || S.rchroma || S.rsat || S.rwarm || S.rfade || tr || S.rghost || S.rflick || S.rcurve || S.rosd);
+  const sat = Math.max(-1, S.rsat - c01(T.bw || 0));
+  const on = !!(S.rscan || gr || S.rvig || S.rsoft || S.rchroma || sat || S.rwarm || S.rfade || tr || S.rghost || S.rflick || S.rcurve || S.rosd);
   gl.uniform1i(u.uRetro, on ? 1 : 0);
   if (!on) return;
   gl.uniform1f(u.uScan, S.rscan); gl.uniform1f(u.uGrain, gr); gl.uniform1f(u.uVig, S.rvig); gl.uniform1f(u.uSoft, S.rsoft);
-  gl.uniform1f(u.uChroma, S.rchroma); gl.uniform1f(u.uSat, S.rsat); gl.uniform1f(u.uWarm, S.rwarm); gl.uniform1f(u.uFade, S.rfade);
+  gl.uniform1f(u.uChroma, S.rchroma); gl.uniform1f(u.uSat, sat); gl.uniform1f(u.uWarm, S.rwarm); gl.uniform1f(u.uFade, S.rfade);
   gl.uniform1f(u.uTrack, tr); gl.uniform1f(u.uGhost, S.rghost); gl.uniform1f(u.uFlick, S.rflick); gl.uniform1f(u.uCurve, S.rcurve);
   gl.uniform1i(u.uOsdOn, S.rosd ? 1 : 0);
   if (S.rosd) { drawOsd(); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, tOsd); gl.uniform1i(u.uOsd, 5); gl.activeTexture(gl.TEXTURE0); }
@@ -1454,10 +1470,13 @@ function updMic() {
 }
 
 // ---------- signals & routing ----------
-const SIG = { level:0, bass:0, mid:0, high:0, beat:0, motion:0, change:0, bright:0, dark:0, sat:0, mx:0.5, my:0.5, lx:0.5 };
-const SIG_NAMES = { level:'loudness', bass:'bass', mid:'mids', high:'treble', beat:'beat', motion:'motion', change:'pic change', bright:'bright px', dark:'dark px', sat:'saturated px', mx:'motion ← →', my:'motion ↓ ↑', lx:'light ← →' };
+const SIG = { level:0, bass:0, mid:0, high:0, beat:0, motion:0, change:0, bright:0, dark:0, sat:0, mx:0.5, my:0.5, lx:0.5,
+  g_open:0, g_fist:0, g_up:0, g_down:0, g_v:0, g_point:0, g_love:0, hand:0, pinch:0, hopen:0, hx:0.5, hy:0.5 };
+const SIG_NAMES = { level:'loudness', bass:'bass', mid:'mids', high:'treble', beat:'beat', motion:'motion', change:'pic change', bright:'bright px', dark:'dark px', sat:'saturated px', mx:'motion ← →', my:'motion ↓ ↑', lx:'light ← →',
+  g_open:'✋ open palm', g_fist:'✊ fist', g_up:'👍 thumbs up', g_down:'👎 thumbs down', g_v:'✌️ victory', g_point:'☝️ pointing up', g_love:'🤟 love you',
+  pinch:'🤏 pinch (finger gap)', hopen:'hand openness', hy:'hand ↓ ↑ (height)', hx:'hand ← →', hand:'hand in view' };
 const TARGETS = { strength:'mosh strength', bleed:'residual bleed', bloom:'bloom', key:'keyframe', amotion:'sound shoves pixels',
-  vcrunch:'block crunch', cbleed:'color bleed', rgb:'RGB split', corrupt:'corruption', psort:'pixel sort', tear:'scanline tear', arrows:'motion arrows', rtrack:'VHS tracking', rgrain:'TV snow',
+  vcrunch:'block crunch', cbleed:'color bleed', rgb:'RGB split', corrupt:'corruption', psort:'pixel sort', tear:'scanline tear', arrows:'motion arrows', bw:'black & white', rtrack:'VHS tracking', rgrain:'TV snow',
   stutter:'sound stutter', freeze:'sound freeze', crunch:'sound crunch', tape:'tape slow', reverb:'reverb', delay:'delay', chorus:'chorus', cutoff:'filter cutoff' };
 const PRESETS = {
   'off': [],
@@ -1482,9 +1501,72 @@ const PRESETS = {
   'motion wah': [['motion', 'cutoff', 0.9], ['mx', 'chorus', 0.3]],
   'height sweeps filter': [['my', 'cutoff', 1]],
   'self glitch': [['level', 'strength', 0.7], ['beat', 'key', 1], ['motion', 'stutter', 0.8], ['change', 'crunch', 0.5]],
+  'hand gestures': [['g_open', 'bw', 1], ['g_up', 'psort', 1], ['g_v', 'rgb', 0.8], ['g_fist', 'key', 1], ['g_point', 'bloom', 1], ['g_love', 'corrupt', 0.6]],
+  'hand controls': [['pinch', 'strength', 1], ['hy', 'cutoff', 1], ['hx', 'chorus', 0.6], ['hopen', 'vcrunch', 0.7]],
   'chaos': [['bass', 'strength', 0.6], ['beat', 'bloom', 1], ['motion', 'stutter', 0.8], ['change', 'crunch', 0.5], ['level', 'amotion', 0.5]],
 };
 const G = { ain:'auto', link:true, monitor:false, routes:[] };
+
+// ---------- hand tracking: MediaPipe's gesture recognizer in a worker, ~10× a second ----------
+const HAND_G = { g_open:'Open_Palm', g_fist:'Closed_Fist', g_up:'Thumb_Up', g_down:'Thumb_Down', g_v:'Victory', g_point:'Pointing_Up', g_love:'ILoveYou' };
+const HAND_SIGS = [...Object.keys(HAND_G), 'pinch', 'hopen', 'hy', 'hx', 'hand'];
+const HAND_TXT = { Open_Palm:'✋ open palm', Closed_Fist:'✊ fist', Thumb_Up:'👍 thumbs up', Thumb_Down:'👎 thumbs down', Victory:'✌️ victory', Pointing_Up:'☝️ pointing up', ILoveYou:'🤟 love you', None:'🖐 hand' };
+let hw = null, hState = 'off', hErr = '', hBusy = false, hSentAt = -1e9, hLast = -1e9, hRes = null, hFront = false, hAspect = 1, hTxt = '';
+const hT = { pinch:0, hopen:0, hx:0.5, hy:0.5 };
+const hc = document.createElement('canvas'), hcx = hc.getContext('2d');
+const handNeeded = () => !!mode && G.routes.some(r => HAND_SIGS.includes(r.src));
+function startHands() {
+  if (hw) return;
+  hState = 'loading';
+  try { hw = new Worker('vendor/hands-worker.js', { type:'module' }); }
+  catch (e) { hState = 'failed'; hErr = e.message; return; }
+  hw.onmessage = e => {
+    const d = e.data;
+    if (d.ready) { hState = 'ready'; return; }
+    hBusy = false;
+    if (d.error) { if (hState !== 'ready') { hState = 'failed'; hErr = d.error; } return; }
+    hRes = d; if (d.hand) { hLast = performance.now(); readHand(d.lm); }
+  };
+  hw.onerror = e => { hState = 'failed'; hErr = e.message || 'could not load'; hBusy = false; };
+}
+function readHand(L) {
+  const D = (i, j) => Math.hypot(L[i][0] - L[j][0], (L[i][1] - L[j][1]) * hAspect);
+  const palm = Math.max(1e-3, D(0, 9));
+  hT.pinch = c01((D(4, 8) / palm - 0.2) / 1.0);                                  // 0 = fingers touching
+  hT.hopen = c01(((D(8, 0) + D(12, 0) + D(16, 0) + D(20, 0)) / 4 / palm - 1.0) / 0.9);
+  let cx = 0, cy = 0; for (const i of [0, 5, 9, 13, 17]) { cx += L[i][0] / 5; cy += L[i][1] / 5; }
+  if (hFront && S.mirror) cx = 1 - cx;                                           // as you see it on screen
+  hT.hx = c01((cx - 0.1) / 0.8); hT.hy = c01((0.9 - cy) / 0.8);
+}
+function handTick(now, ms) {
+  const el = $('handbadge');
+  if (!handNeeded()) { if (el.className) { el.className = ''; hTxt = ''; } for (const k in HAND_G) SIG[k] = 0; SIG.hand = 0; return; }
+  startHands();
+  if (hBusy && now - hSentAt > 3000) hBusy = false;                              // a lost reply: carry on
+  if (hState === 'ready' && !hBusy && now - hSentAt > 90) {
+    let src = ms;
+    if (mode !== 'file') { const v = [null, vF, vR][S.hsrc]; if (v && v.srcObject && v.videoWidth) src = v; }
+    const w = src ? srcW(src) : 0, h = src ? srcH(src) : 0;
+    if (w && h) {
+      const sc = 320 / Math.max(w, h), cw = Math.round(w * sc), ch = Math.round(h * sc);
+      if (hc.width !== cw || hc.height !== ch) { hc.width = cw; hc.height = ch; }
+      hcx.drawImage(src, 0, 0, cw, ch);
+      hBusy = true; hSentAt = now; hFront = src === vF; hAspect = ch / cw;
+      createImageBitmap(hc).then(b => hw.postMessage({ bitmap:b, t:now }, [b])).catch(() => { hBusy = false; });
+    }
+  }
+  const lost = !hRes || !hRes.hand || now - hLast > 400;
+  for (const [k, name] of Object.entries(HAND_G)) {
+    const want = !lost && hRes.gesture === name && hRes.score > 0.45 ? 1 : 0;
+    SIG[k] = sm(SIG[k], want, want > SIG[k] ? 0.45 : 0.12);                     // quick on, soft off
+  }
+  SIG.hand = sm(SIG.hand, lost ? 0 : 1, 0.3);
+  if (!lost) for (const k in hT) SIG[k] = sm(SIG[k], hT[k], 0.35);
+  const txt = hState === 'loading' ? '✋ loading hand tracking…' : hState === 'failed' ? '✋ hand tracking failed' + (hErr ? ': ' + hErr.slice(0, 60) : '')
+    : lost ? '✋ show your hand' : `${HAND_TXT[hRes.gesture] || '🖐 hand'} · 🤏 ${Math.round(SIG.pinch * 100)}`;
+  if (txt !== hTxt) { hTxt = txt; el.textContent = txt; }
+  el.className = 'on' + (!lost && hRes.gesture !== 'None' && hState === 'ready' ? ' lit' : '');
+}
 let T = {}, keyGate = false, bassAvg = 0, lastBeat = 0, bloomNow = false;
 const sm = (a, b, k) => a + (b - a) * k;
 
@@ -1520,7 +1602,7 @@ function readAudio(now) {
   bassAvg = bassAvg * 0.95 + bass * 0.05;
 }
 function applyRoutes() {
-  T = { strength:0, bleed:0, bloom:0, key:0, amotion:0, stutter:0, freeze:0, crunch:0, tape:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, reverb:0, delay:0, chorus:0, arrows:0, rtrack:0, rgrain:0, cutoff:0 };
+  T = { strength:0, bleed:0, bloom:0, key:0, amotion:0, stutter:0, freeze:0, crunch:0, tape:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, reverb:0, delay:0, chorus:0, arrows:0, bw:0, rtrack:0, rgrain:0, cutoff:0 };
   for (const r of G.routes) T[r.dst] += SIG[r.src] * r.amt;
 }
 const apLast = {};
@@ -1656,6 +1738,7 @@ function frame(now) {
   }
 
   const is = imgSrc(), ms = motSrc();
+  handTick(now, ms);
   const audioOnly = mode === 'file' && !vB.videoWidth;        // a song as the motion source
   if (!srcW(is) || (!audioOnly && !srcW(ms))) return;
 
@@ -1988,6 +2071,7 @@ function toMenu() {
   if (rec) rec.stop();
   stopCams(); vA.pause(); vB.pause(); music.pause(); releaseMic('an');
   mode = null;                     // keep flip / same cam for the next start
+  $('handbadge').className = ''; hTxt = '';
   $('bar').classList.add('hide'); $('panel').classList.remove('show'); $('gpanel').classList.remove('show'); $('ppanel').classList.remove('show'); $('vsetup').classList.add('hide');
   $('start').classList.remove('hide'); $('go').disabled = false; $('msg').textContent = ''; hud(' ');
 }
@@ -2323,18 +2407,20 @@ $('tDel').onclick = () => {
 
 // ---------- glitch panel ----------
 // route dropdowns, grouped and colour coded: 🔊 yellow = sound, 🖼 pink = picture
+const kindOf = (k, isTargets) => isTargets ? (SOUND_TARGETS.includes(k) ? 'snd' : 'pic') : AUDIO_SIGS.includes(k) ? 'snd' : HAND_SIGS.includes(k) ? 'hand' : 'pic';
+const KIND = { snd:['🔊 ', '#ffd23f'], pic:['🖼 ', '#ff6fae'], hand:['', '#5fe3ff'] };
 const sel_ = (opts, v) => {
   const el = document.createElement('select'), isTargets = opts === TARGETS;
-  const snd = k => isTargets ? SOUND_TARGETS.includes(k) : AUDIO_SIGS.includes(k);
   const groups = isTargets
-    ? [['🖼 changes the picture', false], ['🔊 changes the sound', true]]
-    : [['🔊 from the sound', true], ['🖼 from the picture', false]];
-  for (const [label, isSnd] of groups) {
+    ? [['🖼 changes the picture', 'pic'], ['🔊 changes the sound', 'snd']]
+    : [['🔊 from the sound', 'snd'], ['🖼 from the picture', 'pic'], ['✋ from your hand', 'hand']];
+  for (const [label, kind] of groups) {
     const g = document.createElement('optgroup'); g.label = label;
     for (const [k, t] of Object.entries(opts)) {
-      if (snd(k) !== isSnd) continue;
-      const o = document.createElement('option'); o.value = k; o.textContent = (isSnd ? '🔊 ' : '🖼 ') + t;
-      o.style.color = isSnd ? '#ffd23f' : '#ff6fae'; g.appendChild(o);
+      if (kindOf(k, isTargets) !== kind) continue;
+      const o = document.createElement('option'); o.value = k;
+      o.textContent = KIND[kind][0] + (kind === 'hand' && !/^[^\w]/.test(t) ? '✋ ' : '') + t;
+      o.style.color = KIND[kind][1]; g.appendChild(o);
     }
     el.appendChild(g);
   }
@@ -2351,8 +2437,9 @@ function renderRoutes() {
     const paint = () => {
       const a = AUDIO_SIGS.includes(r.src), b = SOUND_TARGETS.includes(r.dst);
       row.className = 'route ' + (b ? 'to-snd' : 'to-pic');
-      src.className = a ? 'snd' : 'pic'; dst.className = b ? 'snd' : 'pic'; amt.className = b ? 'snd' : '';
-      arrow.textContent = '→'; arrow.title = (a ? 'sound' : 'picture') + ' changes ' + (b ? 'sound' : 'picture');
+      const hd = HAND_SIGS.includes(r.src);
+      src.className = a ? 'snd' : hd ? 'hand' : 'pic'; dst.className = b ? 'snd' : 'pic'; amt.className = b ? 'snd' : '';
+      arrow.textContent = '→'; arrow.title = (a ? 'sound' : hd ? 'your hand' : 'picture') + ' changes ' + (b ? 'sound' : 'picture');
       fillRange(amt);
     };
     src.onchange = () => { r.src = src.value; paint(); updMic(); };
@@ -2404,26 +2491,28 @@ $('mDel').onclick = () => {
 music.addEventListener('loadedmetadata', () => { if (mode === 'file') music.currentTime = vB.currentTime % (music.duration || 1); });
 
 const mcv = $('meters'), mctx2 = mcv.getContext('2d');
-const METER_NAMES = { level:'loud', bass:'bass', mid:'mids', high:'treble', beat:'beat', motion:'motion', change:'change', bright:'bright', dark:'dark', sat:'sat', mx:'mot x', my:'mot y', lx:'light x' };
+const METER_NAMES = { level:'loud', bass:'bass', mid:'mids', high:'treble', beat:'beat', motion:'motion', change:'change', bright:'bright', dark:'dark', sat:'sat', mx:'mot x', my:'mot y', lx:'light x',
+  g_open:'✋', g_fist:'✊', g_up:'👍', g_down:'👎', g_v:'✌️', g_point:'☝️', g_love:'🤟', pinch:'🤏', hopen:'open', hy:'hnd y', hx:'hnd x', hand:'hand' };
 function drawMeters() {
   const dpr = devicePixelRatio || 1, w = mcv.clientWidth, h = mcv.clientHeight;
   if (!w) return;
   if (mcv.width !== Math.round(w * dpr) || mcv.height !== Math.round(h * dpr)) { mcv.width = Math.round(w * dpr); mcv.height = Math.round(h * dpr); }
   mctx2.setTransform(dpr, 0, 0, dpr, 0, 0); mctx2.clearRect(0, 0, w, h);
-  const ks = Object.keys(SIG), bw = w / ks.length;
+  // hand meters only for the hand signals a route uses, so the row stays readable
+  const ks = Object.keys(SIG).filter(k => !HAND_SIGS.includes(k) || G.routes.some(r => r.src === k)), bw = w / ks.length;
   mctx2.font = '9px ui-monospace,Menlo,monospace'; mctx2.textAlign = 'center';
   ks.forEach((k, i) => {
-    const v = c01(SIG[k]), x = i * bw + 3, bh = (h - 16) * v;
-    mctx2.fillStyle = '#26262b'; mctx2.fillRect(x, 0, bw - 6, h - 16);
-    mctx2.fillStyle = AUDIO_SIGS.includes(k) ? '#ffd23f' : '#ff2e88'; mctx2.fillRect(x, h - 16 - bh, bw - 6, bh);
-    mctx2.fillStyle = '#8a8a8a'; mctx2.fillText(METER_NAMES[k], i * bw + bw / 2, h - 3);
+    const v = c01(SIG[k]), x = i * bw + 3, bh = (h - 26) * v;
+    mctx2.fillStyle = '#26262b'; mctx2.fillRect(x, 0, bw - 6, h - 26);
+    mctx2.fillStyle = AUDIO_SIGS.includes(k) ? '#ffd23f' : HAND_SIGS.includes(k) ? '#5fe3ff' : '#ff2e88'; mctx2.fillRect(x, h - 26 - bh, bw - 6, bh);
+    mctx2.fillStyle = '#8a8a8a'; mctx2.fillText(METER_NAMES[k], i * bw + bw / 2, i % 2 ? h - 3 : h - 14);   // staggered so they don't overlap
   });
 }
 
 // ---------- global presets: every setting in ⚙ and 🎚, saved in this browser ----------
 const PKEY = 'pixelmosher.presets.v1';
 const P_SLIDERS = ['strength', 'bleed', 'refresh', 'autoKey', 'range', 'astrength', 'pitch', 'vcrunch', 'cbleed', 'rgb', 'corrupt', 'psort', 'tear', 'reverb', 'delay', 'chorus', 'arrows', 'lag', 'rscan', 'rgrain', 'rvig', 'rsoft', 'rchroma', 'rsat', 'rwarm', 'rfade', 'rtrack', 'rghost', 'rflick', 'rcurve', 'hspread', 'sscan', 'fcut', 'fres', 'fsweep', 'pan', 'panw'];
-const P_SELECTS = ['resid', 'block', 'rosd', 'hpitch', 'smode', 'sscale', 'sview', 'ftype', 'panf', 'fxpre'];
+const P_SELECTS = ['resid', 'block', 'rosd', 'hpitch', 'smode', 'sscale', 'sview', 'ftype', 'panf', 'fxpre', 'hsrc'];
 const loadPresets = () => { try { return JSON.parse(localStorage.getItem(PKEY)) || []; } catch (e) { return []; } };
 const storePresets = list => { try { localStorage.setItem(PKEY, JSON.stringify(list)); return true; } catch (e) { return false; } };
 function snapshot(name) {
@@ -2641,7 +2730,7 @@ function randomLook() {
     corrupt:maybe(0.3, 0.05, 0.5), psort:maybe(0.3, 0.2, 0.8), tear:maybe(0.3, 0.1, 0.6), mosh:S.mosh,
     reverb:maybe(0.25, 0.1, 0.6), delay:maybe(0.25, 0.1, 0.6), chorus:maybe(0.25, 0.1, 0.7), arrows:maybe(0.12, 0.2, 0.7),
   };
-  const srcs = Object.keys(SIG_NAMES), dsts = Object.keys(TARGETS), routes = [];
+  const srcs = Object.keys(SIG_NAMES).filter(k => !HAND_SIGS.includes(k)), dsts = Object.keys(TARGETS), routes = [];
   const n = 1 + Math.floor(Math.random() * 3);
   while (routes.length < n) {
     const r = { src:srcs[Math.floor(Math.random() * srcs.length)], dst:dsts[Math.floor(Math.random() * dsts.length)], amt:r2(rnd(0.3, 1)) };
