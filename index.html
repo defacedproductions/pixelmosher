@@ -220,7 +220,7 @@
   <button id="go" class="card hot"><b>Live cameras</b><span>The rear camera's motion moshes the front camera, live.</span></button>
   <button id="vid" class="card"><b>Video mosh</b><span>Mosh a video or photo with the motion of another video, or a song.</span></button>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 49 · hand gestures</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 50 · no hand = 0</p>
 </div>
 
 <div id="vsetup" class="screen hide">
@@ -1471,7 +1471,7 @@ function updMic() {
 
 // ---------- signals & routing ----------
 const SIG = { level:0, bass:0, mid:0, high:0, beat:0, motion:0, change:0, bright:0, dark:0, sat:0, mx:0.5, my:0.5, lx:0.5,
-  g_open:0, g_fist:0, g_up:0, g_down:0, g_v:0, g_point:0, g_love:0, hand:0, pinch:0, hopen:0, hx:0.5, hy:0.5 };
+  g_open:0, g_fist:0, g_up:0, g_down:0, g_v:0, g_point:0, g_love:0, hand:0, pinch:0, hopen:0, hx:0, hy:0 };
 const SIG_NAMES = { level:'loudness', bass:'bass', mid:'mids', high:'treble', beat:'beat', motion:'motion', change:'pic change', bright:'bright px', dark:'dark px', sat:'saturated px', mx:'motion ← →', my:'motion ↓ ↑', lx:'light ← →',
   g_open:'✋ open palm', g_fist:'✊ fist', g_up:'👍 thumbs up', g_down:'👎 thumbs down', g_v:'✌️ victory', g_point:'☝️ pointing up', g_love:'🤟 love you',
   pinch:'🤏 pinch (finger gap)', hopen:'hand openness', hy:'hand ↓ ↑ (height)', hx:'hand ← →', hand:'hand in view' };
@@ -1512,7 +1512,7 @@ const HAND_G = { g_open:'Open_Palm', g_fist:'Closed_Fist', g_up:'Thumb_Up', g_do
 const HAND_SIGS = [...Object.keys(HAND_G), 'pinch', 'hopen', 'hy', 'hx', 'hand'];
 const HAND_TXT = { Open_Palm:'✋ open palm', Closed_Fist:'✊ fist', Thumb_Up:'👍 thumbs up', Thumb_Down:'👎 thumbs down', Victory:'✌️ victory', Pointing_Up:'☝️ pointing up', ILoveYou:'🤟 love you', None:'🖐 hand' };
 let hw = null, hState = 'off', hErr = '', hBusy = false, hSentAt = -1e9, hLast = -1e9, hRes = null, hFront = false, hAspect = 1, hTxt = '';
-const hT = { pinch:0, hopen:0, hx:0.5, hy:0.5 };
+const hT = { pinch:0, hopen:0, hx:0, hy:0 };
 const hc = document.createElement('canvas'), hcx = hc.getContext('2d');
 const handNeeded = () => !!mode && G.routes.some(r => HAND_SIGS.includes(r.src));
 function startHands() {
@@ -1561,7 +1561,8 @@ function handTick(now, ms) {
     SIG[k] = sm(SIG[k], want, want > SIG[k] ? 0.45 : 0.12);                     // quick on, soft off
   }
   SIG.hand = sm(SIG.hand, lost ? 0 : 1, 0.3);
-  if (!lost) for (const k in hT) SIG[k] = sm(SIG[k], hT[k], 0.35);
+  // no hand, no effect: pinch, openness and position fall back to 0 when the hand leaves
+  for (const k in hT) SIG[k] = lost ? sm(SIG[k], 0, 0.15) : sm(SIG[k], hT[k], 0.35);
   const txt = hState === 'loading' ? '✋ loading hand tracking…' : hState === 'failed' ? '✋ hand tracking failed' + (hErr ? ': ' + hErr.slice(0, 60) : '')
     : lost ? '✋ show your hand' : `${HAND_TXT[hRes.gesture] || '🖐 hand'} · 🤏 ${Math.round(SIG.pinch * 100)}`;
   if (txt !== hTxt) { hTxt = txt; el.textContent = txt; }
@@ -1604,7 +1605,12 @@ function readAudio(now) {
 function applyRoutes() {
   T = { strength:0, bleed:0, bloom:0, key:0, amotion:0, stutter:0, freeze:0, crunch:0, tape:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, reverb:0, delay:0, chorus:0, arrows:0, bw:0, rtrack:0, rgrain:0, cutoff:0 };
   for (const r of G.routes) T[r.dst] += SIG[r.src] * r.amt;
+  // a hand route takes over its target: the slider's own value is dropped, so with no hand it's 0
+  handOwns = {};
+  for (const r of G.routes) if (HAND_SIGS.includes(r.src)) handOwns[r.dst] = true;
+  for (const d in handOwns) { const k = d === 'cutoff' ? 'fcut' : d; if (d !== 'strength' && typeof S[k] === 'number' && k in T) T[d] -= S[k]; }
 }
+let handOwns = {};
 const apLast = {};
 function setAP(name, v) {
   if (!gP || Math.abs((apLast[name] ?? -1) - v) < 0.01) return;
@@ -1712,6 +1718,7 @@ function frame(now) {
     if (keys.length) { strength = interp(t); if (playing()) syncSlider(); }
     drawTL();
   }
+  if (handOwns.strength) strength = 0;          // the hand alone decides
   strength += T.strength * 3;
   bloomNow = bloom || T.bloom > 0.5;
   if (T.key > 0.5 && !keyGate) { keyNext = true; cleanAudio(); }
