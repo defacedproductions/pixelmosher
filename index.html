@@ -1774,11 +1774,12 @@ $('go').onclick = async () => {
     msg.textContent = 'Camera access needs HTTPS (or localhost).'; return;
   }
   $('go').disabled = true; msg.textContent = 'Asking for camera access…';
-  swapped = false; same = false; mode = null;
+  mode = null;                     // flip and same cam carry over from last time
   try {
     initGL();
     audioInit();
     await startCams();
+    if (mode === 'self') swapped = false;   // one camera: nothing to flip
     $('start').classList.add('hide'); $('bar').classList.remove('hide');
     updButtons();
     keyNext = true; hud();
@@ -1951,7 +1952,7 @@ function toMenu() {
   if (toneKind) setTone(toneKind);
   if (rec) rec.stop();
   stopCams(); vA.pause(); vB.pause(); music.pause(); releaseMic('an');
-  mode = null; same = false; swapped = false;
+  mode = null;                     // keep flip / same cam for the next start
   $('bar').classList.add('hide'); $('panel').classList.remove('show'); $('gpanel').classList.remove('show'); $('ppanel').classList.remove('show'); $('vsetup').classList.add('hide');
   $('start').classList.remove('hide'); $('go').disabled = false; $('msg').textContent = ''; hud(' ');
 }
