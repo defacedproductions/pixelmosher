@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -100,7 +100,9 @@
   .panel { position:fixed; right:10px; bottom:90px; width:min(360px, calc(100% - 20px)); z-index:3;
     background:rgba(13,13,18,.9); -webkit-backdrop-filter:blur(22px) saturate(.8); backdrop-filter:blur(22px) saturate(.8);
     border:1px solid var(--line); border-radius:22px; padding:4px 16px 14px; display:none;
-    max-height:calc(100% - 150px); overflow:auto; box-shadow:0 24px 60px rgba(0,0,0,.65); }
+    max-height:calc(100% - 150px); overflow:auto; box-shadow:0 24px 60px rgba(0,0,0,.65);
+    overflow-x:hidden; overscroll-behavior:contain; touch-action:pan-y; }   /* scrolls up/down only, never sideways or zoomed */
+  .panel select { max-width:62%; min-width:0; text-overflow:ellipsis; }
   .panel.show { display:block; animation:rise .18s ease-out; }
   @keyframes rise { from { opacity:0; transform:translateY(12px); } }
   .panel h3 { margin:16px 0 4px; font-size:10.5px; font-weight:normal; color:var(--acc); letter-spacing:.16em;
@@ -209,7 +211,7 @@
   <button id="go" class="card hot"><b>Live cameras</b><span>The rear camera's motion moshes the front camera, live.</span></button>
   <button id="vid" class="card"><b>Video mosh</b><span>Mosh a video or photo with the motion of another video, or a song.</span></button>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 47 · finest blocks</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 48 · panels locked</p>
 </div>
 
 <div id="vsetup" class="screen hide">
