@@ -164,8 +164,10 @@ slow bloom, vhs dream, neon smear, beat cuts, glass wash, vector field and broke
 and 🎚 (and turns the mosh on); ↶ undoes it. Tweak from there and save your own.
 
 Found a good look? Name it and tap **★ Save**. A preset stores everything in ⚙, ✨ and 🎚
-(strength, bleed, heal, auto keyframe, block size, search range, residual source, sound strength,
-routes, pitch, and the Bloom/Key sound link), but not the video mosh timeline. Tap a saved preset to load
+(every slider and dropdown, the routes and the Bloom/Key sound link) **and the buttons and switches**: Mosh on/off,
+⇄ Flip, Same cam / Same video, the test tone or Sonify, mirror, record sound, listen to, and the video mosh
+picture/sound options. Loading one switches the cameras to match in one go. Not saved: the video mosh timeline,
+your files, and "Hear the glitched mic" (left off so a preset can never start a howl). Tap a saved preset to load
 it in any mode. Saving never overwrites: a name that's taken gets a number added ("gold 2").
 To change a preset on purpose, load it, adjust, and tap **↻ Update** (it asks first).
 

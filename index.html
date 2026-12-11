@@ -2301,17 +2301,56 @@ function snapshot(name) {
   const o = { name, saved:new Date().toISOString(), S:{}, G:{ routes:G.routes.map(r => ({ ...r })), link:G.link } };
   for (const k of [...P_SLIDERS, ...P_SELECTS]) o.S[k] = S[k];
   o.S.mosh = S.mosh;
+  // the buttons and switches too: flip, same cam / same video, test tone, mirror, record sound, listen to
+  o.S.flip = mode === 'file' ? fSwap : swapped;
+  o.S.same = mode === 'file' ? fSelf : same;
+  o.S.tone = toneKind || '';
+  o.S.mirror = S.mirror; o.S.sound = S.sound;
+  o.G.ain = G.ain;
+  o.ui = { aMode:$('aMode').value, snd:$('snd').value };
   return o;
+}
+// mosh on/off, flip and same cam/video from a preset; the cameras are switched once for all of them
+function applyButtons(P) {
+  const m = 'mosh' in P ? !!P.mosh : S.mosh;
+  if (mode === 'file') {
+    if (m !== S.mosh) setMosh(m);
+    const vid = !aIsImage && !!vB.videoWidth;
+    let ch = false;
+    if ('same' in P && vid) { const v = !!P.same || !picA; if (v !== fSelf) { fSelf = v; ch = true; } }
+    if ('flip' in P && vid && picA) { const v = !!P.flip; if (v !== fSwap) { fSwap = v; ch = true; } }
+    if (ch) fileChanged(fSelf ? 'same video' : fSwap ? 'flipped' : 'picture video');
+    return;
+  }
+  const old = { m:S.mosh, sw:swapped, sa:same };
+  S.mosh = m;
+  if ('flip' in P) swapped = !!P.flip;
+  if ('same' in P) same = !!P.same;
+  if (!mode) return;                                   // not started yet: the cameras start this way
+  if (mode === 'self') swapped = false;                // one camera: nothing to flip
+  if (S.mosh !== old.m || swapped !== old.sw || same !== old.sa)
+    reconfigure(() => { S.mosh = old.m; swapped = old.sw; same = old.sa; });
 }
 function applyPreset(o) {
   sel = null; updDel();                     // so the strength slider doesn't edit a selected keyframe
   for (const k of P_SLIDERS) if (o.S && k in o.S) { const el = $(k); el.value = o.S[k]; el.dispatchEvent(new Event('input')); }
   for (const k of P_SELECTS) if (o.S && k in o.S) { const el = $(k); el.value = String(o.S[k]); el.dispatchEvent(new Event('change')); }
-  if (o.S && 'mosh' in o.S) { if (mode) setMosh(!!o.S.mosh); else S.mosh = !!o.S.mosh; }
+  if (o.S) applyButtons(o.S);
+  if ('mirror' in (o.S || {})) { $('mirror').checked = !!o.S.mirror; S.mirror = !!o.S.mirror; }
+  if ('sound' in (o.S || {})) { $('sound').checked = !!o.S.sound; S.sound = !!o.S.sound; if (micRec) micRec.gain.value = S.sound ? 1 : 0; }
+  if (o.ui) {
+    if (o.ui.aMode) { $('aMode').value = o.ui.aMode; if (mode === 'file') aHold = aIsImage || o.ui.aMode === 'hold'; }
+    if (o.ui.snd && !(mode === 'file' && o.ui.snd === 'song' && !musicLoaded)) { $('snd').value = o.ui.snd; $('snd').dispatchEvent(new Event('change')); }
+  }
   if (o.G) {
     G.routes = (o.G.routes || []).filter(r => r.src in SIG_NAMES && r.dst in TARGETS).map(r => ({ src:r.src, dst:r.dst, amt:+r.amt || 0 }));
     if ('link' in o.G) { G.link = !!o.G.link; $('link').checked = G.link; }
+    if (o.G.ain) { $('ain').value = o.G.ain; G.ain = o.G.ain; }
     $('preset').value = ''; renderRoutes(); updMic();
+  }
+  if (o.S && 'tone' in o.S && mode && !(mode === 'file' && TONE_SND[$('snd').value])) {
+    const want = o.S.tone || null;                    // video mosh with a tone as "Sound from" keeps that one
+    if (want !== toneKind) { if (want) setTone(want); else if (toneKind) setTone(toneKind); }
   }
   keyNext = true; prevL = null; fillAll();
 }
@@ -2498,8 +2537,6 @@ let lastJ = '';
 function saveLast() {
   if (lastJ === null) return;
   const o = snapshot('last');
-  o.S.mirror = S.mirror; o.S.sound = S.sound;
-  o.G.ain = G.ain; o.ui = { aMode:$('aMode').value, snd:$('snd').value };
   const j = JSON.stringify([o.S, o.G, o.ui]);
   if (j === lastJ) return;
   lastJ = j;
@@ -2513,10 +2550,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveL
   try { o = JSON.parse(localStorage.getItem(LKEY)); } catch (e) {}
   if (o && o.S) {
     applyPreset(o);
-    if ('mirror' in o.S) { $('mirror').checked = !!o.S.mirror; S.mirror = !!o.S.mirror; }
-    if ('sound' in o.S) { $('sound').checked = !!o.S.sound; S.sound = !!o.S.sound; }
-    if (o.G && o.G.ain) { $('ain').value = o.G.ain; G.ain = o.G.ain; }
-    if (o.ui) { if (o.ui.aMode) $('aMode').value = o.ui.aMode; if (o.ui.snd) { $('snd').value = o.ui.snd; $('snd').dispatchEvent(new Event('change')); } }
     $('preset').value = o.G && o.G.routes && o.G.routes.length ? '' : 'off';
   }
   updButtons(); fillAll();
