@@ -195,7 +195,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | ⟲ Key | keyframe: reset to a clean front-camera image |
 | Bloom (hold) | keep re-applying the current motion vectors |
 | ⇄ Flip | swap cameras: front motion moshes the rear image (in snap mode: rear still, front live) |
-| Same cam | take a still and mosh it with the **same** camera's motion; ⇄ Flip picks front or rear |
+| Same cam | take a still and mosh it with the **same** camera's motion; ⇄ Flip picks front or rear and turns into a split button: **Front** lights yellow, **Rear** lights purple |
 | Same-cam time lag (⚙) | in Same cam (or with a lone camera) the picture is the camera itself N seconds ago (0–4 s) instead of a still, moshed by the live motion: an echo of yourself bleeding through. 0 = the still |
 | 📸 Resnap | grab a new still (snap and same-cam modes) |
 | ● Rec / ⤓ Still | save a video (mp4/webm, with mic sound; turn off in ⚙) or a PNG. Music playing in the app keeps playing when the mic switches on. On iPhone the mic does pause music in *other* apps; turn off Record sound, load the song in 🎚 Music, or start the mic and then resume Spotify from Control Center |
