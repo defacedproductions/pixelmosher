@@ -206,7 +206,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | ★ | save and load global presets |
 | 🎚 | glitch routing: sound ⇄ picture |
 | ☰ | back to the start screen |
-| ⚙ | strength, residual bleed, heal, auto-keyframe, block size, search range |
+| ⚙ | strength, residual bleed, heal, auto-keyframe, block size (4 finest · 8 fine · 16 chunky), search range |
 
 ## Camera modes
 
