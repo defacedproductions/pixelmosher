@@ -203,6 +203,7 @@
   .tlrow button { padding:8px 12px; }
   .tlrow.trim button { padding:6px 11px; font-size:12.5px; }
   .tlrow.trim { margin-top:-2px; }
+  #trY:not(:disabled) { color:#2ee6ff; border-color:#2ee6ff; }
 </style>
 </head>
 <body>
@@ -220,7 +221,7 @@
   <button id="go" class="card hot"><b>Live cameras</b><span>The rear camera's motion moshes the front camera, live.</span></button>
   <button id="vid" class="card"><b>Video mosh</b><span>Mosh a video or photo with the motion of another video, or a song.</span></button>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 52 · finger count, low/high pass</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 53 · apply in/out</p>
 </div>
 
 <div id="vsetup" class="screen hide">
@@ -258,6 +259,7 @@
     <div class="tlrow trim">
       <button id="trA" title="Cut everything before the playhead">✂ Start here</button>
       <button id="trB" title="Cut everything after the playhead">End here ✂</button>
+      <button id="trY" title="Cut the video down to the selected in/out section, so it fills the timeline" disabled>✂ Apply in/out</button>
       <button id="trX" title="Back to the whole video" disabled>↺ Whole clip</button>
     </div>
   </div>
@@ -2213,7 +2215,7 @@ $('vgo').onclick = async () => {
     for (const v of aIsImage || !picA ? [vB] : [vA, vB]) { v.muted = true; try { await v.play(); } catch (e) {} v.pause(); }
     aHold = aIsImage || $('aMode').value === 'hold';
     const bKey = fileB.name + ':' + fileB.size;
-    if (bKey !== lastBKey) { regions = []; keys = []; pendingIn = null; sel = null; lastBKey = bKey; trimA = 0; trimB = null; $('trX').disabled = true; }
+    if (bKey !== lastBKey) { regions = []; keys = []; pendingIn = null; sel = null; lastBKey = bKey; trimA = 0; trimB = null; trimStash = []; $('trX').disabled = true; }
     updDel();
     await rewind();
     setSound();
@@ -2316,11 +2318,11 @@ function setSlider(v) { S.strength = v; $('strength').value = v; $('o_strength')
 function syncSlider() { if (keys.length) setSlider(interp(vB.currentTime)); }
 // with a keyframe selected, the slider edits it
 $('strength').addEventListener('input', () => { if (mode === 'file' && sel && sel.type === 'key') sel.ref.v = S.strength; });
-function updDel() { $('tDel').disabled = !sel; $('tIn').classList.toggle('on', pendingIn != null); }
+function updDel() { $('tDel').disabled = !sel; $('tIn').classList.toggle('on', pendingIn != null); $('trY').disabled = !applySpan(); }
 
 const W_ = () => tlc.clientWidth, H_ = () => tlc.clientHeight;
 // trim: only [trimA, trimB] of the timeline video is used (play, render, timeline view)
-let trimA = 0, trimB = null;
+let trimA = 0, trimB = null, trimStash = [];   // trimStash: in/out sections that Apply turned into the clip
 const tS = () => Math.min(trimA, dur()), tE = () => trimB == null ? dur() : Math.min(trimB, dur());
 const tX = t => PAD + (t - tS()) / Math.max(0.01, tE() - tS()) * (W_() - 2 * PAD);
 const xT = x => clamp(tS() + (x - PAD) / (W_() - 2 * PAD) * (tE() - tS()), tS(), tE());
@@ -2332,7 +2334,32 @@ function setTrim(a, b, m) {
 }
 $('trA').onclick = () => { if (rendering) return; const t = vB.currentTime; if (t > tE() - 0.3) return hud('too close to the end'); setTrim(t < 0.05 ? 0 : t, trimB, '✂ starts here'); };
 $('trB').onclick = () => { if (rendering) return; const t = vB.currentTime; if (t < tS() + 0.3) return hud('too close to the start'); setTrim(trimA, t > dur() - 0.05 ? null : t, '✂ ends here'); };
-$('trX').onclick = () => { if (!rendering) setTrim(0, null, 'whole clip'); };
+$('trX').onclick = () => {
+  if (rendering) return;
+  regions.push(...trimStash); trimStash = []; tidy();
+  sel = null; setTrim(0, null, 'whole clip'); updDel();
+};
+// Apply: the section to keep is the selected in/out, else an open [ In up to the playhead, else the in/outs' span
+function applySpan() {
+  if (sel && sel.type === 'region') return { a:sel.ref.a, b:sel.ref.b, r:[sel.ref] };
+  const t = vB.currentTime;
+  if (pendingIn != null && t > pendingIn + 0.3) return { a:pendingIn, b:t, r:[] };
+  const rs = regions.filter(r => r.b > tS() + 0.05 && r.a < tE() - 0.05);
+  if (!rs.length) return null;
+  const a = Math.max(tS(), rs[0].a), b = Math.min(tE(), rs[rs.length - 1].b);
+  if (a <= tS() + 0.05 && b >= tE() - 0.05 && rs.length === 1) return null;   // already the whole clip
+  return { a, b, r:rs.length === 1 ? rs : [] };
+}
+$('trY').onclick = () => {
+  if (rendering) return;
+  const s = applySpan(); if (!s) return;
+  if (s.b - s.a < 0.3) return hud('section too short');
+  // the applied section is now the whole clip, so it no longer needs its own in/out (↺ Whole clip puts it back)
+  trimStash.push(...s.r); regions = regions.filter(r => !s.r.includes(r));
+  pendingIn = null; sel = null;
+  setTrim(s.a < 0.05 ? 0 : s.a, s.b > dur() - 0.05 ? null : s.b, '✂ applied');
+  pauseBoth(); scrub(tS()); updDel();
+};
 const yV = v => H_() - 10 - v / VMAX * (H_() - 20);
 const vY = y => clamp((H_() - 10 - y) / (H_() - 20) * VMAX, 0, VMAX);
 
@@ -2401,7 +2428,7 @@ tlc.addEventListener('pointerdown', e => {
   const k = keys.find(k => Math.hypot(tX(k.t) - x, yV(k.v) - y) < 16);
   if (k) { sel = { type:'key', ref:k }; drag = { type:'key', ref:k }; setSlider(k.v); updDel(); return; }
   for (const r of regions) for (const side of ['a', 'b']) {
-    if (Math.abs(tX(r[side]) - x) < 12) { sel = { type:'region', ref:r }; drag = { type:'edge', ref:r, side }; updDel(); return; }
+    if (sel && sel.ref === r && Math.abs(tX(r[side]) - x) < 12) { sel = { type:'region', ref:r }; drag = { type:'edge', ref:r, side }; updDel(); return; }
   }
   const t = xT(x), r = regions.find(r => t >= r.a && t < r.b);
   sel = r ? { type:'region', ref:r } : null; updDel();

@@ -81,9 +81,13 @@ Video mosh has a timeline under the picture (pink = moshing, yellow line = stren
 - **✂ Start here / End here ✂** trim the video at the playhead when it's longer than you need: only that part is
   played and rendered, and the timeline zooms to it. **↺ Whole clip** undoes the trim. (The picture video, music and
   tones stay in step with it.)
+- **✂ Apply in/out** cuts the video down to an In/Out section, so that section becomes the whole clip and fills
+  the timeline (easier to scrub). It uses the selected section, else an open **[ In** up to the playhead, else the
+  span of your sections. **↺ Whole clip** brings the full video and the section back.
 - **Tap or drag** on the timeline to move the playhead.
 - **[ In** / **Out ]** mark where the mosh starts and stops, at the playhead. You can make
-  several sections, and drag a section's edge to adjust it. With no sections set, the whole clip
+  several sections. Tap a section to select it, then drag its edges to adjust it (unselected edges
+  don't move, so scrubbing can't knock them). With no sections set, the whole clip
   is moshed. Outside the sections the picture plays clean, so each In is a fresh mosh.
   It works live during playback too.
 - **◆ Strength** adds a strength keyframe at the playhead, using the Strength value in ⚙.
