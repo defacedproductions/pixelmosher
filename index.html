@@ -171,6 +171,8 @@
   #tlc { display:block; width:100%; height:88px; border-radius:14px; touch-action:none; }
   .tlrow { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
   .tlrow button { padding:8px 12px; }
+  .tlrow.trim button { padding:6px 11px; font-size:12.5px; }
+  .tlrow.trim { margin-top:-2px; }
 </style>
 </head>
 <body>
@@ -204,7 +206,7 @@
     <select id="snd"><option value="b">motion video</option><option value="a">picture video</option><option value="song">a song (pick below)</option><option value="sine">test tone: ∿ sine</option><option value="bass">test tone: ♪ bass</option><option value="chord">test tone: ♫ chord</option><option value="sonify">🖼 sonify the picture</option><option value="none">none</option></select></label>
   <label class="pick hide" id="songPick"><span><b>3</b> · Sound to glitch: a song (the picture's motion and colour glitch it)</span>
     <input type="file" id="fS" accept="audio/*,video/*"></label>
-  <p class="vnote">Moshing a sound: once started, add routes in 🎚 (try the “motion stutter” or “dark delay” preset, or Hue plays pitch). <b>Sound from</b> can also add a song or tone to a picture mosh.</p>
+  <p class="vnote">Moshing a sound: once started, add routes in 🎚 (try the “motion stutter” or “dark delay” preset, or Hue plays pitch). <b>Sound from</b> can also add a song or tone to a picture mosh. Video too long? After Start, trim it on the timeline with <b>✂ Start here</b> / <b>End here ✂</b>.</p>
   <div class="row"><button id="vback">Back</button><button id="vgo" disabled>Start</button></div>
   <p id="vmsg"></p>
 </div>
@@ -219,6 +221,11 @@
       <button id="tOut" title="Mosh ends here">Out ]</button>
       <button id="tKey" title="Set a strength keyframe here, using the Strength setting in ⚙">◆ Strength</button>
       <button id="tDel" title="Delete the selected keyframe or in/out section" disabled>✕</button>
+    </div>
+    <div class="tlrow trim">
+      <button id="trA" title="Cut everything before the playhead">✂ Start here</button>
+      <button id="trB" title="Cut everything after the playhead">End here ✂</button>
+      <button id="trX" title="Back to the whole video" disabled>↺ Whole clip</button>
     </div>
   </div>
   <div class="grp">
@@ -1520,6 +1527,7 @@ function frame(now) {
   let strength = S.strength;
   if (mode === 'file') {
     const t = vB.currentTime, act = activeAt(t);
+    if (trimB != null && playing() && t >= tE()) { pauseBoth(); if (rendering && rec) rec.stop(); }   // the trimmed end
     if (act && !wasActive && aHold && !aIsImage) grab(fPic());   // freeze the picture at the in point
     if (!act) keyNext = true;                                  // outside in/out: show the clean picture
     wasActive = act;
@@ -1685,7 +1693,7 @@ const MODE_TXT = {
   dual: () => swapped ? 'both cams live · <b>front motion → rear pixels</b>' : 'both cams live · <b>rear motion → front pixels</b>',
   snap: () => `one camera at a time · <b>${swapped ? 'front motion → rear still' : 'rear motion → front still'}</b> (📸 resnap · ⇄ flip)`,
   self: () => 'only one camera found · <b>it moshes itself</b>',
-  file: () => `video mosh${fSelf ? ' · same video' : fSwap ? ' · flipped' : ''} · <b>${fmt(vB.currentTime)} / ${fmt(vB.duration)}</b>${rec && rendering ? ' · <b>● RENDERING</b>' : ''}`,
+  file: () => `video mosh${fSelf ? ' · same video' : fSwap ? ' · flipped' : ''} · <b>${fmt(Math.max(0, vB.currentTime - tS()))} / ${fmt(tE() - tS())}</b>${trimA || trimB != null ? ' ✂' : ''}${rec && rendering ? ' · <b>● RENDERING</b>' : ''}`,
 };
 const fmt = t => isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '–';
 function hud(txt) {
@@ -1981,7 +1989,7 @@ $('vgo').onclick = async () => {
     for (const v of aIsImage || !picA ? [vB] : [vA, vB]) { v.muted = true; try { await v.play(); } catch (e) {} v.pause(); }
     aHold = aIsImage || $('aMode').value === 'hold';
     const bKey = fileB.name + ':' + fileB.size;
-    if (bKey !== lastBKey) { regions = []; keys = []; pendingIn = null; sel = null; lastBKey = bKey; }
+    if (bKey !== lastBKey) { regions = []; keys = []; pendingIn = null; sel = null; lastBKey = bKey; trimA = 0; trimB = null; $('trX').disabled = true; }
     updDel();
     await rewind();
     setSound();
@@ -1999,15 +2007,16 @@ $('vgo').onclick = async () => {
 
 async function rewind() {
   vA.pause(); vB.pause();
-  await Promise.all([seek(vB, 0), aIsImage || !picA ? 0 : seek(vA, 0)]);
-  if (musicLoaded) music.currentTime = 0;
+  const t0 = tS();
+  await Promise.all([seek(vB, t0), aIsImage || !picA ? 0 : seek(vA, t0 % (vA.duration || 1))]);
+  if (musicLoaded) music.currentTime = t0 % (music.duration || 1);
   keyNext = true; prevL = null; wasActive = false;
 }
 const playing = () => !vB.paused && !vB.ended;
 function setPlayBtn() { $('play').textContent = playing() ? '❚❚ Pause' : '▶ Play'; }
 async function playBoth() {
   if (actx) actx.resume();
-  if (vB.ended) await rewind();
+  if (vB.ended || vB.currentTime >= tE() - 0.05 || vB.currentTime < tS() - 0.01) await rewind();
   setSound();
   const ps = [vB.play()];
   if (musicLoaded) { music.currentTime = vB.currentTime % (music.duration || 1); ps.push(music.play()); }
@@ -2086,8 +2095,20 @@ $('strength').addEventListener('input', () => { if (mode === 'file' && sel && se
 function updDel() { $('tDel').disabled = !sel; $('tIn').classList.toggle('on', pendingIn != null); }
 
 const W_ = () => tlc.clientWidth, H_ = () => tlc.clientHeight;
-const tX = t => PAD + t / dur() * (W_() - 2 * PAD);
-const xT = x => clamp((x - PAD) / (W_() - 2 * PAD) * dur(), 0, dur());
+// trim: only [trimA, trimB] of the timeline video is used (play, render, timeline view)
+let trimA = 0, trimB = null;
+const tS = () => Math.min(trimA, dur()), tE = () => trimB == null ? dur() : Math.min(trimB, dur());
+const tX = t => PAD + (t - tS()) / Math.max(0.01, tE() - tS()) * (W_() - 2 * PAD);
+const xT = x => clamp(tS() + (x - PAD) / (W_() - 2 * PAD) * (tE() - tS()), tS(), tE());
+function setTrim(a, b, m) {
+  trimA = a; trimB = b; $('trX').disabled = !trimA && trimB == null;
+  const t = vB.currentTime;
+  if (t < tS() || t > tE() - 0.02) { pauseBoth(); scrub(tS()); }
+  hud(m);
+}
+$('trA').onclick = () => { if (rendering) return; const t = vB.currentTime; if (t > tE() - 0.3) return hud('too close to the end'); setTrim(t < 0.05 ? 0 : t, trimB, '✂ starts here'); };
+$('trB').onclick = () => { if (rendering) return; const t = vB.currentTime; if (t < tS() + 0.3) return hud('too close to the start'); setTrim(trimA, t > dur() - 0.05 ? null : t, '✂ ends here'); };
+$('trX').onclick = () => { if (!rendering) setTrim(0, null, 'whole clip'); };
 const yV = v => H_() - 10 - v / VMAX * (H_() - 20);
 const vY = y => clamp((H_() - 10 - y) / (H_() - 20) * VMAX, 0, VMAX);
 
@@ -2098,6 +2119,7 @@ function drawTL() {
   tx.setTransform(dpr, 0, 0, dpr, 0, 0);
   tx.fillStyle = '#141418'; tx.fillRect(0, 0, w, h);
   tx.font = '10px ui-monospace,Menlo,monospace'; tx.textBaseline = 'top';
+  tx.save(); tx.beginPath(); tx.rect(PAD - 3, 0, w - 2 * PAD + 6, h); tx.clip();
   // in/out sections
   for (const r of regions) {
     const x0 = tX(r.a), x1 = tX(r.b), on = sel && sel.ref === r;
@@ -2128,6 +2150,8 @@ function drawTL() {
   }
   // playhead
   tx.fillStyle = '#fff'; tx.fillRect(tX(vB.currentTime) - 1, 0, 2, h);
+  tx.restore();
+  if (trimA || trimB != null) { tx.fillStyle = '#2ee6ff'; tx.textAlign = 'right'; tx.fillText(`✂ ${fmt(tS())}–${fmt(tE())}`, w - PAD, 3); tx.textAlign = 'left'; }
 }
 
 // scrubbing: one seek at a time, always heading for the latest position

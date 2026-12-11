@@ -78,6 +78,9 @@ in "Listen to" or turn on "Hear the glitched mic". Plus:
 
 Video mosh has a timeline under the picture (pink = moshing, yellow line = strength):
 
+- **✂ Start here / End here ✂** trim the video at the playhead when it's longer than you need: only that part is
+  played and rendered, and the timeline zooms to it. **↺ Whole clip** undoes the trim. (The picture video, music and
+  tones stay in step with it.)
 - **Tap or drag** on the timeline to move the playhead.
 - **[ In** / **Out ]** mark where the mosh starts and stops, at the playhead. You can make
   several sections, and drag a section's edge to adjust it. With no sections set, the whole clip
