@@ -68,6 +68,8 @@
   #micbadge.on { display:flex; }
   #micbadge i { display:block; width:34px; height:5px; border-radius:3px; background:rgba(255,255,255,.12); overflow:hidden; }
   #micbadge i b { display:block; height:100%; width:0; background:#5f5; transition:width .1s; }
+  #micbadge.ask { background:rgba(60,60,20,.8); border-color:#cc6; }
+  #micbadge.ask i { display:none; }
   #micbadge.warn { background:rgba(150,30,30,.85); border-color:#f66; }
   #micbadge.warn i { display:none; }
   body.clean #micbadge:not(.warn) { display:none; }
@@ -289,8 +291,11 @@
     <small>Largest motion it can detect per frame (slower when higher)</small></label>
   <h3>camera</h3>
   <label>Mirror image cam <input id="mirror" type="checkbox" checked></label>
+  <label>Start the mic by itself <input id="micauto" type="checkbox">
+    <small>For sound-driven routes. Off: they wait until you tap the 🎙 pill (iPhone: opening the mic pauses Spotify &amp; co).</small></label>
   <label>Record sound (mic) <input id="sound" type="checkbox" checked>
     <small>On iPhone, switching the mic on pauses music playing in <i>other</i> apps (Spotify, Apple Music) – that's iOS, a web page can't stop it. To keep it playing, turn this off; better still, load the song in 🎚 → Music: it keeps playing, drives the mosh, and is recorded cleanly.<br>
+    Sound-driven routes (bass, beat…) don't open the mic until you tap the yellow <b>🎙 off · tap to listen</b> pill, so opening the app leaves Spotify alone. Tap the green pill to switch the mic off again.<br>
     Or for room sound: start the mic first, then swipe down to Control Center and press play on Spotify. The 🎙 pill (top right) shows whether the mic is still live – if it turns red (muted / silent / stopped), iOS took the mic back: tap the pill to reconnect (that pauses Spotify again).</small></label>
 </div>
 
@@ -1375,10 +1380,13 @@ function micBadge() {
   const el = $('micbadge');
   if (!micStream) {
     if (!micUsers.size) micFail = false;
-    el.className = micFail ? 'on warn' : ''; el.firstChild.textContent = '🎙 no mic · tap to retry'; return; }
+    const ask = !micFail && micWanted && !micArmed && !micAuto && !!mode;   // sound routes waiting for the mic
+    el.className = micFail ? 'on warn' : ask ? 'on ask' : '';
+    el.firstChild.textContent = micFail ? '🎙 no mic · tap to retry' : '🎙 off · tap to listen';
+    return; }
   micFail = false;
   const tr = micStream.getAudioTracks()[0];
-  let txt = '🎙 live', warn = false, lvl = 0;
+  let txt = micUsers.has('an') && !micUsers.has('rec') && !G.monitor && !micAuto ? '🎙 live · tap = off' : '🎙 live', warn = false, lvl = 0;
   if (micAn) {
     if (!micBuf) micBuf = new Float32Array(micAn.fftSize);
     micAn.getFloatTimeDomainData(micBuf);
@@ -1405,7 +1413,13 @@ async function reconnectMic() {
   if (!ok) { for (const u of users) micUsers.add(u); micFail = true; }   // keep the users so another tap retries
   micBadge();
 }
-$('micbadge').onclick = reconnectMic;
+$('micbadge').onclick = () => {
+  const el = $('micbadge');
+  if (el.classList.contains('ask')) { micArmed = true; updMic(); return; }          // start listening
+  if (el.classList.contains('warn')) { reconnectMic(); return; }                    // iOS took it: get it back
+  if (micStream && micUsers.has('an') && !micUsers.has('rec') && !G.monitor && !micAuto) {  // live: tap to stop listening
+    micArmed = false; updMic(); hud('🎙 mic off · other apps can play again'); }
+};
 setInterval(micBadge, 250);
 function releaseMic(user) {
   micUsers.delete(user);
@@ -1417,9 +1431,15 @@ function releaseMic(user) {
 // the mic is only on when something needs it
 const AUDIO_SIGS = ['level', 'bass', 'mid', 'high', 'beat'];
 const SOUND_TARGETS = ['stutter', 'freeze', 'crunch', 'tape', 'reverb', 'delay', 'chorus', 'cutoff'];
+// On iPhone, opening the mic pauses other apps' music (Spotify…), so unless ⚙ says otherwise the mic for
+// sound-driven routes waits for a tap on the 🎙 pill. Hearing the glitched mic and ● Rec still switch it on.
+let micArmed = false, micWanted = false, micAuto = false;
+try { micAuto = localStorage.getItem('pixelmosher.micauto') === '1'; } catch (e) {}
 function updMic() {
   routeAnalyser();
-  const need = mode && ((useMicForAnalysis() && G.routes.some(r => AUDIO_SIGS.includes(r.src) || r.dst === 'amotion')) || G.monitor);
+  micWanted = !!(mode && useMicForAnalysis() && G.routes.some(r => AUDIO_SIGS.includes(r.src) || r.dst === 'amotion'));
+  const need = mode && ((micWanted && (micArmed || micAuto)) || G.monitor);
+  if (typeof micBadge === 'function') setTimeout(micBadge);
   if (need) ensureMic('an').then(ok => { if (!ok) hud('no microphone access: sound-driven routes are silent'); });
   else releaseMic('an');
 }
@@ -2341,6 +2361,8 @@ function renderRoutes() {
 $('addRoute').onclick = () => { G.routes.push({ src:'bass', dst:'strength', amt:0.6 }); $('preset').value = ''; renderRoutes(); updMic(); };
 $('ain').onchange = e => { G.ain = e.target.value; updMic(); };
 $('link').onchange = e => { G.link = e.target.checked; };
+$('micauto').checked = micAuto;
+$('micauto').onchange = e => { micAuto = e.target.checked; try { localStorage.setItem('pixelmosher.micauto', micAuto ? '1' : '0'); } catch (x) {} updMic(); };
 $('mon').onchange = e => { G.monitor = e.target.checked; if (micMon) micMon.gain.value = G.monitor ? 1 : 0; updMic(); };
 renderRoutes();
 
