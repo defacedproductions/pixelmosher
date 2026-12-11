@@ -277,7 +277,8 @@
     <small>Largest motion it can detect per frame (slower when higher)</small></label>
   <h3>camera</h3>
   <label>Mirror image cam <input id="mirror" type="checkbox" checked></label>
-  <label>Record sound (mic) <input id="sound" type="checkbox" checked></label>
+  <label>Record sound (mic) <input id="sound" type="checkbox" checked>
+    <small>On iPhone, switching the mic on pauses music playing in <i>other</i> apps (Spotify, Apple Music) – that's iOS, a web page can't stop it. To keep it playing, turn this off; better still, load the song in 🎚 → Music: it keeps playing, drives the mosh, and is recorded cleanly.</small></label>
 </div>
 
 <div id="fxpanel" class="panel">
@@ -1332,11 +1333,21 @@ function routeAnalyser() {
   if (anIn) try { anIn.disconnect(analyser); } catch (e) {}
   anIn = want; anIn.connect(analyser);
 }
+// iPhone switches its audio mode when the mic goes on or off, which pauses whatever the page is playing:
+// put back anything that was playing (music, videos) and wake the audio engine
+function keepPlaying(fn) {
+  const els = [music, $('vA'), $('vB')].filter(el => el && !el.paused && !el.ended);
+  const back = () => { if (actx && actx.state !== 'running') actx.resume().catch(() => {});
+    for (const el of els) if (el.paused && !el.ended) el.play().catch(() => {}); setMusicBtns(); };
+  return Promise.resolve(fn()).finally(() => { back(); for (const ms of [150, 500, 1000, 2000]) setTimeout(back, ms); });
+}
 async function ensureMic(user) {
   micUsers.add(user);
   if (micStream) return true;
   try {
-    micStream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false }, video:false });
+    await keepPlaying(async () => {
+      micStream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false }, video:false });
+    });
   } catch (e) { micUsers.delete(user); return false; }
   if (actx) { micNode = actx.createMediaStreamSource(micStream); micNode.connect(micBus); }
   return true;
@@ -1344,7 +1355,8 @@ async function ensureMic(user) {
 function releaseMic(user) {
   micUsers.delete(user);
   if (micUsers.size || !micStream) return;
-  stop(micStream); micStream = null;
+  const ms = micStream; micStream = null;
+  keepPlaying(() => stop(ms));
   if (micNode) { micNode.disconnect(); micNode = null; }
 }
 // the mic is only on when something needs it
