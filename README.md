@@ -174,7 +174,7 @@ openness → block crunch). There's a new **black & white** target too.
   (no server; nothing leaves the device). The files (~10 MB, in `vendor/`) load the first time a hand
   route is used and are cached after that. It only runs while a hand route exists, about 10 times a second.
 - A hand route **takes over** what it controls: that effect's own slider is ignored, so with no hand in view it's 0
-  (pinch → strength: no mosh until you pinch open). Pinch, openness and position drop back to 0 when your hand leaves.
+  (pinch → strength: no mosh until you pinch open). Pinch, openness and position fade back to 0 over a second when your hand leaves.
 - **Hands seen by** (🎚 → hands): the motion camera/video, or the front or rear camera.
 - The cyan pill under the 🎙 pill shows what it sees (e.g. "👍 thumbs up · 🤏 72").
 - Needs a reasonably lit, clearly visible hand; 🎲 never adds hand routes.

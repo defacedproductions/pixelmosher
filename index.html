@@ -220,7 +220,7 @@
   <button id="go" class="card hot"><b>Live cameras</b><span>The rear camera's motion moshes the front camera, live.</span></button>
   <button id="vid" class="card"><b>Video mosh</b><span>Mosh a video or photo with the motion of another video, or a song.</span></button>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 50 · no hand = 0</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 51 · hand fade-out</p>
 </div>
 
 <div id="vsetup" class="screen hide">
@@ -1513,6 +1513,8 @@ const HAND_SIGS = [...Object.keys(HAND_G), 'pinch', 'hopen', 'hy', 'hx', 'hand']
 const HAND_TXT = { Open_Palm:'✋ open palm', Closed_Fist:'✊ fist', Thumb_Up:'👍 thumbs up', Thumb_Down:'👎 thumbs down', Victory:'✌️ victory', Pointing_Up:'☝️ pointing up', ILoveYou:'🤟 love you', None:'🖐 hand' };
 let hw = null, hState = 'off', hErr = '', hBusy = false, hSentAt = -1e9, hLast = -1e9, hRes = null, hFront = false, hAspect = 1, hTxt = '';
 const hT = { pinch:0, hopen:0, hx:0, hy:0 };
+const HAND_FADE_MS = 1000, hFadeFrom = { pinch:0, hopen:0, hx:0, hy:0 };
+let hPrevT = 0, wasLost = true;
 const hc = document.createElement('canvas'), hcx = hc.getContext('2d');
 const handNeeded = () => !!mode && G.routes.some(r => HAND_SIGS.includes(r.src));
 function startHands() {
@@ -1561,8 +1563,11 @@ function handTick(now, ms) {
     SIG[k] = sm(SIG[k], want, want > SIG[k] ? 0.45 : 0.12);                     // quick on, soft off
   }
   SIG.hand = sm(SIG.hand, lost ? 0 : 1, 0.3);
-  // no hand, no effect: pinch, openness and position fall back to 0 when the hand leaves
-  for (const k in hT) SIG[k] = lost ? sm(SIG[k], 0, 0.15) : sm(SIG[k], hT[k], 0.35);
+  // no hand, no effect: pinch, openness and position fade back to 0 over a second when the hand leaves
+  const dt = Math.min(100, now - (hPrevT || now)); hPrevT = now;
+  if (lost && !wasLost) for (const k in hT) hFadeFrom[k] = SIG[k];
+  wasLost = lost;
+  for (const k in hT) SIG[k] = lost ? Math.max(0, SIG[k] - hFadeFrom[k] * dt / HAND_FADE_MS) : sm(SIG[k], hT[k], 0.35);
   const txt = hState === 'loading' ? '✋ loading hand tracking…' : hState === 'failed' ? '✋ hand tracking failed' + (hErr ? ': ' + hErr.slice(0, 60) : '')
     : lost ? '✋ show your hand' : `${HAND_TXT[hRes.gesture] || '🖐 hand'} · 🤏 ${Math.round(SIG.pinch * 100)}`;
   if (txt !== hTxt) { hTxt = txt; el.textContent = txt; }
