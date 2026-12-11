@@ -220,7 +220,7 @@
   <button id="go" class="card hot"><b>Live cameras</b><span>The rear camera's motion moshes the front camera, live.</span></button>
   <button id="vid" class="card"><b>Video mosh</b><span>Mosh a video or photo with the motion of another video, or a song.</span></button>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 51 · hand fade-out</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 52 · finger count, low/high pass</p>
 </div>
 
 <div id="vsetup" class="screen hide">
@@ -1205,7 +1205,12 @@ function makeFx() {
   lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 10; lim.attack.value = 0.003; lim.release.value = 0.25;
   // resonant filter first (wide open = no effect), stereo pan last
   const flt = c.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 22000; flt.Q.value = 0;
-  const pre = flt; input.connect(flt);
+  // route-driven low pass (muffle) and high pass (thin): wide open = no effect
+  const lpF = c.createBiquadFilter(), hpF = c.createBiquadFilter();
+  lpF.type = 'lowpass'; lpF.frequency.value = 22000; lpF.Q.value = 0.9;
+  hpF.type = 'highpass'; hpF.frequency.value = 10; hpF.Q.value = 0.9;
+  flt.connect(lpF); lpF.connect(hpF);
+  const pre = hpF; input.connect(flt);
   const pn = c.createStereoPanner ? c.createStereoPanner() : null, output = pn || lim;
   if (pn) lim.connect(pn);
   pre.connect(dry); dry.connect(lim);
@@ -1238,6 +1243,11 @@ function makeFx() {
     if (Math.abs((last.fq ?? 0) - f) > f * 0.01) { last.fq = f; flt.frequency.setTargetAtTime(f, c.currentTime, 0.04); }
     const q = !type ? 0 : type === 3 ? 0.7 + res * 12 : res * 22;  // band-pass: sharpness; others: resonance in dB
     ramp(flt.Q, 'q', q);
+  }, passes(lo, hi) {
+    // lo 0…1: low-pass from 22 kHz down to 150 Hz;  hi 0…1: high-pass from 10 Hz up to 2.5 kHz
+    const fl = 22000 * Math.pow(150 / 22000, lo), fh = 10 * Math.pow(2500 / 10, hi);
+    if (Math.abs((last.lo ?? 0) - fl) > fl * 0.01) { last.lo = fl; lpF.frequency.setTargetAtTime(fl, c.currentTime, 0.04); }
+    if (Math.abs((last.hi ?? 0) - fh) > fh * 0.01) { last.hi = fh; hpF.frequency.setTargetAtTime(fh, c.currentTime, 0.04); }
   }, pan(v) { if (pn) ramp(pn.pan, 'p', v); } };
 }
 let fxP = null, fxM = null, ppSide = 0, ppGate = false, panShown = null;
@@ -1455,7 +1465,7 @@ function releaseMic(user) {
 }
 // the mic is only on when something needs it
 const AUDIO_SIGS = ['level', 'bass', 'mid', 'high', 'beat'];
-const SOUND_TARGETS = ['stutter', 'freeze', 'crunch', 'tape', 'reverb', 'delay', 'chorus', 'cutoff'];
+const SOUND_TARGETS = ['stutter', 'freeze', 'crunch', 'tape', 'reverb', 'delay', 'chorus', 'cutoff', 'lowpass', 'highpass'];
 // On iPhone, opening the mic pauses other apps' music (Spotify…), so unless ⚙ says otherwise the mic for
 // sound-driven routes waits for a tap on the 🎙 pill. Hearing the glitched mic and ● Rec still switch it on.
 let micArmed = false, micWanted = false, micAuto = false;
@@ -1471,13 +1481,15 @@ function updMic() {
 
 // ---------- signals & routing ----------
 const SIG = { level:0, bass:0, mid:0, high:0, beat:0, motion:0, change:0, bright:0, dark:0, sat:0, mx:0.5, my:0.5, lx:0.5,
-  g_open:0, g_fist:0, g_up:0, g_down:0, g_v:0, g_point:0, g_love:0, hand:0, pinch:0, hopen:0, hx:0, hy:0 };
+  g_open:0, g_fist:0, g_up:0, g_down:0, g_v:0, g_point:0, g_love:0, hand:0, pinch:0, hopen:0, hx:0, hy:0,
+  f1:0, f2:0, f3:0, f4:0, f5:0, fingers:0 };
 const SIG_NAMES = { level:'loudness', bass:'bass', mid:'mids', high:'treble', beat:'beat', motion:'motion', change:'pic change', bright:'bright px', dark:'dark px', sat:'saturated px', mx:'motion ← →', my:'motion ↓ ↑', lx:'light ← →',
   g_open:'✋ open palm', g_fist:'✊ fist', g_up:'👍 thumbs up', g_down:'👎 thumbs down', g_v:'✌️ victory', g_point:'☝️ pointing up', g_love:'🤟 love you',
+  f1:'1 finger up', f2:'2 fingers up', f3:'3 fingers up', f4:'4 fingers up', f5:'5 fingers up', fingers:'finger count (0–5)',
   pinch:'🤏 pinch (finger gap)', hopen:'hand openness', hy:'hand ↓ ↑ (height)', hx:'hand ← →', hand:'hand in view' };
 const TARGETS = { strength:'mosh strength', bleed:'residual bleed', bloom:'bloom', key:'keyframe', amotion:'sound shoves pixels',
   vcrunch:'block crunch', cbleed:'color bleed', rgb:'RGB split', corrupt:'corruption', psort:'pixel sort', tear:'scanline tear', arrows:'motion arrows', bw:'black & white', rtrack:'VHS tracking', rgrain:'TV snow',
-  stutter:'sound stutter', freeze:'sound freeze', crunch:'sound crunch', tape:'tape slow', reverb:'reverb', delay:'delay', chorus:'chorus', cutoff:'filter cutoff' };
+  stutter:'sound stutter', freeze:'sound freeze', crunch:'sound crunch', tape:'tape slow', reverb:'reverb', delay:'delay', chorus:'chorus', cutoff:'filter cutoff', lowpass:'low pass (muffle)', highpass:'high pass (thin out)' };
 const PRESETS = {
   'off': [],
   'bass smear': [['bass', 'strength', 0.8]],
@@ -1502,6 +1514,7 @@ const PRESETS = {
   'height sweeps filter': [['my', 'cutoff', 1]],
   'self glitch': [['level', 'strength', 0.7], ['beat', 'key', 1], ['motion', 'stutter', 0.8], ['change', 'crunch', 0.5]],
   'hand gestures': [['g_open', 'bw', 1], ['g_up', 'psort', 1], ['g_v', 'rgb', 0.8], ['g_fist', 'key', 1], ['g_point', 'bloom', 1], ['g_love', 'corrupt', 0.6]],
+  'finger count': [['f1', 'rgb', 0.7], ['f2', 'psort', 1], ['f3', 'lowpass', 0.9], ['f4', 'highpass', 0.8], ['f5', 'bw', 1]],
   'hand controls': [['pinch', 'strength', 1], ['hy', 'cutoff', 1], ['hx', 'chorus', 0.6], ['hopen', 'vcrunch', 0.7]],
   'chaos': [['bass', 'strength', 0.6], ['beat', 'bloom', 1], ['motion', 'stutter', 0.8], ['change', 'crunch', 0.5], ['level', 'amotion', 0.5]],
 };
@@ -1509,11 +1522,12 @@ const G = { ain:'auto', link:true, monitor:false, routes:[] };
 
 // ---------- hand tracking: MediaPipe's gesture recognizer in a worker, ~10× a second ----------
 const HAND_G = { g_open:'Open_Palm', g_fist:'Closed_Fist', g_up:'Thumb_Up', g_down:'Thumb_Down', g_v:'Victory', g_point:'Pointing_Up', g_love:'ILoveYou' };
-const HAND_SIGS = [...Object.keys(HAND_G), 'pinch', 'hopen', 'hy', 'hx', 'hand'];
+const HAND_SIGS = [...Object.keys(HAND_G), 'f1', 'f2', 'f3', 'f4', 'f5', 'fingers', 'pinch', 'hopen', 'hy', 'hx', 'hand'];
 const HAND_TXT = { Open_Palm:'✋ open palm', Closed_Fist:'✊ fist', Thumb_Up:'👍 thumbs up', Thumb_Down:'👎 thumbs down', Victory:'✌️ victory', Pointing_Up:'☝️ pointing up', ILoveYou:'🤟 love you', None:'🖐 hand' };
 let hw = null, hState = 'off', hErr = '', hBusy = false, hSentAt = -1e9, hLast = -1e9, hRes = null, hFront = false, hAspect = 1, hTxt = '';
-const hT = { pinch:0, hopen:0, hx:0, hy:0 };
-const HAND_FADE_MS = 1000, hFadeFrom = { pinch:0, hopen:0, hx:0, hy:0 };
+const hT = { pinch:0, hopen:0, hx:0, hy:0, fingers:0 };
+let hCount = -1, hCountRaw = -1;
+const HAND_FADE_MS = 1000, hFadeFrom = { pinch:0, hopen:0, hx:0, hy:0, fingers:0 };
 let hPrevT = 0, wasLost = true;
 const hc = document.createElement('canvas'), hcx = hc.getContext('2d');
 const handNeeded = () => !!mode && G.routes.some(r => HAND_SIGS.includes(r.src));
@@ -1539,6 +1553,13 @@ function readHand(L) {
   let cx = 0, cy = 0; for (const i of [0, 5, 9, 13, 17]) { cx += L[i][0] / 5; cy += L[i][1] / 5; }
   if (hFront && S.mirror) cx = 1 - cx;                                           // as you see it on screen
   hT.hx = c01((cx - 0.1) / 0.8); hT.hy = c01((0.9 - cy) / 0.8);
+  // fingers up: a finger is out when its tip is clearly further from the wrist than its middle joint;
+  // the thumb when its tip is away from the palm. A new count has to be seen twice in a row (~0.2 s).
+  let n = 0;
+  for (const [tip, pip] of [[8, 6], [12, 10], [16, 14], [20, 18]]) if (D(tip, 0) > D(pip, 0) * 1.12) n++;
+  if (D(4, 5) / palm > 0.55 && D(4, 9) > D(3, 9) * 1.05) n++;
+  if (n === hCountRaw) hCount = n; hCountRaw = n;
+  if (hCount >= 0) hT.fingers = hCount / 5;
 }
 function handTick(now, ms) {
   const el = $('handbadge');
@@ -1562,6 +1583,8 @@ function handTick(now, ms) {
     const want = !lost && hRes.gesture === name && hRes.score > 0.45 ? 1 : 0;
     SIG[k] = sm(SIG[k], want, want > SIG[k] ? 0.45 : 0.12);                     // quick on, soft off
   }
+  if (lost) { hCount = -1; hCountRaw = -1; }
+  for (let n = 1; n <= 5; n++) { const want = !lost && hCount === n ? 1 : 0; SIG['f' + n] = sm(SIG['f' + n], want, want > SIG['f' + n] ? 0.45 : 0.12); }
   SIG.hand = sm(SIG.hand, lost ? 0 : 1, 0.3);
   // no hand, no effect: pinch, openness and position fade back to 0 over a second when the hand leaves
   const dt = Math.min(100, now - (hPrevT || now)); hPrevT = now;
@@ -1569,7 +1592,7 @@ function handTick(now, ms) {
   wasLost = lost;
   for (const k in hT) SIG[k] = lost ? Math.max(0, SIG[k] - hFadeFrom[k] * dt / HAND_FADE_MS) : sm(SIG[k], hT[k], 0.35);
   const txt = hState === 'loading' ? '✋ loading hand tracking…' : hState === 'failed' ? '✋ hand tracking failed' + (hErr ? ': ' + hErr.slice(0, 60) : '')
-    : lost ? '✋ show your hand' : `${HAND_TXT[hRes.gesture] || '🖐 hand'} · 🤏 ${Math.round(SIG.pinch * 100)}`;
+    : lost ? '✋ show your hand' : `${HAND_TXT[hRes.gesture] || '🖐 hand'} · ${hCount < 0 ? '–' : hCount} up · 🤏 ${Math.round(SIG.pinch * 100)}`;
   if (txt !== hTxt) { hTxt = txt; el.textContent = txt; }
   el.className = 'on' + (!lost && hRes.gesture !== 'None' && hState === 'ready' ? ' lit' : '');
 }
@@ -1608,7 +1631,7 @@ function readAudio(now) {
   bassAvg = bassAvg * 0.95 + bass * 0.05;
 }
 function applyRoutes() {
-  T = { strength:0, bleed:0, bloom:0, key:0, amotion:0, stutter:0, freeze:0, crunch:0, tape:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, reverb:0, delay:0, chorus:0, arrows:0, bw:0, rtrack:0, rgrain:0, cutoff:0 };
+  T = { strength:0, bleed:0, bloom:0, key:0, amotion:0, stutter:0, freeze:0, crunch:0, tape:0, vcrunch:0, cbleed:0, rgb:0, corrupt:0, psort:0, tear:0, reverb:0, delay:0, chorus:0, arrows:0, bw:0, rtrack:0, rgrain:0, cutoff:0, lowpass:0, highpass:0 };
   for (const r of G.routes) T[r.dst] += SIG[r.src] * r.amt;
   // a hand route takes over its target: the slider's own value is dropped, so with no hand it's 0
   handOwns = {};
@@ -1742,6 +1765,8 @@ function frame(now) {
     const sw = S.fsweep ? Math.sin(now / 1000 * Math.PI * 2 * 0.05 * Math.pow(40, S.fsweep)) * 0.35 : 0;
     const cut = c01(S.fcut + (aOn ? T.cutoff : 0) + sw);
     fxP.filter(S.ftype, cut, S.fres); fxM.filter(S.ftype, cut, S.fres);
+    const lo = aOn ? c01(T.lowpass) : 0, hi = aOn ? c01(T.highpass) : 0;
+    fxP.passes(lo, hi); fxM.passes(lo, hi);
     // pan: base + following where the movement / light is, or ping-pong on the beat
     if (SIG.beat > 0.5 && !ppGate) ppSide = 1 - ppSide; ppGate = SIG.beat > 0.5;
     const pf = [0.5, SIG.mx, SIG.lx, ppSide][S.panf] ?? 0.5;
@@ -2504,7 +2529,7 @@ music.addEventListener('loadedmetadata', () => { if (mode === 'file') music.curr
 
 const mcv = $('meters'), mctx2 = mcv.getContext('2d');
 const METER_NAMES = { level:'loud', bass:'bass', mid:'mids', high:'treble', beat:'beat', motion:'motion', change:'change', bright:'bright', dark:'dark', sat:'sat', mx:'mot x', my:'mot y', lx:'light x',
-  g_open:'✋', g_fist:'✊', g_up:'👍', g_down:'👎', g_v:'✌️', g_point:'☝️', g_love:'🤟', pinch:'🤏', hopen:'open', hy:'hnd y', hx:'hnd x', hand:'hand' };
+  g_open:'✋', g_fist:'✊', g_up:'👍', g_down:'👎', g_v:'✌️', g_point:'☝️', g_love:'🤟', f1:'1', f2:'2', f3:'3', f4:'4', f5:'5', fingers:'fing', pinch:'🤏', hopen:'open', hy:'hnd y', hx:'hnd x', hand:'hand' };
 function drawMeters() {
   const dpr = devicePixelRatio || 1, w = mcv.clientWidth, h = mcv.clientHeight;
   if (!w) return;

@@ -165,10 +165,14 @@ Your hand can be a trigger. In 🎚 routes, pick a **✋ from your hand** source
 | hand openness | 0 fist, 1 fingers spread |
 | hand ↓ ↑ (height) · hand ← → | where your hand is in the frame (as you see it on screen) |
 | hand in view | 1 while a hand is visible |
+| 1 · 2 · 3 · 4 · 5 fingers up | on while you hold up exactly that many fingers (thumb counts) |
+| finger count (0–5) | a smooth control: fist 0, open hand 1 |
 
 Presets: **hand gestures** (✋ → black & white, 👍 → pixel sort, ✌️ → RGB split, ✊ → keyframe,
 ☝️ → bloom, 🤟 → corruption) and **hand controls** (pinch → strength, height → filter, left/right → chorus,
-openness → block crunch). There's a new **black & white** target too.
+openness → block crunch) and **finger count** (1 → RGB split, 2 → pixel sort, 3 → low pass, 4 → high pass,
+5 → black & white). New targets: **black & white**, and two sound filters, **low pass** (muffles, down to 150 Hz)
+and **high pass** (thins out, up to 2.5 kHz); at 0 they're wide open.
 
 - It uses Google's MediaPipe gesture recognizer, running on the phone in a background worker
   (no server; nothing leaves the device). The files (~10 MB, in `vendor/`) load the first time a hand
