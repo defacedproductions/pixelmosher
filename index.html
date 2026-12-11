@@ -60,6 +60,17 @@
     padding:6px 12px; border-radius:999px; background:rgba(8,8,12,.6); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
     font-size:11.5px; color:var(--dim); pointer-events:none; border:1px solid rgba(255,255,255,.06); }
   #hud:empty { display:none; }
+  /* ---- mic status pill ---- */
+  #micbadge { position:fixed; top:calc(env(safe-area-inset-top,0px) + 44px); right:10px; z-index:6; display:none;
+    align-items:center; gap:7px; padding:6px 11px; border-radius:999px; font-size:11.5px; color:var(--fg);
+    background:rgba(8,8,12,.6); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,.1);
+    cursor:pointer; -webkit-user-select:none; user-select:none; }
+  #micbadge.on { display:flex; }
+  #micbadge i { display:block; width:34px; height:5px; border-radius:3px; background:rgba(255,255,255,.12); overflow:hidden; }
+  #micbadge i b { display:block; height:100%; width:0; background:#5f5; transition:width .1s; }
+  #micbadge.warn { background:rgba(150,30,30,.85); border-color:#f66; }
+  #micbadge.warn i { display:none; }
+  body.clean #micbadge:not(.warn) { display:none; }
   /* ---- clean full-screen view ---- */
   body.clean #bar, body.clean #hud, body.clean .panel { display:none !important; }
   #hud b { color:var(--fg); font-weight:normal; }
@@ -212,6 +223,7 @@
 </div>
 
 <div id="hud"></div>
+<div id="micbadge" title="Mic status – tap to reconnect the mic"><span>🎙</span><i><b></b></i></div>
 
 <div id="bar" class="hide">
   <div id="tl" class="hide">
@@ -278,7 +290,8 @@
   <h3>camera</h3>
   <label>Mirror image cam <input id="mirror" type="checkbox" checked></label>
   <label>Record sound (mic) <input id="sound" type="checkbox" checked>
-    <small>On iPhone, switching the mic on pauses music playing in <i>other</i> apps (Spotify, Apple Music) – that's iOS, a web page can't stop it. To keep it playing, turn this off; better still, load the song in 🎚 → Music: it keeps playing, drives the mosh, and is recorded cleanly.</small></label>
+    <small>On iPhone, switching the mic on pauses music playing in <i>other</i> apps (Spotify, Apple Music) – that's iOS, a web page can't stop it. To keep it playing, turn this off; better still, load the song in 🎚 → Music: it keeps playing, drives the mosh, and is recorded cleanly.<br>
+    Or for room sound: start the mic first, then swipe down to Control Center and press play on Spotify. The 🎙 pill (top right) shows whether the mic is still live – if it turns red (muted / silent / stopped), iOS took the mic back: tap the pill to reconnect (that pauses Spotify again).</small></label>
 </div>
 
 <div id="fxpanel" class="panel">
@@ -1148,7 +1161,7 @@ registerProcessor('sonify', Sonify);
 const music = $('music');
 let actx = null, aDest = null, playBus = null, micBus = null, micRec = null, micMon = null, gP = null, gM = null, gS = null, scanPos = -1;
 let analyser = null, fbuf = new Uint8Array(1024), tbuf = new Float32Array(2048), anIn = null, musicLoaded = false;
-let micStream = null, micNode = null; const micUsers = new Set();
+let micStream = null, micNode = null, micAn = null; const micUsers = new Set();
 const c01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 
 // reverb / delay / chorus as parallel sends, with a limiter so big settings don't clip
@@ -1213,6 +1226,7 @@ function audioInit() {
   micRec = actx.createGain(); micMon = actx.createGain();
   micRec.gain.value = S.sound ? 1 : 0; micMon.gain.value = G.monitor ? 1 : 0;
   micBus.connect(micRec); micMon.connect(actx.destination);
+  micAn = actx.createAnalyser(); micAn.fftSize = 1024; micBus.connect(micAn);   // feeds the mic status pill
   analyser = actx.createAnalyser(); analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.6;
   fbuf = new Uint8Array(analyser.frequencyBinCount); tbuf = new Float32Array(analyser.fftSize);
   for (const el of [vA, vB, music]) actx.createMediaElementSource(el).connect(playBus);
@@ -1350,8 +1364,49 @@ async function ensureMic(user) {
     });
   } catch (e) { micUsers.delete(user); return false; }
   if (actx) { micNode = actx.createMediaStreamSource(micStream); micNode.connect(micBus); }
+  const tr = micStream.getAudioTracks()[0];
+  if (tr) for (const ev of ['mute', 'unmute', 'ended']) tr.addEventListener(ev, micBadge);
+  micQuietT = performance.now(); micBadge();
   return true;
 }
+// ---- mic status pill: tells you when iOS has taken the mic away (e.g. after you resume Spotify) ----
+let micQuietT = 0, micBuf = null, micFail = false;
+function micBadge() {
+  const el = $('micbadge');
+  if (!micStream) {
+    if (!micUsers.size) micFail = false;
+    el.className = micFail ? 'on warn' : ''; el.firstChild.textContent = '🎙 no mic · tap to retry'; return; }
+  micFail = false;
+  const tr = micStream.getAudioTracks()[0];
+  let txt = '🎙 live', warn = false, lvl = 0;
+  if (micAn) {
+    if (!micBuf) micBuf = new Float32Array(micAn.fftSize);
+    micAn.getFloatTimeDomainData(micBuf);
+    let sum = 0; for (let i = 0; i < micBuf.length; i++) sum += micBuf[i] * micBuf[i];
+    lvl = Math.sqrt(sum / micBuf.length);
+  }
+  const now = performance.now();
+  if (lvl > 1e-5 || !micAn || !actx || actx.state !== 'running') micQuietT = now;
+  if (!tr || tr.readyState === 'ended') { txt = '🎙 stopped · tap to reconnect'; warn = true; }
+  else if (tr.muted) { txt = '🎙 muted by iOS · tap to reconnect'; warn = true; }
+  else if (actx && actx.state !== 'running') { txt = '🎙 paused · tap'; warn = true; }
+  else if (now - micQuietT > 1500) { txt = '🎙 silent · tap to reconnect'; warn = true; }
+  el.className = 'on' + (warn ? ' warn' : '');
+  el.firstChild.textContent = txt;
+  el.querySelector('b').style.width = Math.min(100, Math.sqrt(lvl) * 220) + '%';
+}
+async function reconnectMic() {
+  if (!micStream && !micUsers.size) return;
+  const users = [...micUsers], old = micStream;
+  micStream = null; if (micNode) { micNode.disconnect(); micNode = null; }
+  if (old) stop(old);
+  if (actx && actx.state !== 'running') await actx.resume().catch(() => {});
+  let ok = false; for (const u of users) ok = await ensureMic(u) || ok;
+  if (!ok) { for (const u of users) micUsers.add(u); micFail = true; }   // keep the users so another tap retries
+  micBadge();
+}
+$('micbadge').onclick = reconnectMic;
+setInterval(micBadge, 250);
 function releaseMic(user) {
   micUsers.delete(user);
   if (micUsers.size || !micStream) return;

@@ -198,7 +198,8 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Same cam | take a still and mosh it with the **same** camera's motion; ⇄ Flip picks front or rear |
 | Same-cam time lag (⚙) | in Same cam (or with a lone camera) the picture is the camera itself N seconds ago (0–4 s) instead of a still, moshed by the live motion: an echo of yourself bleeding through. 0 = the still |
 | 📸 Resnap | grab a new still (snap and same-cam modes) |
-| ● Rec / ⤓ Still | save a video (mp4/webm, with mic sound; turn off in ⚙) or a PNG. Music playing in the app keeps playing when the mic switches on. On iPhone the mic does pause music in *other* apps; turn off Record sound, or load the song in 🎚 Music instead |
+| ● Rec / ⤓ Still | save a video (mp4/webm, with mic sound; turn off in ⚙) or a PNG. Music playing in the app keeps playing when the mic switches on. On iPhone the mic does pause music in *other* apps; turn off Record sound, load the song in 🎚 Music, or start the mic and then resume Spotify from Control Center |
+| 🎙 pill (top right) | shows while the mic is on: **live** with a level bar, or red **muted by iOS / silent / stopped** when iOS has taken the mic away (e.g. after you resume another app's music). Tap it to reconnect the mic |
 | tap the picture | hides all the controls for a clean full-screen view; tap again to bring them back (with a panel open, a tap just closes it) |
 | ∅ | clear all effects: mosh off, artifacts, reverb/delay/chorus, pitch and routes all zeroed. ↶ undoes it |
 | 🎲 / ↶ | randomize the effects (mosh settings, artifacts, sound strength, 1–3 random routes); ↶ steps back through earlier rolls |
