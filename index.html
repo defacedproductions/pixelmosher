@@ -204,6 +204,30 @@
   .tlrow.trim button { padding:6px 11px; font-size:12.5px; }
   .tlrow.trim { margin-top:-2px; }
   #trY:not(:disabled) { color:#2ee6ff; border-color:#2ee6ff; }
+
+  /* ---- double exposure ---- */
+  #dxc { position:fixed; inset:0; width:100%; height:100%; z-index:1; touch-action:none; background:#000; }
+  #dxbar { position:fixed; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom,0px)); z-index:4;
+    display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:24px;
+    background:var(--glass); -webkit-backdrop-filter:blur(18px) saturate(1.4); backdrop-filter:blur(18px) saturate(1.4);
+    border:1px solid var(--line); box-shadow:0 12px 40px rgba(0,0,0,.55); }
+  #dxbar button { user-select:none; -webkit-user-select:none; }
+  #dxbar .seg { display:flex; justify-content:center; }
+  #dxbar .seg button { border-radius:0; padding:8px 12px; font-size:12.5px; }
+  #dxbar .seg button:first-child { border-radius:999px 0 0 999px; }
+  #dxbar .seg button:last-child { border-radius:0 999px 999px 0; border-left:none; }
+  #dxbar .dxrow { display:flex; gap:10px; align-items:center; }
+  #dxbar .dxrow select { flex:none; max-width:46%; padding:8px 28px 8px 12px; font-size:13px; }
+  #dxbar .dxrow input[type=range] { flex:1; min-width:0; }
+  #dxbar .dxrow output { color:var(--acc); font-size:12px; min-width:4ch; text-align:right; }
+  #dxshoot { min-width:120px; }
+  #dxshoot:not(:disabled) { background:var(--acc); border-color:var(--acc); color:#0b0b0e; box-shadow:0 0 18px rgba(255,46,136,.45); }
+  #dxhud { position:fixed; top:calc(env(safe-area-inset-top,0px) + 8px); left:10px; z-index:4; max-width:calc(100% - 20px);
+    padding:6px 12px; border-radius:999px; background:rgba(8,8,12,.6); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    font-size:11.5px; color:var(--dim); pointer-events:none; border:1px solid rgba(255,255,255,.06); }
+  #dxhud b { color:var(--fg); font-weight:normal; }
+  #dxhud:empty { display:none; }
+  body.dxclean #dxbar, body.dxclean #dxhud { display:none; }
 </style>
 </head>
 <body>
@@ -219,11 +243,39 @@
   <h1>pixel<span>mosher</span></h1>
   <p>One picture, someone else's motion. The movement in one source drags the pixels of another around until they melt.</p>
   <button id="go" class="card hot"><b>Live cameras</b><span>The rear camera's motion moshes the front camera, live.</span></button>
+  <button id="dx" class="card"><b>Double exposure</b><span>Blend two pictures: front and rear cameras at once, or one shot and then another.</span></button>
   <button id="vid" class="card"><b>Video mosh</b><span>Mosh a video or photo with the motion of another video, or a song.</span></button>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 53 · apply in/out</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 54 · double exposure</p>
 </div>
 
+
+<canvas id="dxc" class="hide"></canvas>
+<div id="dxhud" class="hide"></div>
+<div id="dxbar" class="hide">
+  <div class="seg"><button id="dxk0" title="Front and rear cameras blended live, both at once">Front + rear</button><button id="dxk1" title="Traditional: take one shot, then a second one on top">Two shots</button></div>
+  <div class="dxrow">
+    <select id="dxblend" title="How the two pictures mix">
+      <option value="screen">screen</option><option value="lighter">add</option><option value="lighten">lighten</option>
+      <option value="source-over">normal</option>
+      <option value="multiply">multiply</option><option value="darken">darken</option>
+      <option value="overlay">overlay</option><option value="soft-light">soft light</option><option value="hard-light">hard light</option>
+      <option value="difference">difference</option><option value="exclusion">exclusion</option>
+      <option value="color-dodge">colour dodge</option><option value="color-burn">colour burn</option>
+      <option value="luminosity">luminosity</option><option value="color">colour</option>
+    </select>
+    <input id="dxmix" type="range" min="0" max="1" step="0.01" value="1" title="How strong the top picture is"><output id="o_dxmix"></output>
+  </div>
+  <div class="grp">
+    <button id="dxcam" title="Which camera is live">⇄ Rear</button>
+    <button id="dxswap" title="Swap which picture is on top (changes overlay, soft light, dodge…)">⇅ Swap</button>
+    <button id="dxshoot">📸 Shoot</button>
+    <button id="dxredo" class="hide" title="Take the second shot again">↺ Shot 2</button>
+    <button id="dxreset" class="hide" title="Start again from the first shot">↺ Start over</button>
+    <button id="dxsave" class="hide">⤓ Save</button>
+    <button id="dxmenu" title="Back to the start screen">☰</button>
+  </div>
+</div>
 <div id="vsetup" class="screen hide">
   <h2>video mosh</h2>
   <p>The motion video's movement smears the picture.</p>
@@ -2835,6 +2887,189 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveL
     $('preset').value = o.G && o.G.routes && o.G.routes.length ? '' : 'off';
   }
   updButtons(); fillAll();
+
+// ---------- double exposure ----------
+// Its own screen: a 2D canvas that blends two layers with canvas blend modes.
+//  Front + rear: both cameras live at once (bottom = rear, top = front); 📸 freezes both.
+//  Two shots: 📸 takes shot 1, then the live camera shows over it until 📸 takes shot 2.
+// Phones that can only run one camera at a time fall back to Two shots.
+const DXK = 'pixelmosher.dx';
+const dxc = $('dxc'), dctx = dxc.getContext('2d');
+let DX = { kind:0, blend:'screen', mix:1, cam:'rear', swap:false };
+try { Object.assign(DX, JSON.parse(localStorage.getItem(DXK) || '{}')); } catch (e) {}
+const dxSave = () => { try { localStorage.setItem(DXK, JSON.stringify(DX)); } catch (e) {} };
+let dxOn = false, dxDual = null, dxBusy = false, dxRaf = 0;
+let dxA = null, dxB = null;        // captured shots: { c:canvas } (front shots are stored mirrored)
+const DXQ = { width:{ ideal:1920 }, height:{ ideal:1080 }, frameRate:{ ideal:30 } };
+const DXQ2 = { width:{ ideal:1280 }, height:{ ideal:720 }, frameRate:{ ideal:30 } };
+const dxHud = t => { $('dxhud').innerHTML = t; };
+
+// draw a source to cover w×h (mirrored for the live front camera)
+function dxCover(ctx, src, w, h, mirror) {
+  const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height;
+  if (!sw || !sh) return false;
+  const k = Math.max(w / sw, h / sh), dw = sw * k, dh = sh * k;
+  ctx.save();
+  if (mirror) { ctx.translate(w, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(src, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  ctx.restore();
+  return true;
+}
+// a captured copy of a camera frame, mirrored if it's the front camera
+function dxGrab(video, mirror) {
+  const c = document.createElement('canvas');
+  c.width = video.videoWidth; c.height = video.videoHeight;
+  dxCover(c.getContext('2d'), video, c.width, c.height, mirror);
+  return c;
+}
+// the two layers right now: [bottom, top], each { src, mirror } or null
+function dxLayers() {
+  let a, b;
+  if (DX.kind === 0 && dxDual) {
+    a = dxA ? { src:dxA } : { src:vR }; b = dxB ? { src:dxB } : { src:vF, mirror:true };
+  } else {
+    const live = { src:vR, mirror:DX.cam === 'front' };
+    a = dxA ? { src:dxA } : live; b = dxA ? (dxB ? { src:dxB } : live) : null;
+  }
+  return DX.swap && b ? [b, a] : [a, b];
+}
+function dxCompose(ctx, w, h) {
+  const [a, b] = dxLayers();
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+  if (a) dxCover(ctx, a.src, w, h, a.mirror);
+  if (b) {
+    ctx.globalCompositeOperation = DX.blend; ctx.globalAlpha = DX.mix;
+    dxCover(ctx, b.src, w, h, b.mirror);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  }
+}
+function dxSize() {
+  const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
+  if (dxc.width !== w || dxc.height !== h) { dxc.width = w; dxc.height = h; }
+}
+function dxLoop() {
+  if (!dxOn) return;
+  dxRaf = requestAnimationFrame(dxLoop);
+  if (dxBusy) return;
+  dxSize(); dxCompose(dctx, dxc.width, dxc.height);
+}
+function dxUI() {
+  const two = DX.kind === 1 || !dxDual, done = DX.kind === 0 && dxDual ? !!dxA : !!dxB;
+  $('dxk0').classList.toggle('on', DX.kind === 0); $('dxk1').classList.toggle('on', DX.kind === 1);
+  $('dxblend').value = DX.blend; $('dxmix').value = DX.mix; $('o_dxmix').textContent = Math.round(DX.mix * 100) + '%'; fillRange($('dxmix'));
+  $('dxcam').textContent = DX.cam === 'front' ? '⇄ Front' : '⇄ Rear';
+  $('dxcam').classList.toggle('hide', !two || done);
+  $('dxshoot').classList.toggle('hide', done);
+  $('dxshoot').textContent = two ? (dxA ? '📸 Shot 2' : '📸 Shot 1') : '📸 Shoot';
+  $('dxredo').classList.toggle('hide', !(two && done));
+  $('dxreset').classList.toggle('hide', !(dxA || done));
+  $('dxreset').textContent = two ? '↺ Start over' : '↺ Live';
+  $('dxsave').classList.toggle('hide', !done);
+  const bl = $('dxblend').selectedOptions[0].textContent;
+  dxHud(done ? `double exposure · <b>${bl}</b> · ⤓ save, or change the blend`
+    : two ? (dxA ? `shot 1 taken · <b>line up shot 2</b> (${DX.cam} cam)` : `two shots · <b>frame shot 1</b> (${DX.cam} cam)`)
+    : `front + rear live · <b>${bl}</b>`);
+}
+// open the cameras for the current kind
+async function dxCams() {
+  dxBusy = true;
+  try {
+    stopCams(); await sleep(150);
+    if (DX.kind === 0) {
+      if (dxDual !== false) {
+        dxHud('starting both cameras…');
+        try {
+          frontStream = await gum({ ...DXQ2, facingMode:'user' }); await attach(vF, frontStream);
+          rearStream = await openRear(devId(frontStream)); if (rearStream) await attach(vR, rearStream);
+          const [a, b] = await Promise.all([alive(vF, frontStream), alive(vR, rearStream)]);
+          dxDual = !!(a && b);
+        } catch (e) { dxDual = false; }
+        if (dxDual) return;
+        stopCams(); await sleep(200);
+      }
+      // one camera at a time: front + rear becomes rear shot, then front shot
+      if (!dxA) DX.cam = 'rear';
+    }
+    rearStream = await gum({ ...DXQ, ...(DX.cam === 'front' ? { facingMode:'user' } : { facingMode:{ exact:'environment' } }) })
+      .catch(() => gum({ ...DXQ, facingMode:'user' }));
+    await attach(vR, rearStream);
+  } finally { dxBusy = false; dxUI(); }
+}
+async function dxStart() {
+  const msg = $('msg');
+  if (!window.isSecureContext || !navigator.mediaDevices) { msg.textContent = 'Camera access needs HTTPS (or localhost).'; return; }
+  $('dx').disabled = true; msg.textContent = 'Asking for camera access…';
+  stopCams(); mode = null; dxA = dxB = null;
+  try {
+    dxOn = true;
+    $('start').classList.add('hide');
+    for (const id of ['dxc', 'dxbar', 'dxhud']) $(id).classList.remove('hide');
+    dxUI(); dxLoop();
+    await dxCams();
+    msg.textContent = '';
+    if (DX.kind === 0 && !dxDual) dxHud('this phone runs one camera at a time · <b>shot 1: rear, then shot 2: front</b>');
+  } catch (e) {
+    console.error(e); dxExit();
+    msg.textContent = (e && e.name === 'NotAllowedError') ? 'Camera permission was denied.' : 'Could not start: ' + (e.message || e);
+  }
+  $('dx').disabled = false;
+}
+function dxExit() {
+  dxOn = false; cancelAnimationFrame(dxRaf); stopCams(); dxA = dxB = null;
+  document.body.classList.remove('dxclean');
+  for (const id of ['dxc', 'dxbar', 'dxhud']) $(id).classList.add('hide');
+  $('start').classList.remove('hide');
+}
+$('dx').onclick = dxStart;
+$('dxmenu').onclick = () => { dxExit(); $('msg').textContent = ''; };
+const dxKind = k => async () => {
+  if (dxBusy || DX.kind === k) return;
+  DX.kind = k; dxA = dxB = null; dxSave(); dxUI();
+  await dxCams();
+  if (k === 0 && !dxDual) dxHud('this phone runs one camera at a time · <b>shot 1: rear, then shot 2: front</b>');
+};
+$('dxk0').onclick = dxKind(0); $('dxk1').onclick = dxKind(1);
+$('dxblend').onchange = () => { DX.blend = $('dxblend').value; dxSave(); dxUI(); };
+$('dxmix').oninput = () => { DX.mix = +$('dxmix').value; $('o_dxmix').textContent = Math.round(DX.mix * 100) + '%'; fillRange($('dxmix')); };
+$('dxmix').onchange = dxSave;
+$('dxswap').onclick = () => { DX.swap = !DX.swap; dxSave(); dxHud(DX.swap ? 'layers swapped' : 'layers back'); setTimeout(dxUI, 900); };
+$('dxcam').onclick = async () => { if (dxBusy) return; DX.cam = DX.cam === 'front' ? 'rear' : 'front'; dxSave(); await dxCams(); };
+$('dxshoot').onclick = async () => {
+  if (dxBusy) return;
+  if (DX.kind === 0 && dxDual) {
+    if (!vR.videoWidth || !vF.videoWidth) return;
+    dxA = dxGrab(vR, false); dxB = dxGrab(vF, true); stopCams();
+  } else {
+    if (!vR.videoWidth) return;
+    const shot = dxGrab(vR, DX.cam === 'front');
+    if (!dxA) {
+      dxA = shot;
+      // front + rear on a one-camera phone: the second shot is the other camera
+      if (DX.kind === 0) { DX.cam = 'front'; await dxCams(); }
+    } else { dxB = shot; stopCams(); }
+  }
+  flash(); dxUI();
+};
+$('dxredo').onclick = async () => { if (dxBusy) return; dxB = null; await dxCams(); };
+$('dxreset').onclick = async () => { if (dxBusy) return; dxA = dxB = null; await dxCams(); };
+// save at full size: the screen's shape, as big as the sharpest shot allows
+$('dxsave').onclick = () => {
+  const [a, b] = dxLayers(), src = [a, b].filter(Boolean).map(l => l.src);
+  const big = Math.min(3000, Math.max(...src.map(s => Math.max(s.width, s.height))));
+  const asp = innerWidth / innerHeight, c = document.createElement('canvas');
+  if (asp < 1) { c.height = big; c.width = Math.round(big * asp); } else { c.width = big; c.height = Math.round(big / asp); }
+  dxCompose(c.getContext('2d'), c.width, c.height);
+  c.toBlob(bl => bl && download(bl, `double-exposure-${stamp()}.jpg`), 'image/jpeg', 0.92);
+  dxHud('saved');
+  setTimeout(dxUI, 1200);
+};
+function flash() {
+  dxc.style.transition = 'none'; dxc.style.filter = 'brightness(2.5)';
+  requestAnimationFrame(() => { dxc.style.transition = 'filter .35s'; dxc.style.filter = ''; });
+}
+// tap the picture to hide / show the controls
+dxc.addEventListener('pointerdown', () => document.body.classList.toggle('dxclean'));
 })();
 })();
 </script>

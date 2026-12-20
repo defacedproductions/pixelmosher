@@ -96,6 +96,20 @@ Video mosh has a timeline under the picture (pink = moshing, yellow line = stren
 - **✕** deletes the selected dot or section.
 - With "holds its first frame", the picture freezes at each In point.
 
+## Double exposure
+
+**Double exposure** on the start screen blends two pictures into one.
+
+- **Front + rear**: both cameras live at once, the front (selfie, mirrored) blended over the rear. 📸 freezes both.
+  Phones that can only run one camera at a time switch to taking a rear shot, then a front shot.
+- **Two shots**: the traditional way. 📸 Shot 1, then the live camera shows over it while you line up
+  📸 Shot 2. **⇄ Rear / Front** picks the camera for each shot. **↺ Shot 2** retakes the second, **↺ Start over** both.
+- **Blend**: screen (the classic film look), add, lighten, normal, multiply, darken, overlay, soft light, hard light,
+  difference, exclusion, colour dodge, colour burn, luminosity, colour. The slider sets how strong the top picture is.
+  **⇅ Swap** puts the other picture on top (changes overlay, soft light, dodge and burn).
+- Blend and strength can be changed after both shots. **⤓ Save** saves a full-size JPEG in the screen's shape.
+- Tap the picture to hide the controls. Your mode, blend, strength and camera are remembered.
+
 ## Glitch routing (🎚)
 
 Sound and picture glitch each other. The 🎚 panel connects **signals** to **targets**:
