@@ -246,7 +246,7 @@
   <button id="dx" class="card"><b>Double exposure</b><span>Blend two pictures: front and rear cameras at once, or one shot and then another.</span></button>
   <button id="vid" class="card"><b>Video mosh</b><span>Mosh a video or photo with the motion of another video, or a song.</span></button>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 54 · double exposure</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 55 · double exposure: live blend for shot 2</p>
 </div>
 
 
@@ -2933,14 +2933,26 @@ function dxLayers() {
   }
   return DX.swap && b ? [b, a] : [a, b];
 }
+// A live camera is first copied into its own canvas, then blended from there:
+// iOS can skip the blend mode when a video is drawn straight onto the canvas.
+const dxTmp = [document.createElement('canvas'), document.createElement('canvas')];
+function dxDraw(ctx, l, w, h, i) {
+  if (!(l.src instanceof HTMLVideoElement)) return dxCover(ctx, l.src, w, h, l.mirror);
+  const t = dxTmp[i];
+  if (t.width !== w || t.height !== h) { t.width = w; t.height = h; }
+  const tc = t.getContext('2d');
+  tc.fillStyle = '#000'; tc.fillRect(0, 0, w, h);
+  dxCover(tc, l.src, w, h, l.mirror);
+  ctx.drawImage(t, 0, 0);
+}
 function dxCompose(ctx, w, h) {
   const [a, b] = dxLayers();
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
-  if (a) dxCover(ctx, a.src, w, h, a.mirror);
+  if (a) dxDraw(ctx, a, w, h, 0);
   if (b) {
     ctx.globalCompositeOperation = DX.blend; ctx.globalAlpha = DX.mix;
-    dxCover(ctx, b.src, w, h, b.mirror);
+    dxDraw(ctx, b, w, h, 1);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   }
 }
