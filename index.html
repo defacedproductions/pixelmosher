@@ -278,7 +278,7 @@
   <button id="wpgo" class="card"><b>Writing prompts</b><span>Press 🎲 for a random writing brief: form, length, genre, and a few twists to work with.</span></button>
   <button id="vid" class="card"><b>Video mosh</b><span>Mosh a video or photo with the motion of another video, or a song.</span></button>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 72 · video stacker</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 73 · stacker: clean sound</p>
 </div>
 
 
@@ -4603,6 +4603,9 @@ $('wpmenu').onclick = () => { $('wp').classList.add('hide'); $('start').classLis
 const VS = [$('vS1'), $('vS2'), $('vS3')];
 let vsOn = false, vsSrc = [null, null, null], vsFiles = [null, null, null], vsURL = [];
 let vsT = 0, vsD = 10, vsPlaying = false, vsLast = 0, vsHudT = 0, vsRec = null, vsActx = null, vsDest = null, vsNodes = new Map();
+// the clock follows one video (the one you hear, else the first video) and never seeks it while playing, so its sound
+// plays untouched; the other layers are nudged to follow it
+let vsMaster = null, vsPrevM = 0, vsSnd = null;
 const vsVid = i => vsSrc[i] instanceof HTMLVideoElement ? vsSrc[i] : null;
 const vsOk = () => vsFiles[0] && vsFiles[1];
 for (let i = 0; i < 3; i++) $('vsf' + (i + 1)).onchange = e => { vsFiles[i] = e.target.files[0] || null; $('vsstart').disabled = !vsOk(); };
@@ -4629,17 +4632,12 @@ $('vsstart').onclick = async () => {
     const len = $('vslen').value;
     vsD = !durs.length ? 10 : len === 'longest' ? Math.max(...durs) : len === 'shortest' ? Math.min(...durs) : (vsVid(0) ? vsVid(0).duration : Math.max(...durs));
     if (vsSrc[2] && DX.mix3 === 0) DX.mix3 = .5;          // a third layer starts half strength
-    // sound: one layer's audio, through an audio graph so a render can record it
-    vsActx = vsActx || new (window.AudioContext || window.webkitAudioContext)();
-    if (vsActx.state === 'suspended') await vsActx.resume();
-    vsDest = vsDest || vsActx.createMediaStreamDestination();
+    // sound: one layer's audio, played straight from the video (it only goes through the audio engine for a render)
     for (const n of vsNodes.values()) n.disconnect();
     const si = +$('vssnd').value, sv = si >= 0 ? vsVid(si) : null;
     VS.forEach(v => v.muted = true);
-    if (sv) {
-      if (!vsNodes.has(sv)) vsNodes.set(sv, vsActx.createMediaElementSource(sv));
-      const n = vsNodes.get(sv); n.connect(vsActx.destination); n.connect(vsDest); sv.muted = false;
-    }
+    vsSnd = sv; vsMaster = sv || VS.find((v, i) => vsVid(i)) || null;
+    if (sv) { sv.muted = false; if (vsNodes.has(sv)) vsNodes.get(sv).connect(vsActx.destination); }
     vsOn = true; dxOn = true; vsT = 0; vsPlaying = false;
     $('vsset').classList.add('hide'); $('vsmsg').textContent = '';
     for (const id of ['dxc', 'dxbar', 'dxhud', 'vsrow', 'vsrender', 'vsfiles']) $(id).classList.remove('hide');
@@ -4652,22 +4650,30 @@ $('vsstart').onclick = async () => {
 function vsSeek(t) {
   vsT = Math.max(0, Math.min(vsD, t));
   VS.forEach((v, i) => { if (vsVid(i)) { const d = v.duration || 1; v.currentTime = vsT % d; } });
+  if (vsMaster) vsPrevM = vsT % (vsMaster.duration || 1);
 }
 function vsSetPlay(on) {
-  vsPlaying = on; vsLast = performance.now();
+  vsPlaying = on; vsLast = performance.now(); if (vsMaster) vsPrevM = vsMaster.currentTime;
   VS.forEach((v, i) => { if (vsVid(i)) on ? v.play().catch(() => {}) : v.pause(); });
   $('vsplay').textContent = on ? '❚❚' : '▶';
 }
 function vsTick(now) {
   if (vsPlaying) {
-    vsT += (now - vsLast) / 1000; vsLast = now;
+    if (vsMaster) {
+      // advance by how far the leading video actually played (it may loop if shorter than the stack)
+      const cur = vsMaster.currentTime, d = vsMaster.duration || 1;
+      let dt = cur - vsPrevM; if (dt < -d / 2) dt += d;
+      if (dt < 0 || dt > 1 || vsMaster.seeking) dt = 0;
+      vsT += dt; vsPrevM = cur;
+    } else vsT += (now - vsLast) / 1000;
+    vsLast = now;
     if (vsT >= vsD) {
       if (vsRec) { vsT = vsD; vsSetPlay(false); vsRec.stop(); }
       else vsSeek(0);                                   // the preview loops
     }
-    // keep each video in step with the clock (shorter ones loop)
-    VS.forEach((v, i) => { if (!vsVid(i) || v.seeking) return; const want = vsT % (v.duration || 1);
-      if (Math.abs(v.currentTime - want) > .3 && Math.abs(v.currentTime - want) < (v.duration || 1) - .3) v.currentTime = want; });
+    // the other layers follow the leading video (shorter ones loop); it is never seeked mid-play
+    VS.forEach((v, i) => { if (!vsVid(i) || v === vsMaster || v.seeking) return; const d = v.duration || 1, want = vsT % d;
+      const off = Math.abs(v.currentTime - want); if (off > .4 && off < d - .4) v.currentTime = want; });
   }
   if (now - vsHudT > 200) { vsHudT = now; vsUI(true); }
 }
@@ -4689,7 +4695,19 @@ $('vsrender').onclick = async () => {
   if (!window.MediaRecorder || !dxc.captureStream) { dxHud('recording is not supported in this browser'); return; }
   vsSetPlay(false); vsSeek(0);
   await Promise.all(VS.map((v, i) => vsVid(i) && v.seeking ? new Promise(r => v.addEventListener('seeked', r, { once:true })) : 0));
-  const stream = dxc.captureStream(30), au = +$('vssnd').value >= 0 && vsVid(+$('vssnd').value) ? vsDest.stream.getAudioTracks() : [];
+  // to record the sound, the layer's audio is routed through the audio engine (only from the first render on)
+  let au = [];
+  if (vsSnd) {
+    try {
+      vsActx = vsActx || new (window.AudioContext || window.webkitAudioContext)();
+      if (vsActx.state === 'suspended') await vsActx.resume();
+      vsDest = vsDest || vsActx.createMediaStreamDestination();
+      if (!vsNodes.has(vsSnd)) vsNodes.set(vsSnd, vsActx.createMediaElementSource(vsSnd));
+      const n = vsNodes.get(vsSnd); n.disconnect(); n.connect(vsActx.destination); n.connect(vsDest);
+      au = vsDest.stream.getAudioTracks();
+    } catch (e) { console.error(e); }
+  }
+  const stream = dxc.captureStream(30);
   au.forEach(t => stream.addTrack(t));
   const types = au.length ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm']
                           : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];

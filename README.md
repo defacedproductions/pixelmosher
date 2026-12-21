@@ -133,6 +133,8 @@ Video mosh has a timeline under the picture (pink = moshing, yellow line = stren
   **🎞 Finish** with tone, contrast, grain, plate marks, vignette and the looks. The settings are shared with double exposure.
 - **▶ / ❚❚** plays and pauses (the preview loops), the slider scrubs. **● Render** plays it from the start and saves
   a video with the sound; **■ Stop** ends it early. **⟲ Files** picks different videos.
+- The layer you hear leads: playback follows it and it is never jumped, so its sound plays clean; the other layers
+  follow it. Its sound only goes through the audio engine once you render (to record it).
 
 ## Writing prompts
 
