@@ -122,7 +122,8 @@ Video mosh has a timeline under the picture (pink = moshing, yellow line = stren
   the form (words, lines, pages, minutes aloud, messages…), and a **genre**.
 - Then extras, as many as **Detail** says (light 2, medium 4, rich 6, everything): character (one description at most: "a dog",
   "a nervous postman", "a night-shift paramedic who needs to get home", a secret, a quirk, a pair, or a villain: hitmen,
-  con artists, poisoners, forgers and other nefarious types), setting (place and time), an object that must appear, voice / point of view, tone, a constraint, a first
+  con artists, poisoners, forgers and other nefarious types), a physical trait for them (65 to draw from: a gold front tooth, a
+  limp, a voice like gravel…; it only appears alongside a character), setting (place and time), an object that must appear, voice / point of view, tone, a constraint, a first
   line, theme, how it ends, three words to use, and a time limit.
 - **Kind** narrows the form to prose, poems, scripts or odd forms.
 - **🔒** keeps a line when you randomise; **↻** rerolls just that line. **← Back** goes to the previous prompt,

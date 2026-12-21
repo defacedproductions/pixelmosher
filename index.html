@@ -270,7 +270,7 @@
   <button id="wpgo" class="card"><b>Writing prompts</b><span>Press 🎲 for a random writing brief: form, length, genre, and a few twists to work with.</span></button>
   <button id="vid" class="card"><b>Video mosh</b><span>Mosh a video or photo with the motion of another video, or a song.</span></button>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 60 · one-line characters, villains</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 61 · physical traits</p>
 </div>
 
 
@@ -316,7 +316,7 @@
 <div id="wp" class="screen hide">
   <h2>writing prompts</h2>
   <div id="wprow">
-    <label>Detail <select id="wpdet"><option value="2">light</option><option value="4">medium</option><option value="6">rich</option><option value="11">everything</option></select></label>
+    <label>Detail <select id="wpdet"><option value="2">light</option><option value="4">medium</option><option value="6">rich</option><option value="12">everything</option></select></label>
     <label>Kind <select id="wpkind"><option value="any">anything</option><option value="prose">prose</option><option value="poem">poems</option><option value="script">scripts</option><option value="odd">odd forms</option></select></label>
   </div>
   <div id="wpcard"></div>
@@ -3344,6 +3344,19 @@ const EVIL = ['is planning a murder', 'poisons people who are rude to them', 'la
   'keeps a list of everyone who ever wronged them', 'is stealing a dead man’s identity', 'runs the town from the back of a chip shop',
   'has a body in the boot', 'never leaves witnesses', 'collects other people’s secrets', 'is selling the village to developers',
   'started a fire to cover a theft', 'has been impersonating a doctor for ten years', 'smiles too much at funerals'];
+// a physical trait for the character (its own line)
+const TRAITS = ['a scar through one eyebrow', 'a gold front tooth', 'one blue eye and one brown', 'a stammer', 'a limp',
+  'hands that never stop shaking', 'freckles everywhere', 'a shaved head', 'waist-length silver hair', 'a missing finger',
+  'very long fingers', 'an enormous moustache', 'a crooked nose, broken twice', 'a lisp', 'a booming laugh', 'a whisper of a voice',
+  'six foot seven', 'barely five foot', 'a tattoo of a name crossed out', 'a hearing aid', 'a prosthetic leg', 'a wheelchair covered in stickers',
+  'thick glasses', 'a squint', 'a birthmark shaped like a country', 'burn scars on both hands', 'a nervous blink', 'perfect teeth',
+  'nicotine-yellow fingers', 'chewed fingernails', 'a permanent tan line from a watch', 'a white streak in dark hair', 'a cleft chin',
+  'a voice like gravel', 'a broken arm in a cast', 'a pierced everything', 'bright red hair', 'no eyebrows', 'a hunched back',
+  'a dancer’s posture', 'a boxer’s ears', 'calloused hands', 'a smell of lavender', 'a smell of engine oil', 'a constant cough',
+  'mismatched socks, always', 'an eyepatch', 'a glass eye', 'very pale skin that burns in seconds', 'a beard with something living in it',
+  'a gap between the front teeth', 'a cane with a silver handle', 'one ear pierced eleven times', 'a face everyone forgets',
+  'a face everyone thinks they recognise', 'dimples', 'huge hands', 'tiny feet', 'a sunburnt nose', 'a pencil behind one ear',
+  'a sling', 'a black eye', 'hair dyed a different colour every week', 'a tremor in the left hand', 'a whistle when they say “s”'];
 const an = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
 const who = () => Math.random() < .5 ? pick(WHO) : pick(WHO2);
 // each shape gives at most one description
@@ -3394,6 +3407,7 @@ const LINES = [
   { k:'len', t:'Length', core:true, g:(st, P) => { const f = FORMS.find(f => f[0] === P.form) || FORMS[0]; return pick(f[2]); } },
   { k:'genre', t:'Genre', core:true, g:() => pick(GENRES) },
   { k:'who', t:'Character', g:() => character() },
+  { k:'look', t:'Physical trait', g:() => pick(TRAITS) },
   { k:'where', t:'Setting', g:() => `${pick(PLACES)}, ${pick(TIMES)}` },
   { k:'obj', t:'Must include', g:() => pick(OBJECTS) },
   { k:'pov', t:'Voice', g:() => pick(POV) },
@@ -3415,7 +3429,10 @@ function extras(P) {
   const ex = LINES.filter(l => !l.core);
   const lockd = ex.filter(l => st.locks[l.k] && P[l.k] != null).map(l => l.k);
   const rest = ex.map(l => l.k).filter(k => !lockd.includes(k)).sort(() => Math.random() - .5);
-  return [...lockd, ...rest].slice(0, Math.max(+st.det, lockd.length));
+  const out = [...lockd, ...rest].slice(0, Math.max(+st.det, lockd.length));
+  // a physical trait only shows with a character to belong to
+  if (out.includes('look') && !out.includes('who')) out[out.indexOf('look')] = 'who';
+  return out;
 }
 function roll(only) {
   const old = st.cur || { P:{}, show:[] }, P = { ...old.P };
