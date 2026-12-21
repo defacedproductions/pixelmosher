@@ -191,6 +191,9 @@ The text, method and kept strips are remembered.
 - The layer you hear leads: playback follows it and it is never jumped, so its sound plays clean; the other layers
   follow it. Its sound only goes through the audio engine once you render (to record it).
 
+- **⚡ Resync glitch** (next to the scrubber): the old wobbly playback on purpose. The layers keep snapping back
+  to a wall clock, sound included, so the audio skips, stutters and repeats like a scratched CD, and renders that way. Remembered.
+
 ## Writing prompts
 
 **Writing prompts** on the start screen: press **🎲 Randomise** for a writing brief.
