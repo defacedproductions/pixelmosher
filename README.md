@@ -123,6 +123,17 @@ Video mosh has a timeline under the picture (pink = moshing, yellow line = stren
   noir silhouette, dreamy, wet plate, tintype portrait, daguerreotype, bleach bypass, clean colour.
 - Tap the picture to hide the controls. Your mode, blend, strength and camera are remembered.
 
+## Video stacker
+
+**Video stacker** on the start screen layers your own videos (or photos) with the double exposure blender.
+
+- Pick a **bottom layer** (it sets the picture's shape), a **second layer** and an optional **third**. Photos work too.
+- **Length**: the bottom layer's, the longest (shorter ones loop) or the shortest. **Sound from**: one layer, or none.
+- The same controls as double exposure: both blends and strengths (including the dark modes), **⇅ Swap**, and
+  **🎞 Finish** with tone, contrast, grain, plate marks, vignette and the looks. The settings are shared with double exposure.
+- **▶ / ❚❚** plays and pauses (the preview loops), the slider scrubs. **● Render** plays it from the start and saves
+  a video with the sound; **■ Stop** ends it early. **⟲ Files** picks different videos.
+
 ## Writing prompts
 
 **Writing prompts** on the start screen: press **🎲 Randomise** for a writing brief.

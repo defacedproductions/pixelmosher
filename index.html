@@ -194,7 +194,8 @@
   .opt { width:min(340px,100%); display:flex; justify-content:space-between; align-items:center; gap:10px; white-space:nowrap; position:relative; }
   .row { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; position:relative; }
   #vgo:not(:disabled) { background:var(--acc); border-color:var(--acc); color:#0b0b0e; box-shadow:0 0 18px rgba(255,46,136,.45); }
-  #vgo, #vback { min-width:110px; }
+  #vgo, #vback, #vsstart, #vsback { min-width:110px; }
+  #vsstart:not(:disabled) { background:var(--acc); border-color:var(--acc); color:#0b0b0e; box-shadow:0 0 18px rgba(255,46,136,.45); }
 
   /* ---- timeline ---- */
   #tl { display:flex; flex-direction:column; gap:8px; }
@@ -247,6 +248,8 @@
   #dxfin.hide { display:none !important; }
   #dxbar .dxrow output { color:var(--acc); font-size:12px; min-width:4ch; text-align:right; }
   #dxshoot { min-width:120px; }
+  #vsrow button { flex:none; width:42px; height:38px; padding:0; }
+  #vsrender.on { background:#ff3b3b; border-color:#ff3b3b; color:#fff; box-shadow:0 0 18px rgba(255,59,59,.55); animation:pulse 1.2s infinite; }
   #dxshoot:not(:disabled) { background:var(--acc); border-color:var(--acc); color:#0b0b0e; box-shadow:0 0 18px rgba(255,46,136,.45); }
   #dxhud { position:fixed; top:calc(env(safe-area-inset-top,0px) + 8px); left:10px; z-index:4; max-width:calc(100% - 20px);
     padding:6px 12px; border-radius:999px; background:rgba(8,8,12,.6); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
@@ -263,6 +266,7 @@
 <video id="vRear" playsinline muted autoplay></video>
 <video id="vA" playsinline muted loop preload="auto"></video>
 <video id="vB" playsinline muted preload="auto"></video>
+<video id="vS1" playsinline muted loop preload="auto"></video><video id="vS2" playsinline muted loop preload="auto"></video><video id="vS3" playsinline muted loop preload="auto"></video>
 <audio id="music" loop preload="auto"></audio>
 
 <div id="start" class="screen">
@@ -270,10 +274,11 @@
   <p>One picture, someone else's motion. The movement in one source drags the pixels of another around until they melt.</p>
   <button id="go" class="card hot"><b>Live cameras</b><span>The rear camera's motion moshes the front camera, live.</span></button>
   <button id="dx" class="card"><b>Double exposure</b><span>Blend two pictures: front and rear cameras at once, or one shot and then another.</span></button>
+  <button id="vsgo" class="card"><b>Video stacker</b><span>Layer two or three of your own videos (or photos) with the double exposure blends and finish, then render it.</span></button>
   <button id="wpgo" class="card"><b>Writing prompts</b><span>Press 🎲 for a random writing brief: form, length, genre, and a few twists to work with.</span></button>
   <button id="vid" class="card"><b>Video mosh</b><span>Mosh a video or photo with the motion of another video, or a song.</span></button>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 71 · daguerreotype</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 72 · video stacker</p>
 </div>
 
 
@@ -319,7 +324,10 @@
     <div class="dxrow"><span class="dxn">plate</span><input id="dxplate" type="range" min="0" max="1" step="0.01" value="0" title="Wet plate marks: poured edges, streaks, specks"><output id="o_dxplate"></output></div>
     <div class="dxrow"><span class="dxn">vign</span><input id="dxvig" type="range" min="0" max="1" step="0.01" value="0" title="Vignette: darken the edges and corners"><output id="o_dxvig"></output></div>
   </div>
+  <div id="vsrow" class="dxrow hide"><button id="vsplay" title="Play / pause">▶</button><input id="vsseek" type="range" min="0" max="1" step="0.001" value="0" title="Scrub"><output id="o_vsseek"></output></div>
   <div class="grp">
+    <button id="vsrender" class="hide" title="Play from the start and save the result as a video">● Render</button>
+    <button id="vsfiles" class="hide" title="Choose different videos">⟲ Files</button>
     <button id="dxcam" title="Which camera is live">⇄ Rear</button>
     <button id="dxswap" title="Swap shots 1 and 2 (changes overlay, soft light, dodge…)">⇅ Swap</button>
     <button id="dxfinb" title="Finish: tone, contrast, grain and looks">🎞 Finish</button>
@@ -329,6 +337,18 @@
     <button id="dxsave" class="hide">⤓ Save</button>
     <button id="dxmenu" title="Back to the start screen">☰</button>
   </div>
+</div>
+
+<div id="vsset" class="screen hide">
+  <h2>video stacker</h2>
+  <p>Stack your own videos with the double exposure blends: screen, multiply, linear burn, hard mix… plus tone, grain and the looks.</p>
+  <label class="pick"><span><b>1</b> · Bottom layer: a video or photo (it also sets the shape)</span><input type="file" id="vsf1" accept="video/*,image/*"></label>
+  <label class="pick"><span><b>2</b> · Second layer (blended with the 2nd blend)</span><input type="file" id="vsf2" accept="video/*,image/*"></label>
+  <label class="pick"><span><b>3</b> · Optional third layer (3rd blend)</span><input type="file" id="vsf3" accept="video/*,image/*"></label>
+  <label class="opt">Length <select id="vslen"><option value="first">bottom layer</option><option value="longest">longest (others loop)</option><option value="shortest">shortest</option></select></label>
+  <label class="opt">Sound from <select id="vssnd"><option value="0">layer 1</option><option value="1">layer 2</option><option value="2">layer 3</option><option value="-1">none</option></select></label>
+  <div class="row"><button id="vsback">Back</button><button id="vsstart" disabled>Start</button></div>
+  <p id="vsmsg"></p>
 </div>
 
 <div id="wp" class="screen hide">
@@ -3000,7 +3020,8 @@ function dxGrab(video, mirror) {
 // the layers right now, bottom to top: { src, mirror }
 function dxLayers() {
   let L;
-  if (dxDualLive()) L = [{ src:vR }, { src:vF, mirror:true }];
+  if (vsOn) L = vsSrc.filter(Boolean).map(src => ({ src }));
+  else if (dxDualLive()) L = [{ src:vR }, { src:vF, mirror:true }];
   else {
     L = shots.map(c => ({ src:c }));
     if (!dxDone()) L.push({ src:vR, mirror:DX.cam === 'front' });
@@ -3020,6 +3041,13 @@ function dxCompose(ctx, w, h) {
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
 }
 function dxSize() {
+  if (vsOn) {                                       // video stacker: the bottom layer's shape, up to 1280 px on the long side
+    const b = vsSrc[0], bw = b && (b.videoWidth || b.width), bh = b && (b.videoHeight || b.height);
+    if (!bw || !bh) return;
+    const k = Math.min(1, 1280 / Math.max(bw, bh)), w = Math.round(bw * k / 2) * 2, h = Math.round(bh * k / 2) * 2;
+    if (dxc.width !== w || dxc.height !== h) { dxc.width = w; dxc.height = h; }
+    return;
+  }
   const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
   if (dxc.width !== w || dxc.height !== h) { dxc.width = w; dxc.height = h; }
 }
@@ -3198,6 +3226,7 @@ function dxLoop() {
   if (!dxOn) return;
   dxRaf = requestAnimationFrame(dxLoop);
   if (dxBusy) return;
+  if (vsOn) vsTick(performance.now());
   dxSize(); dxGL();
 }
 const pct = v => Math.round(v * 100) + '%';
@@ -3211,6 +3240,7 @@ function dxUI() {
   $('dxplate').value = DX.plate; $('o_dxplate').textContent = DX.plate > 0 ? pct(DX.plate) : 'off'; fillRange($('dxplate'));
   $('dxvig').value = DX.vig; $('o_dxvig').textContent = DX.vig > 0 ? pct(DX.vig) : 'off'; fillRange($('dxvig'));
   $('dxfin').classList.toggle('hide', !DX.fin); $('dxfinb').classList.toggle('on', DX.fin);
+  if (vsOn) return vsUI();
   $('dxcam').textContent = DX.cam === 'front' ? '⇄ Front' : '⇄ Rear';
   $('dxcam').classList.toggle('hide', done || dual || (dxOneCam() && n < 2));
   $('dxshoot').classList.toggle('hide', done);
@@ -3279,7 +3309,7 @@ function dxExit() {
   $('start').classList.remove('hide');
 }
 $('dx').onclick = dxStart;
-$('dxmenu').onclick = () => { dxExit(); $('msg').textContent = ''; };
+$('dxmenu').onclick = () => { if (vsOn) vsExit(); dxExit(); $('msg').textContent = ''; };
 const dxKind = k => async () => {
   if (dxBusy || DX.kind === k) return;
   DX.kind = k; shots = []; dxPair = false; dxSave(); dxUI();
@@ -3294,6 +3324,7 @@ $('dxmix').onchange = dxSave;
 $('dxmix3').oninput = () => {
   const was = dxDone();
   DX.mix3 = +$('dxmix3').value; $('o_dxmix3').textContent = DX.mix3 > 0 ? pct(DX.mix3) : 'off'; fillRange($('dxmix3'));
+  if (vsOn) return;
   if (dxDone() !== was && !dxBusy && !dxDualLive()) dxCams(); else if (dxDone() !== was) dxUI();
 };
 $('dxmix3').onchange = () => { dxSave(); dxUI(); };
@@ -3329,7 +3360,7 @@ const DX_TIPS = {
 };
 $('dxpreset').onchange = () => {
   const k = $('dxpreset').value; if (!DX_LOOKS[k]) return;
-  Object.assign(DX, DX_LOOKS[k]); dxSave(); $('dxpreset').value = ''; dxUI(); dxHud(DX_TIPS[k]); setTimeout(dxUI, 6000);
+  Object.assign(DX, DX_LOOKS[k]); if (vsOn && !vsSrc[2]) DX.mix3 = 0; dxSave(); $('dxpreset').value = ''; dxUI(); dxHud(vsOn ? DX_TIPS[k].split(' · ')[0] + ' look' : DX_TIPS[k]); setTimeout(dxUI, 6000);
 };
 $('dxswap').onclick = () => { DX.swap = !DX.swap; dxSave(); dxHud(DX.swap ? 'shots 1 and 2 swapped' : 'shots 1 and 2 back'); setTimeout(dxUI, 900); };
 $('dxcam').onclick = async () => { if (dxBusy) return; DX.cam = DX.cam === 'front' ? 'rear' : 'front'; dxSave(); await dxCams(); };
@@ -4565,6 +4596,123 @@ $('wpgo').onclick = () => {
 };
 $('wpmenu').onclick = () => { $('wp').classList.add('hide'); $('start').classList.remove('hide'); $('msg').textContent = ''; };
 })();
+
+// ---------- video stacker ----------
+// Your own videos (or photos) as the layers of the double exposure blender: same blends, finish and looks
+// (the settings are shared). A clock drives playback; each video is kept in step with it, looping if shorter.
+const VS = [$('vS1'), $('vS2'), $('vS3')];
+let vsOn = false, vsSrc = [null, null, null], vsFiles = [null, null, null], vsURL = [];
+let vsT = 0, vsD = 10, vsPlaying = false, vsLast = 0, vsHudT = 0, vsRec = null, vsActx = null, vsDest = null, vsNodes = new Map();
+const vsVid = i => vsSrc[i] instanceof HTMLVideoElement ? vsSrc[i] : null;
+const vsOk = () => vsFiles[0] && vsFiles[1];
+for (let i = 0; i < 3; i++) $('vsf' + (i + 1)).onchange = e => { vsFiles[i] = e.target.files[0] || null; $('vsstart').disabled = !vsOk(); };
+$('vsgo').onclick = () => { stopCams(); mode = null; $('start').classList.add('hide'); $('vsset').classList.remove('hide'); $('vsmsg').textContent = ''; $('vsstart').disabled = !vsOk(); };
+$('vsback').onclick = () => { $('vsset').classList.add('hide'); $('start').classList.remove('hide'); };
+async function vsLoad(i, f) {
+  const url = URL.createObjectURL(f); vsURL.push(url);
+  if (f.type.startsWith('image/')) {
+    const img = new Image(); img.src = url; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0);
+    return c;
+  }
+  const v = VS[i]; v.src = url; v.muted = true;
+  await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error('could not read ' + f.name)); });
+  try { await v.play(); } catch (e) {} v.pause();      // iOS only decodes frames once a video has played from a tap
+  return v;
+}
+$('vsstart').onclick = async () => {
+  $('vsstart').disabled = true; $('vsmsg').textContent = 'loading…';
+  try {
+    vsSrc = [null, null, null];
+    for (let i = 0; i < 3; i++) if (vsFiles[i]) vsSrc[i] = await vsLoad(i, vsFiles[i]);
+    const durs = vsSrc.map(s => s instanceof HTMLVideoElement && isFinite(s.duration) ? s.duration : 0).filter(d => d > 0);
+    const len = $('vslen').value;
+    vsD = !durs.length ? 10 : len === 'longest' ? Math.max(...durs) : len === 'shortest' ? Math.min(...durs) : (vsVid(0) ? vsVid(0).duration : Math.max(...durs));
+    if (vsSrc[2] && DX.mix3 === 0) DX.mix3 = .5;          // a third layer starts half strength
+    // sound: one layer's audio, through an audio graph so a render can record it
+    vsActx = vsActx || new (window.AudioContext || window.webkitAudioContext)();
+    if (vsActx.state === 'suspended') await vsActx.resume();
+    vsDest = vsDest || vsActx.createMediaStreamDestination();
+    for (const n of vsNodes.values()) n.disconnect();
+    const si = +$('vssnd').value, sv = si >= 0 ? vsVid(si) : null;
+    VS.forEach(v => v.muted = true);
+    if (sv) {
+      if (!vsNodes.has(sv)) vsNodes.set(sv, vsActx.createMediaElementSource(sv));
+      const n = vsNodes.get(sv); n.connect(vsActx.destination); n.connect(vsDest); sv.muted = false;
+    }
+    vsOn = true; dxOn = true; vsT = 0; vsPlaying = false;
+    $('vsset').classList.add('hide'); $('vsmsg').textContent = '';
+    for (const id of ['dxc', 'dxbar', 'dxhud', 'vsrow', 'vsrender', 'vsfiles']) $(id).classList.remove('hide');
+    for (const id of ['dxk0', 'dxk1']) $(id).parentElement.classList.add('hide');
+    dxc.style.objectFit = 'contain';
+    vsSeek(0); dxUI(); dxLoop();
+  } catch (e) { console.error(e); $('vsmsg').textContent = 'Could not load: ' + (e.message || e); }
+  $('vsstart').disabled = !vsOk();
+};
+function vsSeek(t) {
+  vsT = Math.max(0, Math.min(vsD, t));
+  VS.forEach((v, i) => { if (vsVid(i)) { const d = v.duration || 1; v.currentTime = vsT % d; } });
+}
+function vsSetPlay(on) {
+  vsPlaying = on; vsLast = performance.now();
+  VS.forEach((v, i) => { if (vsVid(i)) on ? v.play().catch(() => {}) : v.pause(); });
+  $('vsplay').textContent = on ? '❚❚' : '▶';
+}
+function vsTick(now) {
+  if (vsPlaying) {
+    vsT += (now - vsLast) / 1000; vsLast = now;
+    if (vsT >= vsD) {
+      if (vsRec) { vsT = vsD; vsSetPlay(false); vsRec.stop(); }
+      else vsSeek(0);                                   // the preview loops
+    }
+    // keep each video in step with the clock (shorter ones loop)
+    VS.forEach((v, i) => { if (!vsVid(i) || v.seeking) return; const want = vsT % (v.duration || 1);
+      if (Math.abs(v.currentTime - want) > .3 && Math.abs(v.currentTime - want) < (v.duration || 1) - .3) v.currentTime = want; });
+  }
+  if (now - vsHudT > 200) { vsHudT = now; vsUI(true); }
+}
+function vsUI(light) {
+  $('vsseek').value = vsD ? vsT / vsD : 0; fillRange($('vsseek'));
+  $('o_vsseek').textContent = `${fmt(vsT)} / ${fmt(vsD)}`;
+  if (light && !vsRec) return;
+  for (const id of ['dxcam', 'dxshoot', 'dxredo', 'dxreset', 'dxsave']) $(id).classList.add('hide');
+  $('dxmix3').disabled = !vsSrc[2];
+  $('vsrender').textContent = vsRec ? '■ Stop' : '● Render'; $('vsrender').classList.toggle('on', !!vsRec);
+  const bl = id => $(id).selectedOptions[0].textContent;
+  dxHud(vsRec ? `<b>● rendering</b> ${Math.round(vsT / vsD * 100)}% · keep this screen open`
+    : `video stack · <b>${bl('dxblend')}</b>${vsSrc[2] ? ` + <b>${bl('dxblend3')}</b>` : ''} · ▶ play, ● render`);
+}
+$('vsplay').onclick = () => { if (!vsRec) vsSetPlay(!vsPlaying); };
+$('vsseek').oninput = () => { if (vsRec) return; vsSeek(+$('vsseek').value * vsD); vsUI(true); };
+$('vsrender').onclick = async () => {
+  if (vsRec) { vsRec.stop(); return; }
+  if (!window.MediaRecorder || !dxc.captureStream) { dxHud('recording is not supported in this browser'); return; }
+  vsSetPlay(false); vsSeek(0);
+  await Promise.all(VS.map((v, i) => vsVid(i) && v.seeking ? new Promise(r => v.addEventListener('seeked', r, { once:true })) : 0));
+  const stream = dxc.captureStream(30), au = +$('vssnd').value >= 0 && vsVid(+$('vssnd').value) ? vsDest.stream.getAudioTracks() : [];
+  au.forEach(t => stream.addTrack(t));
+  const types = au.length ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm']
+                          : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+  const type = types.find(t => MediaRecorder.isTypeSupported(t)) || '', chunks = [];
+  const r = new MediaRecorder(stream, type ? { mimeType:type, videoBitsPerSecond:8e6 } : {});
+  r.ondataavailable = e => e.data.size && chunks.push(e.data);
+  r.onstop = () => {
+    const t = r.mimeType || type || 'video/webm';
+    download(new Blob(chunks, { type:t }), `video-stack-${stamp()}.${t.includes('mp4') ? 'mp4' : 'webm'}`);
+    vsRec = null; vsSetPlay(false); vsUI(); dxHud('rendered · saved');
+  };
+  vsRec = r; r.start(250); vsSetPlay(true); vsUI();
+};
+$('vsfiles').onclick = () => { vsExit(); dxExit(); $('start').classList.add('hide'); $('vsset').classList.remove('hide'); };
+function vsExit() {
+  if (vsRec) { vsRec.onstop = null; vsRec.stop(); vsRec = null; }
+  vsSetPlay(false); vsOn = false;
+  VS.forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); });
+  vsURL.forEach(u => URL.revokeObjectURL(u)); vsURL = []; vsSrc = [null, null, null];
+  for (const id of ['vsrow', 'vsrender', 'vsfiles']) $(id).classList.add('hide');
+  $('dxk0').parentElement.classList.remove('hide'); $('dxmix3').disabled = false;
+  dxc.style.objectFit = ''; dxc.width = 1; dxc.height = 1;
+}
 })();
 })();
 </script>
