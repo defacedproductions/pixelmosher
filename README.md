@@ -130,7 +130,8 @@ Video mosh has a timeline under the picture (pink = moshing, yellow line = stren
   line, theme, how it ends, three words to use, and a time limit.
 - Pool sizes: 64 forms, 40 genres, 36 genre casts of 30+ each, 65 physical traits, 60 objects, 50 places × 35 times,
   45 constraints, 40 first lines, 40 themes, 35 tones, 30 voices, 30 endings, 3 words per prompt from 500 (250 of the best-loved, most satisfying
-  words in English, like petrichor and mellifluous, and 250 of the most disliked, like moist and phlegm), 30 time limits;
+  words in English, like petrichor and mellifluous, and 250 of the most disliked, like moist and phlegm); the time limit fits the length (about 25 words a minute for prose, slower for
+  poem lines, ~8 minutes a script page), nudged a little either way;
   characters are built from 30+ jobs, adjectives, needs, secrets, quirks, pairs, villain jobs and villainous deeds.
 - **Kind** narrows the form to prose, poems, scripts or odd forms.
 - **🔒** keeps a line when you randomise; **↻** rerolls just that line. **← Back** goes to the previous prompt,

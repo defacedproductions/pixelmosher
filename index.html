@@ -270,7 +270,7 @@
   <button id="wpgo" class="card"><b>Writing prompts</b><span>Press 🎲 for a random writing brief: form, length, genre, and a few twists to work with.</span></button>
   <button id="vid" class="card"><b>Video mosh</b><span>Mosh a video or photo with the motion of another video, or a song.</span></button>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 66 · dark blend modes</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 67 · time fits length</p>
 </div>
 
 
@@ -4312,7 +4312,35 @@ const HATED_W = [
   "ginormous", "chillax", "funemployment", "frenemy", "brunch", "bromance", "hubby", "wifey", "preggers", "totes", "literally",
   "basically", "whatever", "anyways", "nauseous", "pamphlet", "phlegmatic"];
 const WORDS = [...LOVED_W, ...HATED_W];
-const TIMERS = [3, 5, 6, 7, 8, 10, 11, 12, 13, 15, 17, 18, 20, 21, 22, 25, 27, 30, 33, 35, 40, 42, 45, 50, 55, 60, 75, 90, 100, 120].map(n => n + ' minutes');
+// Time limit: worked out from the length, as fast first-draft pace (prose about 25 words a minute,
+// poems slower per line, a script page about 8 minutes), then nudged a little either way and rounded.
+const NUM = { one:1, two:2, three:3, six:6 };
+function draftMins(len, form) {
+  const f = FORMS.find(x => x[0] === form), kind = f ? f[1] : 'prose';
+  const m = len.replace(/,/g, '').match(/^(\d+|one|two|three|six)\s+(\w+)/i);
+  if (!m) return /spelling/.test(len) ? 10 : 15;
+  const n = +m[1] || NUM[m[1].toLowerCase()] || 1, u = m[2].toLowerCase();
+  const per = {
+    word:1 / 25, sentence:5, paragraph:10, page:kind === 'script' ? 8 : 12,
+    line:kind === 'poem' ? 1.6 : .6,                       // poem lines are slow; lines of dialogue are quick
+    minute:5.5,                                            // a spoken minute is ~140 words
+    haiku:4, tanka:5, limerick:5, couplet:3, stanza:6, verse:8, letter:7, entr:7, postcard:5, message:.4,
+    item:1.5, step:2, voicemail:4, label:3, review:3, dish:2, sign:2, section:6,
+  };
+  const k = Object.keys(per).find(k => u.startsWith(k));
+  let t = n * (k ? per[k] : 1);
+  if (u.startsWith('word') && n <= 6) t = 5;               // six words: still needs thinking time
+  if (/exactly/.test(len)) t += 5;                        // hitting an exact count takes a few more minutes
+  if (/chorus/.test(len)) t += 8;
+  if (/bridge/.test(len)) t += 5;
+  return t;
+}
+function timeFor(len, form) {
+  let t = draftMins(len || '', form) * (0.85 + Math.random() * 0.4);
+  t = Math.max(5, Math.min(240, t));
+  t = t < 15 ? Math.round(t) : t < 60 ? Math.round(t / 5) * 5 : Math.round(t / 10) * 10;
+  return t >= 60 ? `${t} minutes (${Math.floor(t / 60)} h${t % 60 ? ' ' + (t % 60) : ''})` : `${t} minutes`;
+}
 const words3 = () => { const o = new Set(); while (o.size < 3) o.add(pick(WORDS)); return [...o].join(', '); };
 // the lines: core (always) then extras in this order of priority (Detail decides how many show)
 const LINES = [
@@ -4330,7 +4358,7 @@ const LINES = [
   { k:'theme', t:'Theme', g:() => pick(THEMES) },
   { k:'end', t:'It ends', g:() => pick(ENDINGS).replace(/^ends /, '') },
   { k:'words', t:'Use words', g:() => words3() },
-  { k:'time', t:'Time limit', g:() => pick(TIMERS) },
+  { k:'time', t:'Time limit', g:(st, P) => timeFor(P.len, P.form) },
 ];
 const WPK = 'pixelmosher.wp';
 let st = { det:'4', kind:'any', cast:'fit', locks:{}, cur:null };
@@ -4361,6 +4389,8 @@ function roll(only) {
     const f = FORMS.find(f => f[0] === P.form);
     if (f && !f[2].includes(P.len)) { P.len = pick(f[2]); fresh.push('len'); }
   }
+  // a new length gets a time limit to match (unless the time is locked)
+  if (fresh.includes('len') && !fresh.includes('time') && !st.locks.time && P.time != null) { P.time = timeFor(P.len, P.form); fresh.push('time'); }
   let show = only ? old.show : extras(P);
   if (only && !show.includes(only) && !LINES.find(l => l.k === only).core) show = [...show, only];
   if (st.cur && !only) { hist.push(st.cur); if (hist.length > 30) hist.shift(); }
