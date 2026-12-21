@@ -270,7 +270,7 @@
   <button id="wpgo" class="card"><b>Writing prompts</b><span>Press 🎲 for a random writing brief: form, length, genre, and a few twists to work with.</span></button>
   <button id="vid" class="card"><b>Video mosh</b><span>Mosh a video or photo with the motion of another video, or a song.</span></button>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 59 · more characters</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 60 · one-line characters, villains</p>
 </div>
 
 
@@ -3294,16 +3294,19 @@ const PLACES = ['a 24-hour laundrette', 'a lighthouse with no light', 'the last 
 const TIMES = ['in the present day', 'in 1987', 'in the 1920s', 'during a heatwave', 'on New Year’s Eve', 'during a power cut',
   'in the year 2140', 'over one long night', 'across thirty years', 'in the last hour before dawn', 'on the first day of winter',
   'during a total eclipse', 'the day after the world ended', 'in a medieval winter', 'in a single minute of real time'];
-const WHO = ['retired stunt double', 'night-shift nurse', 'failing magician', 'teenage beekeeper', 'lighthouse keeper', 'ghost',
-  'android', 'wedding photographer', 'debt collector', 'twin', 'disgraced chef', 'astronaut', 'grandmother', 'street cleaner',
+const WHO = ['stunt double', 'night-shift nurse', 'night-shift paramedic', 'magician', 'bee farmer', 'lighthouse keeper', 'ghost',
+  'android', 'wedding photographer', 'debt collector', 'twin', 'chef', 'astronaut', 'grandmother', 'street cleaner',
   'translator', 'taxidermist', 'pop star', 'cartographer', 'lifeguard', 'insomniac', 'getaway driver', 'children’s entertainer',
   'priest', 'tattoo artist', 'deep-sea diver', 'forger', 'bus driver', 'witch', 'detective', 'climate scientist'];
-const WANTS = ['wants to be forgiven', 'wants to get home', 'wants revenge', 'wants to be remembered', 'wants one more day',
-  'wants to disappear', 'wants the truth', 'wants to win, just once', 'wants to protect a secret', 'wants to be someone else',
-  'wants to finish what a parent started', 'wants to be left alone', 'wants to fall in love', 'wants to undo a mistake'];
-const BUTS = ['but can’t tell the truth', 'but is running out of time', 'but has lost their memory', 'but is afraid of the dark',
-  'but nobody believes them', 'but owes money to the wrong people', 'but is being followed', 'but can only whisper',
-  'but has made a promise', 'but is falling in love with the enemy', 'but their body is failing', 'but is the villain'];
+// one thing about them (never two): what they need, what's in their way, or a habit
+const WANTS = ['needs to get home', 'wants to be forgiven', 'wants revenge', 'wants to be remembered', 'wants one more day',
+  'wants to disappear', 'is looking for the truth', 'needs to win, just once', 'is protecting a secret', 'wants to be someone else',
+  'has to finish what a parent started', 'just wants to be left alone', 'is falling in love', 'is trying to undo a mistake',
+  'needs to pay off a debt by Friday', 'is looking for a missing brother', 'has to deliver a parcel', 'is trying to get sober',
+  'has lost their dog', 'needs to find a new name', 'is quitting tomorrow', 'has to give a speech at a funeral',
+  'can’t tell the truth', 'is running out of time', 'has lost their memory', 'is afraid of the dark', 'nobody believes',
+  'owes money to the wrong people', 'is being followed', 'can only whisper', 'has made a promise they can’t keep',
+  'is very slowly turning to glass', 'has just won the lottery', 'is about to become a parent', 'has been awake for three days'];
 // characters: many shapes, from one word to a full want-and-obstacle
 const WHO2 = ['postman', 'nun', 'farmer', 'magician’s assistant', 'chess prodigy', 'night watchman', 'bride', 'widower',
   'influencer', 'bodyguard', 'sculptor', 'mechanic', 'hitchhiker', 'mayor', 'clown', 'surgeon', 'shepherd', 'drummer',
@@ -3329,20 +3332,34 @@ const SECRETS = ['is already dead', 'has never been outside', 'started the fire'
 const QUIRKS = ['collects other people’s lost gloves', 'only tells the truth on Tuesdays', 'talks to plants', 'can’t stop counting things',
   'never takes off their coat', 'keeps a diary of strangers', 'is allergic to the sun', 'has been banned from every casino in Europe',
   'sleeps in the bath', 'answers every question with a question', 'has 40 cats', 'can’t say no', 'refuses to use doors', 'hums when lying'];
+// nefarious types: villains, crooks and the quietly dangerous
+const BAD = ['hitman', 'con artist', 'blackmailer', 'poisoner', 'smuggler', 'corrupt cop', 'loan shark', 'grave robber',
+  'art forger', 'arsonist', 'getaway driver', 'safecracker', 'assassin', 'mob accountant', 'poacher', 'body snatcher',
+  'cult leader', 'bent lawyer', 'cat burglar', 'hacker for hire', 'crooked bookie', 'fake psychic', 'debt collector',
+  'serial liar', 'gang boss', 'mercenary', 'spy', 'tyrant', 'black widow', 'counterfeiter', 'jewel thief', 'snake-oil salesman'];
+const BADADJ = ['ruthless', 'charming', 'smiling', 'cold-blooded', 'two-faced', 'scheming', 'crooked', 'murderous',
+  'greedy', 'vain', 'sweet-talking', 'retired', 'amateur', 'unrepentant', 'gentlemanly', 'polite', 'jealous', 'paranoid'];
+const EVIL = ['is planning a murder', 'poisons people who are rude to them', 'launders money through a bakery', 'has buried three husbands',
+  'is blackmailing the mayor', 'sells fake cures', 'is about to betray everyone', 'frames other people for fun',
+  'keeps a list of everyone who ever wronged them', 'is stealing a dead man’s identity', 'runs the town from the back of a chip shop',
+  'has a body in the boot', 'never leaves witnesses', 'collects other people’s secrets', 'is selling the village to developers',
+  'started a fire to cover a theft', 'has been impersonating a doctor for ten years', 'smiles too much at funerals'];
 const an = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
 const who = () => Math.random() < .5 ? pick(WHO) : pick(WHO2);
+// each shape gives at most one description
 const CHAR = [
-  [3, () => pick(SIMPLE)],                                             // super simple
-  [2, () => an(who())],                                                // just a job
-  [3, () => an(`${pick(ADJ)} ${who()}`)],                              // adjective + job
-  [2, () => `${an(who())} who ${pick(WANTS)}`],
-  [2, () => `${an(`${pick(ADJ)} ${who()}`)}, ${pick(BUTS).replace(/^but /, 'who ')}`],
-  [2, () => `${an(who())} who ${pick(WANTS)}, ${pick(BUTS)}`],
+  [3, () => pick(SIMPLE)],                                  // super simple: a dog, two sisters…
+  [2, () => an(who())],                                     // just a job
+  [3, () => an(`${pick(ADJ)} ${who()}`)],                   // one word about them
+  [4, () => `${an(who())} who ${pick(WANTS)}`],             // one thing they need / face
   [2, () => `${an(who())} who secretly ${pick(SECRETS)}`],
   [2, () => `${an(who())} who ${pick(QUIRKS)}`],
+  [2, () => an(pick(BAD))],                                 // nefarious
+  [2, () => an(`${pick(BADADJ)} ${pick(BAD)}`)],
+  [2, () => `${an(who())} who ${pick(EVIL)}`],
+  [1, () => `${an(pick(BAD))} who ${pick(WANTS)}`],
   [2, () => pick(PAIRS)],
   [1, () => `${pick(SOLO)} who ${pick(WANTS)}`],
-  [1, () => `${pick(SIMPLE)} and ${an(pick(WHO2))}`],
 ];
 const character = () => { let r = Math.random() * CHAR.reduce((a, c) => a + c[0], 0); for (const [w, f] of CHAR) if ((r -= w) < 0) return f(); return pick(SIMPLE); };
 const OBJECTS = ['a broken watch', 'a jar of teeth', 'an unsent letter', 'a key to nothing', 'a wedding dress', 'a stuffed fox',
