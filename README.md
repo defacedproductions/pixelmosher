@@ -138,7 +138,12 @@ The edge where time starts is *now*; the far edge is the oldest frame. **delay**
 reaches. **time** sets how long the memory is, 0.5–5 seconds (it starts filling again when you let go of the
 slider; longer memories use slightly smaller frames to save memory). **slit** sets the slit height: at *smooth*
 time blends continuously; slide it up and the picture is cut into hard bands, each showing one moment.
-**⇄ Flip** switches camera, **⤓ Still** saves a PNG, **● Rec** records a video. Settings are remembered.
+**⇄ Flip** switches camera, **⤓ Still** saves a PNG, **● Rec** records a video.
+The **🔇 / 🎙 / 🎧** button slit-scans the sound as well: the mic is split into 16 frequency bands and each band is
+delayed the way a line of the picture is. With top/bottom ways, pitch is the vertical (highs at the top); with
+left/right, the bands are spread across the stereo field and delayed by where they sit; centre out / edges in go
+by distance from the middle of the spectrum. **time**, **delay** and **slit** shape it too (slit gives stepped echoes).
+🎙 = sound on and recorded with ● Rec but not played; 🎧 = also played live (use headphones, or the speaker feeds the mic and howls). Settings are remembered.
 
 ## Hand theremin
 
