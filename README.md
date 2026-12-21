@@ -112,6 +112,11 @@ Video mosh has a timeline under the picture (pink = moshing, yellow line = stren
   and 📸 Shot 3 joins the end (also after Front + rear, or after you've finished). The live camera shows over the
   first two while you line it up. Slide it back to off to drop the third shot. ↺ retakes the last shot.
 - Blend and strength can be changed after the shots. **⤓ Save** saves a full-size JPEG in the screen's shape, blended on the GPU exactly like the preview.
+- **🎞 Finish** opens the finish controls, shown live while you frame and baked into the saved photo:
+  **tone** (colour, B&W, sepia, amber), **contrast** and film **grain** (it flickers in the preview, fixed in the save).
+  **Looks** set blends and finish in one tap: **Southern gothic** (multiply, amber, high contrast, grain; shoot a side
+  profile lit from one side against black, then pylons, chimneys or bare trees against a bright sky), classic film,
+  noir silhouette, dreamy, clean colour.
 - Tap the picture to hide the controls. Your mode, blend, strength and camera are remembered.
 
 ## Writing prompts
