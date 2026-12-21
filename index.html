@@ -270,7 +270,7 @@
   <button id="wpgo" class="card"><b>Writing prompts</b><span>Press 🎲 for a random writing brief: form, length, genre, and a few twists to work with.</span></button>
   <button id="vid" class="card"><b>Video mosh</b><span>Mosh a video or photo with the motion of another video, or a song.</span></button>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 65 · 500 loved & hated words</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 66 · dark blend modes</p>
 </div>
 
 
@@ -287,6 +287,7 @@
       <option value="difference">difference</option><option value="exclusion">exclusion</option>
       <option value="color-dodge">colour dodge</option><option value="color-burn">colour burn</option>
       <option value="luminosity">luminosity</option><option value="color">colour</option>
+      <optgroup label="dark &amp; stylised"><option value="linear-burn">linear burn</option><option value="darker-color">darker colour</option><option value="subtract">subtract</option><option value="vivid-light">vivid light</option><option value="hard-mix">hard mix</option></optgroup>
     </select>
     <input id="dxmix" type="range" min="0" max="1" step="0.01" value="1" title="How strong shot 2 is"><output id="o_dxmix"></output>
   </div>
@@ -299,6 +300,7 @@
       <option value="difference">difference</option><option value="exclusion">exclusion</option>
       <option value="color-dodge">colour dodge</option><option value="color-burn">colour burn</option>
       <option value="luminosity">luminosity</option><option value="color">colour</option>
+      <optgroup label="dark &amp; stylised"><option value="linear-burn">linear burn</option><option value="darker-color">darker colour</option><option value="subtract">subtract</option><option value="vivid-light">vivid light</option><option value="hard-mix">hard mix</option></optgroup>
     </select>
     <input id="dxmix3" type="range" min="0" max="1" step="0.01" value="0" title="How strong shot 3 is (off = no third shot)"><output id="o_dxmix3"></output>
   </div>
@@ -3008,7 +3010,8 @@ function dxSize() {
 
 // GPU preview: the modes follow the canvas / CSS blend-mode formulas, so it matches the saved file
 const DX_MODES = ['source-over','screen','lighter','lighten','multiply','darken','overlay','soft-light','hard-light',
-  'difference','exclusion','color-dodge','color-burn','luminosity','color'];
+  'difference','exclusion','color-dodge','color-burn','luminosity','color',
+  'linear-burn','darker-color','subtract','vivid-light','hard-mix'];      // these five exist only here (the GPU), not in canvas
 const DX_FS = `#version 300 es
 precision highp float;
 uniform sampler2D uA, uB, uC; uniform vec2 uRes; uniform vec4 uTA, uTB, uTC;
@@ -3029,6 +3032,7 @@ float soft(float a, float s) { float d = a <= .25 ? ((16. * a - 12.) * a + 4.) *
   return s <= .5 ? a - (1. - 2. * s) * a * (1. - a) : a + (2. * s - 1.) * (d - a); }
 float dodge(float a, float s) { return a <= 0. ? 0. : s >= 1. ? 1. : min(1., a / (1. - s)); }
 float burn(float a, float s) { return a >= 1. ? 1. : s <= 0. ? 0. : 1. - min(1., (1. - a) / s); }
+float vivid(float a, float s) { return s <= .5 ? burn(a, 2. * s) : dodge(a, 2. * (s - .5)); }
 vec3 blend(vec3 a, vec3 s, int m, float k) {
   if (m == 2) return min(a + s * k, 1.);              // add
   vec3 r;
@@ -3045,7 +3049,12 @@ vec3 blend(vec3 a, vec3 s, int m, float k) {
   else if (m == 11) r = vec3(dodge(a.r, s.r), dodge(a.g, s.g), dodge(a.b, s.b));
   else if (m == 12) r = vec3(burn(a.r, s.r), burn(a.g, s.g), burn(a.b, s.b));
   else if (m == 13) r = setLum(a, lum(s));
-  else r = setLum(s, lum(a));
+  else if (m == 14) r = setLum(s, lum(a));
+  else if (m == 15) r = max(a + s - 1., 0.);                                       // linear burn
+  else if (m == 16) r = lum(s) < lum(a) ? s : a;                                   // darker colour
+  else if (m == 17) r = max(a - s, 0.);                                            // subtract
+  else if (m == 18) r = vec3(vivid(a.r, s.r), vivid(a.g, s.g), vivid(a.b, s.b));  // vivid light
+  else r = step(1., a + s);                                                        // hard mix
   return mix(a, r, k);
 }
 void main() {
@@ -3088,9 +3097,9 @@ function dxLayerTex(i, l, w, h) {
   const k = Math.max(w / sw, h / sh);
   return [w / (sw * k), h / (sh * k), l.mirror ? 1 : 0, 0];
 }
-function dxGL() {
+function dxGL(w = dxc.width, h = dxc.height) {
   if (!dxInitGL()) return;
-  const g = dgl, w = dxc.width, h = dxc.height, L = dxLayers();
+  const g = dgl, L = dxLayers();
   g.viewport(0, 0, w, h); g.clearColor(0, 0, 0, 1); g.clear(g.COLOR_BUFFER_BIT);
   const T = [];
   for (let i = 0; i < L.length; i++) { const t = dxLayerTex(i, L[i], w, h); if (!t) break; T.push(t); }
@@ -3223,12 +3232,32 @@ $('dxredo').onclick = async () => {
 };
 $('dxreset').onclick = async () => { if (dxBusy) return; shots = []; dxPair = false; await dxCams(); };
 // save at full size: the screen's shape, as big as the sharpest shot allows
+// ⤓ Save: the screen's shape, as big as the sharpest shot allows, blended on the GPU like the preview
+function dxRender(w, h) {
+  const g = dgl, tex = g.createTexture(), fb = g.createFramebuffer();
+  g.bindTexture(g.TEXTURE_2D, tex); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, w, h, 0, g.RGBA, g.UNSIGNED_BYTE, null);
+  g.bindFramebuffer(g.FRAMEBUFFER, fb); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, tex, 0);
+  // put the layer textures back on their units, so the target texture is never also being read
+  for (let i = 0; i < 3; i++) { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, dxTex[i]); }
+  dxUp = [null, null, null];
+  dxGL(w, h);
+  const px = new Uint8ClampedArray(w * h * 4); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px);
+  g.bindFramebuffer(g.FRAMEBUFFER, null); g.deleteFramebuffer(fb); g.deleteTexture(tex); dxUp = [null, null, null];
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const img = new ImageData(w, h), row = w * 4;
+  for (let y = 0; y < h; y++) img.data.set(px.subarray((h - 1 - y) * row, (h - y) * row), y * row);   // GL rows run bottom-up
+  c.getContext('2d').putImageData(img, 0, 0);
+  return c;
+}
 $('dxsave').onclick = () => {
   const L = dxLayers();
-  const big = Math.min(3000, Math.max(...L.map(l => Math.max(l.src.width, l.src.height))));
-  const asp = innerWidth / innerHeight, c = document.createElement('canvas');
-  if (asp < 1) { c.height = big; c.width = Math.round(big * asp); } else { c.width = big; c.height = Math.round(big / asp); }
-  dxCompose(c.getContext('2d'), c.width, c.height);
+  let big = Math.min(3000, Math.max(...L.map(l => Math.max(l.src.width, l.src.height))));
+  if (dgl) big = Math.min(big, dgl.getParameter(dgl.MAX_RENDERBUFFER_SIZE), dgl.getParameter(dgl.MAX_TEXTURE_SIZE));
+  const asp = innerWidth / innerHeight;
+  const [w, h] = asp < 1 ? [Math.round(big * asp), big] : [big, Math.round(big / asp)];
+  let c;
+  if (dxInitGL()) c = dxRender(w, h);
+  else { c = document.createElement('canvas'); c.width = w; c.height = h; dxCompose(c.getContext('2d'), w, h); }
   c.toBlob(bl => bl && download(bl, `${L.length > 2 && DX.mix3 > 0 ? 'triple' : 'double'}-exposure-${stamp()}.jpg`), 'image/jpeg', 0.92);
   dxHud('saved');
   setTimeout(dxUI, 1200);
