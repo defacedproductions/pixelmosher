@@ -272,7 +272,7 @@
   <button id="wpgo" class="card"><b>Writing prompts</b><span>Press 🎲 for a random writing brief: form, length, genre, and a few twists to work with.</span></button>
   <button id="vid" class="card"><b>Video mosh</b><span>Mosh a video or photo with the motion of another video, or a song.</span></button>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 69 · vignette</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 70 · wet plate, bleach bypass</p>
 </div>
 
 
@@ -310,11 +310,12 @@
     <div class="dxrow"><span class="dxn">look</span>
       <select id="dxpreset" title="Set the blends and finish in one tap">
         <option value="">preset…</option><option value="gothic">Southern gothic</option><option value="film">classic film</option>
-        <option value="noir">noir silhouette</option><option value="dream">dreamy</option><option value="clean">clean colour</option></select>
-      <select id="dxtone" title="Colour of the finished picture"><option value="0">colour</option><option value="1">B&amp;W</option><option value="2">sepia</option><option value="3">amber</option></select>
+        <option value="noir">noir silhouette</option><option value="dream">dreamy</option><option value="wetplate">wet plate</option><option value="tintype">tintype portrait</option><option value="bleach">bleach bypass</option><option value="clean">clean colour</option></select>
+      <select id="dxtone" title="Colour of the finished picture"><option value="0">colour</option><option value="1">B&amp;W</option><option value="2">sepia</option><option value="3">amber</option><option value="4">collodion (glass)</option><option value="5">tintype</option><option value="6">bleach bypass</option></select>
     </div>
     <div class="dxrow"><span class="dxn">con</span><input id="dxcon" type="range" min="0.5" max="2" step="0.01" value="1" title="Contrast"><output id="o_dxcon"></output></div>
     <div class="dxrow"><span class="dxn">grain</span><input id="dxgrain" type="range" min="0" max="1" step="0.01" value="0" title="Film grain"><output id="o_dxgrain"></output></div>
+    <div class="dxrow"><span class="dxn">plate</span><input id="dxplate" type="range" min="0" max="1" step="0.01" value="0" title="Wet plate marks: poured edges, streaks, specks"><output id="o_dxplate"></output></div>
     <div class="dxrow"><span class="dxn">vign</span><input id="dxvig" type="range" min="0" max="1" step="0.01" value="0" title="Vignette: darken the edges and corners"><output id="o_dxvig"></output></div>
   </div>
   <div class="grp">
@@ -2964,7 +2965,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveL
 // ⤓ Save uses the 2D canvas on the stills, with the same formulas.
 const DXK = 'pixelmosher.dx';
 const dxc = $('dxc');
-let DX = { kind:0, blend:'screen', mix:1, blend3:'screen', mix3:0, cam:'rear', swap:false, tone:0, con:1, grain:0, vig:0, fin:false };
+let DX = { kind:0, blend:'screen', mix:1, blend3:'screen', mix3:0, cam:'rear', swap:false, tone:0, con:1, grain:0, vig:0, plate:0, fin:false };
 try { Object.assign(DX, JSON.parse(localStorage.getItem(DXK) || '{}')); } catch (e) {}
 const dxSave = () => { try { localStorage.setItem(DXK, JSON.stringify(DX)); } catch (e) {} };
 let dxOn = false, dxDual = null, dxBusy = false, dxRaf = 0;
@@ -3029,13 +3030,17 @@ const DX_MODES = ['source-over','screen','lighter','lighten','multiply','darken'
 const DX_FS = `#version 300 es
 precision highp float;
 uniform sampler2D uA, uB, uC; uniform vec2 uRes; uniform vec4 uTA, uTB, uTC;
-uniform int uMode, uMode3, uN, uTone; uniform float uMix, uMix3, uCon, uGrain, uSeed, uCell, uVig;
+uniform int uMode, uMode3, uN, uTone; uniform float uMix, uMix3, uCon, uGrain, uSeed, uCell, uVig, uPlate, uPSeed;
 out vec4 o;
 vec3 tex(sampler2D t, vec4 m, vec2 uv) {              // m: scale.xy, mirror (cover fit)
   vec2 p = (uv - .5) * m.xy + .5; if (m.z > .5) p.x = 1. - p.x;
   return texture(t, p).rgb;
 }
 float lum(vec3 c) { return dot(c, vec3(.3, .59, .11)); }
+float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p) { float v = 0., a = .5; for (int i = 0; i < 4; i++) { v += a * vnoise(p); p *= 2.03; a *= .5; } return v; }
 vec3 clipC(vec3 c) { float l = lum(c), n = min(min(c.r, c.g), c.b), x = max(max(c.r, c.g), c.b);
   if (n < 0.) c = l + (c - l) * l / max(l - n, 1e-5);
   if (x > 1.) c = l + (c - l) * (1. - l) / max(x - l, 1e-5);
@@ -3081,7 +3086,34 @@ void main() {
   if (uTone == 1) c = vec3(y);
   else if (uTone == 2) c = clamp(vec3(y * 1.02 + .04, y * .86 + .02, y * .64), 0., 1.);            // sepia
   else if (uTone == 3) c = clamp(mix(vec3(y), c, .15) * vec3(1.1, .84, .58), 0., 1.);             // amber
+  else if (uTone == 4 || uTone == 5) {
+    // wet plate: the collodion only sees blue light, so reds go dark and skies burn white
+    float b = clamp(dot(c, vec3(.08, .32, .6)) * 1.15, 0., 1.);
+    b = pow(b, uTone == 4 ? .9 : 1.1);
+    c = uTone == 4 ? mix(vec3(.05, .055, .06), vec3(.84, .85, .82), b)          // collodion on glass: cool silver, near-black backing
+                   : mix(vec3(.07, .05, .035), vec3(.80, .74, .62), b);         // tintype: brown-black iron, creamy highlights
+  }
+  else if (uTone == 6) {
+    // bleach bypass: the silver stays in, so colour is half drained and contrast hardens with a metallic sheen
+    vec3 m = vec3(y), ov = vec3(hard(m.r, c.r), hard(m.g, c.g), hard(m.b, c.b));   // overlay of the picture onto its own luminance
+    c = mix(ov, vec3(lum(ov)), .55);
+  }
   c = clamp((c - .5) * uCon + .5, 0., 1.);
+  if (uPlate > 0.) {
+    // wet plate marks, fixed to the picture (so the save matches): an uneven poured border, flow streaks and specks
+    vec2 a = vec2(uRes.x / max(uRes.x, uRes.y), uRes.y / max(uRes.x, uRes.y)), p = uv * a;
+    float edge = min(min(uv.x, 1. - uv.x) * a.x, min(uv.y, 1. - uv.y) * a.y);
+    float ragged = .01 + .045 * uPlate * fbm(p * 7. + uPSeed);
+    c *= mix(1., smoothstep(ragged, ragged + .035, edge), uPlate);                // the dark, ragged edge where the collodion thins
+    float flow = fbm(vec2(p.x * 18., p.y * 1.6) + uPSeed * 2.);
+    c *= 1. - uPlate * .15 * smoothstep(.45, .8, flow);                              // streaks from pouring and draining the plate
+    c += uPlate * .08 * (fbm(p * 3. + uPSeed * 3.) - .5);                            // uneven coating
+    vec2 sp = floor(uv * vec2(260. * a.x / a.y, 260.) );                           // speck grid fixed to the picture, not the pixels
+    float r = h21(sp + uPSeed * 7.);
+    if (r > 1. - .0025 * uPlate) c *= .2;                                            // dust and pinholes: dark specks…
+    else if (r < .0004 * uPlate) c = mix(c, vec3(.92), .7);                         // …and the odd bright one
+    c = clamp(c, 0., 1.);
+  }
   if (uVig > 0.) {                                   // vignette: an oval fall-off to the edges, darkest in the corners
     vec2 d = (uv - .5) * vec2(uRes.x / max(uRes.x, uRes.y), uRes.y / max(uRes.x, uRes.y)) * 2.;
     float r = length(d) / 1.15;
@@ -3095,6 +3127,7 @@ void main() {
   o = vec4(c, 1.);
 }`;
 let dxSeed = null;   // fixed grain pattern while saving
+let dxPSeed = Math.random() * 50;   // wet plate marks: a new plate each time you start over
 let dgl = null, dxP = null, dxU = {}, dxTex = [], dxUp = [null, null, null];
 function dxInitGL() {
   if (dgl) return true;
@@ -3107,7 +3140,7 @@ function dxInitGL() {
   void main() { vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); gl_Position = vec4(p, 0., 1.); }`));
   g.attachShader(dxP, sh(g.FRAGMENT_SHADER, DX_FS)); g.linkProgram(dxP);
   if (!g.getProgramParameter(dxP, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(dxP));
-  for (const n of ['uA','uB','uC','uRes','uTA','uTB','uTC','uMode','uMode3','uN','uMix','uMix3','uTone','uCon','uGrain','uSeed','uCell','uVig']) dxU[n] = g.getUniformLocation(dxP, n);
+  for (const n of ['uA','uB','uC','uRes','uTA','uTB','uTC','uMode','uMode3','uN','uMix','uMix3','uTone','uCon','uGrain','uSeed','uCell','uVig','uPlate','uPSeed']) dxU[n] = g.getUniformLocation(dxP, n);
   for (let i = 0; i < 3; i++) {
     const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t);
     for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v);
@@ -3142,7 +3175,7 @@ function dxGL(w = dxc.width, h = dxc.height) {
   g.uniform1i(dxU.uMode, Math.max(0, DX_MODES.indexOf(DX.blend))); g.uniform1f(dxU.uMix, DX.mix);
   g.uniform1i(dxU.uMode3, Math.max(0, DX_MODES.indexOf(DX.blend3))); g.uniform1f(dxU.uMix3, DX.mix3);
   // grain: a new pattern each preview frame (it flickers like film), fixed for a save; grain size follows the picture
-  g.uniform1i(dxU.uTone, +DX.tone || 0); g.uniform1f(dxU.uCon, DX.con); g.uniform1f(dxU.uGrain, DX.grain); g.uniform1f(dxU.uVig, DX.vig || 0);
+  g.uniform1i(dxU.uTone, +DX.tone || 0); g.uniform1f(dxU.uCon, DX.con); g.uniform1f(dxU.uGrain, DX.grain); g.uniform1f(dxU.uVig, DX.vig || 0); g.uniform1f(dxU.uPlate, DX.plate || 0); g.uniform1f(dxU.uPSeed, dxPSeed);
   g.uniform1f(dxU.uSeed, dxSeed ?? Math.floor(Math.random() * 997)); g.uniform1f(dxU.uCell, Math.max(1, Math.round(Math.max(w, h) / 900)));
   g.drawArrays(g.TRIANGLES, 0, 3);
 }
@@ -3160,6 +3193,7 @@ function dxUI() {
   $('dxblend3').value = DX.blend3; $('dxmix3').value = DX.mix3; $('o_dxmix3').textContent = DX.mix3 > 0 ? pct(DX.mix3) : 'off'; fillRange($('dxmix3'));
   $('dxtone').value = DX.tone; $('dxcon').value = DX.con; $('o_dxcon').textContent = DX.con.toFixed(2); fillRange($('dxcon'));
   $('dxgrain').value = DX.grain; $('o_dxgrain').textContent = DX.grain > 0 ? pct(DX.grain) : 'off'; fillRange($('dxgrain'));
+  $('dxplate').value = DX.plate; $('o_dxplate').textContent = DX.plate > 0 ? pct(DX.plate) : 'off'; fillRange($('dxplate'));
   $('dxvig').value = DX.vig; $('o_dxvig').textContent = DX.vig > 0 ? pct(DX.vig) : 'off'; fillRange($('dxvig'));
   $('dxfin').classList.toggle('hide', !DX.fin); $('dxfinb').classList.toggle('on', DX.fin);
   $('dxcam').textContent = DX.cam === 'front' ? '⇄ Front' : '⇄ Rear';
@@ -3253,14 +3287,18 @@ $('dxtone').onchange = () => { DX.tone = +$('dxtone').value; dxSave(); };
 $('dxcon').oninput = () => { DX.con = +$('dxcon').value; $('o_dxcon').textContent = DX.con.toFixed(2); fillRange($('dxcon')); };
 $('dxgrain').oninput = () => { DX.grain = +$('dxgrain').value; $('o_dxgrain').textContent = DX.grain > 0 ? pct(DX.grain) : 'off'; fillRange($('dxgrain')); };
 $('dxvig').oninput = () => { DX.vig = +$('dxvig').value; $('o_dxvig').textContent = DX.vig > 0 ? pct(DX.vig) : 'off'; fillRange($('dxvig')); };
-$('dxcon').onchange = $('dxgrain').onchange = $('dxvig').onchange = dxSave;
+$('dxplate').oninput = () => { DX.plate = +$('dxplate').value; $('o_dxplate').textContent = DX.plate > 0 ? pct(DX.plate) : 'off'; fillRange($('dxplate')); };
+$('dxcon').onchange = $('dxgrain').onchange = $('dxvig').onchange = $('dxplate').onchange = dxSave;
 // looks: blends + finish in one tap (the 3rd blend is set for when you add a third shot; its strength is left alone)
 const DX_LOOKS = {
-  gothic: { blend:'multiply', mix:1, blend3:'soft-light', tone:3, con:1.35, grain:.35, vig:.55 },   // profile against black, landscape inside
-  film:   { blend:'screen', mix:1, blend3:'soft-light', tone:1, con:1.15, grain:.3, vig:.35 },
-  noir:   { blend:'darker-color', mix:1, blend3:'linear-burn', tone:1, con:1.6, grain:.2, vig:.5 },
-  dream:  { blend:'screen', mix:.75, blend3:'lighten', tone:0, con:.85, grain:.1, vig:.2 },
-  clean:  { blend:'screen', mix:1, blend3:'screen', tone:0, con:1, grain:0, vig:0 },
+  gothic: { blend:'multiply', mix:1, blend3:'soft-light', tone:3, con:1.35, grain:.35, vig:.55, plate:0 },   // profile against black, landscape inside
+  film:   { blend:'screen', mix:1, blend3:'soft-light', tone:1, con:1.15, grain:.3, vig:.35, plate:0 },
+  noir:   { blend:'darker-color', mix:1, blend3:'linear-burn', tone:1, con:1.6, grain:.2, vig:.5, plate:0 },
+  dream:  { blend:'screen', mix:.75, blend3:'lighten', tone:0, con:.85, grain:.1, vig:.2, plate:0 },
+  clean:  { blend:'screen', mix:1, blend3:'screen', tone:0, con:1, grain:0, vig:0, plate:0 },
+  wetplate: { blend:'screen', mix:.9, blend3:'soft-light', tone:4, con:1.2, grain:.15, vig:.6, plate:.75 },
+  tintype:  { blend:'screen', mix:.85, blend3:'soft-light', tone:5, con:1.25, grain:.15, vig:.5, plate:.6 },
+  bleach:   { blend:'overlay', mix:1, blend3:'soft-light', tone:6, con:1.25, grain:.25, vig:.3, plate:0 },
 };
 const DX_TIPS = {
   gothic: 'Southern gothic · shot 1: a side profile lit from one side against black · shot 2: pylons, chimneys or bare trees against a bright sky',
@@ -3268,6 +3306,9 @@ const DX_TIPS = {
   noir: 'noir silhouette · darker colour, hard black & white',
   dream: 'dreamy · soft screen, low contrast',
   clean: 'clean colour · screen, no finish',
+  wetplate: 'wet plate · collodion on glass: reds go dark, skies burn white · stand still, light from a window',
+  tintype: 'tintype portrait · warm iron plate · try a face, then a texture or landscape',
+  bleach: 'bleach bypass · half the colour, hard contrast, a metallic sheen',
 };
 $('dxpreset').onchange = () => {
   const k = $('dxpreset').value; if (!DX_LOOKS[k]) return;
@@ -3293,7 +3334,7 @@ $('dxredo').onclick = async () => {
   if (dxPair && shots.length === 2) { shots = []; dxPair = false; } else shots.pop();
   await dxCams();
 };
-$('dxreset').onclick = async () => { if (dxBusy) return; shots = []; dxPair = false; await dxCams(); };
+$('dxreset').onclick = async () => { if (dxBusy) return; dxPSeed = Math.random() * 50; shots = []; dxPair = false; await dxCams(); };
 // save at full size: the screen's shape, as big as the sharpest shot allows
 // ⤓ Save: the screen's shape, as big as the sharpest shot allows, blended on the GPU like the preview
 function dxRender(w, h) {
