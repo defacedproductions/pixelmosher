@@ -270,7 +270,7 @@
   <button id="wpgo" class="card"><b>Writing prompts</b><span>Press 🎲 for a random writing brief: form, length, genre, and a few twists to work with.</span></button>
   <button id="vid" class="card"><b>Video mosh</b><span>Mosh a video or photo with the motion of another video, or a song.</span></button>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 64 · bigger pools</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 65 · 500 loved & hated words</p>
 </div>
 
 
@@ -4232,11 +4232,59 @@ const ENDINGS = ['ends with a question', 'ends where it began', 'ends mid-senten
   'ends happily, against the odds', 'ends with someone leaving', 'ends with a choice not shown', 'ends at a wedding or a funeral',
   'ends with a single line of dialogue', 'ends in silence',
   "on a kiss", "with a confession", "with a door closing", "with a death nobody mourns", "with a birth", "at sunrise", "with the narrator lying one last time", "with a letter", "with an apology that comes too late", "with everyone laughing", "on a train", "in the rain", "with a wedding called off", "with the villain winning", "with a joke", "with the first line repeated", "with a phone ringing", "with the main character asleep", "a year to the day after it began", "with something buried"];
-const WORDS = ['ember', 'harbour', 'velvet', 'quarrel', 'static', 'orchard', 'feral', 'lantern', 'brine', 'hollow', 'glitter',
-  'tide', 'rust', 'saint', 'vertigo', 'thimble', 'lullaby', 'gravel', 'neon', 'moth', 'cathedral', 'yolk', 'frost', 'pixel',
-  "marrow", "quiver", "scaffold", "halo", "cinder", "mirage", "gutter", "satin", "oracle", "bramble", "fathom", "chandelier", "sorrow", "carousel", "splinter", "ozone", "jackal", "parlour", "tundra", "voltage", "nectar", "ledger", "wick", "periscope", "muslin", "quarry", "ripple", "gallows", "sapphire", "bonfire", "eclipse", "gossamer", "antler", "cobalt", "whisper", "kettle", "dynamo", "lagoon", "brimstone", "confetti"];
+// “Use words”: 3 from 500 — 250 of the best-loved, most satisfying words in English, and 250 of the most disliked
+const LOVED_W = [
+  "serendipity", "petrichor", "mellifluous", "ephemeral", "luminous", "halcyon", "effervescent", "ethereal", "epiphany",
+  "nostalgia", "solitude", "aurora", "eloquence", "ineffable", "labyrinth", "lullaby", "quintessential", "sanguine", "scintilla",
+  "sempiternal", "susurrus", "tintinnabulation", "velvet", "whisper", "zephyr", "bucolic", "dulcet", "elixir", "ebullient",
+  "felicity", "gossamer", "idyllic", "incandescent", "lissome", "mellow", "panacea", "redolent", "resplendent", "sonorous",
+  "sublime", "surreptitious", "talisman", "tranquil", "vellichor", "wanderlust", "willow", "wistful", "zenith", "amethyst",
+  "bliss", "blossom", "butterfly", "cascade", "chrysalis", "cinnamon", "clandestine", "cobblestone", "cocoon", "dalliance",
+  "dappled", "denouement", "diaphanous", "dewdrop", "dusk", "ember", "enchantment", "eternity", "euphoria", "evanescent",
+  "firefly", "flourish", "fluffy", "gingerbread", "glimmer", "glow", "halo", "harmony", "honeysuckle", "hullabaloo", "hush",
+  "iridescent", "jubilee", "kaleidoscope", "languid", "lavender", "lilt", "limerence", "lithe", "loquacious", "lucid",
+  "marmalade", "meander", "melancholy", "moonlight", "murmur", "nebula", "nectar", "nimbus", "opulent", "palimpsest", "penumbra",
+  "peregrine", "quixotic", "radiance", "rapture", "raspberry", "reverie", "rhapsody", "saffron", "sapphire", "scrumptious",
+  "seraphic", "shimmer", "silhouette", "solace", "sonata", "sparkle", "starlight", "sumptuous", "swoon", "symphony", "syzygy",
+  "tapestry", "tempest", "thistle", "twilight", "unfurl", "valiant", "verdant", "vermilion", "vivacious", "whimsical",
+  "wisteria", "zest", "bamboozle", "bumblebee", "cherish", "cornucopia", "crescendo", "defenestration", "discombobulate",
+  "doppelganger", "flabbergasted", "gobbledygook", "kerfuffle", "lollygag", "nincompoop", "onomatopoeia", "persnickety",
+  "skedaddle", "snickerdoodle", "shenanigans", "brouhaha", "cattywampus", "collywobbles", "flibbertigibbet", "gallimaufry",
+  "hornswoggle", "lackadaisical", "mumbo-jumbo", "rigmarole", "widdershins", "smithereens", "hodgepodge", "malarkey",
+  "balderdash", "bodacious", "canoodle", "codswallop", "curmudgeon", "dillydally", "fiddlesticks", "higgledy-piggledy", "hobnob",
+  "jabberwocky", "kerplunk", "lickety-split", "mollycoddle", "namby-pamby", "poppycock", "rapscallion", "scallywag",
+  "shilly-shally", "skullduggery", "snollygoster", "tittle-tattle", "whippersnapper", "wonky", "ambrosia", "aplomb", "arcadia",
+  "azure", "beguile", "bewitching", "blithe", "bonfire", "cerulean", "chiaroscuro", "clementine", "cosy", "crystalline",
+  "dandelion", "daydream", "eiderdown", "emerald", "evergreen", "fern", "fireside", "fjord", "frolic", "gloaming", "gleam",
+  "hearth", "heather", "hiraeth", "honey", "horizon", "hygge", "idyll", "jasmine", "juniper", "lagoon", "lantern", "lark",
+  "lilac", "marigold", "meadow", "mirth", "mistletoe", "moonbeam", "nightingale", "oasis", "orchard", "paradise", "pebble",
+  "periwinkle", "quill", "ripple", "rosemary", "sanctuary", "seashell", "serene", "silk", "snowflake", "spellbound", "stardust",
+  "sunflower", "thimble", "tide", "truffle"];
+const HATED_W = [
+  "moist", "phlegm", "slacks", "crevice", "ointment", "curd", "pus", "squelch", "fetid", "mucus", "gurgle", "smear", "gusset",
+  "chunky", "vomit", "scab", "flaccid", "seepage", "discharge", "secrete", "goitre", "fungus", "mulch", "sputum", "clot", "wart",
+  "boil", "pustule", "dank", "ooze", "slurp", "gristle", "lard", "blister", "bunion", "carbuncle", "cyst", "drool", "dribble",
+  "fester", "fungal", "gash", "gloop", "goo", "grubby", "gunk", "hairball", "lumpy", "mildew", "mould", "mouldy", "navel",
+  "nostril", "oozing", "pimple", "plop", "pong", "putrid", "rancid", "retch", "rot", "scum", "sebum", "slime", "slop", "slurry",
+  "snot", "spittle", "splat", "squishy", "sweaty", "tumour", "udder", "vile", "wheeze", "whiff", "yeast", "yolky", "zit",
+  "belch", "burp", "cankles", "crusty", "crud", "dandruff", "earwax", "flatulence", "gangrene", "giblets", "globule", "gloopy",
+  "gnarly", "greasy", "grimy", "gurney", "hock", "hunk", "intestinal", "jowls", "lesion", "lugubrious", "mucous", "munch",
+  "nibble", "ointmenty", "orifice", "pantyhose", "plump", "pores", "pulp", "quiver", "regurgitate", "sag", "saggy", "slather",
+  "slick", "slobber", "slurpy", "smelly", "snort", "sniffle", "soggy", "spew", "spurt", "squat", "squirt", "stool", "sticky",
+  "stodgy", "swab", "tepid", "throb", "tickle", "toenail", "tripe", "trough", "tummy", "ulcer", "unguent", "viscous", "wad",
+  "wedgie", "whey", "wiggle", "wriggle", "yuck", "bulbous", "coagulate", "congeal", "curdle", "dollop", "engorged", "fleshy",
+  "gelatinous", "globby", "goopy", "gummy", "hairy", "lardy", "leaky", "lumpen", "marinate", "mealy", "membrane", "mush",
+  "mushy", "offal", "oily", "oozy", "plunger", "pulsate", "pungent", "queasy", "runny", "scabby", "seep", "sickly", "sinew",
+  "slimy", "slobbery", "sloppy", "sludge", "smarmy", "snotty", "spongy", "sputter", "squidgy", "stench", "sweat", "swollen",
+  "tangy", "tubular", "turgid", "udders", "unctuous", "vapid", "waxy", "wet", "whiny", "yeasty", "synergy", "leverage",
+  "irregardless", "utilize", "ideate", "actionable", "bandwidth", "deliverable", "incentivize", "monetize", "onboarding",
+  "paradigm", "pivot", "stakeholder", "webinar", "wheelhouse", "blog", "vlog", "selfie", "staycation", "hangry", "amazeballs",
+  "adorbs", "bae", "cray", "guesstimate", "impactful", "mansplain", "supposably", "whatevs", "yummy", "moreish", "noms",
+  "ginormous", "chillax", "funemployment", "frenemy", "brunch", "bromance", "hubby", "wifey", "preggers", "totes", "literally",
+  "basically", "whatever", "anyways", "nauseous", "pamphlet", "phlegmatic"];
+const WORDS = [...LOVED_W, ...HATED_W];
 const TIMERS = [3, 5, 6, 7, 8, 10, 11, 12, 13, 15, 17, 18, 20, 21, 22, 25, 27, 30, 33, 35, 40, 42, 45, 50, 55, 60, 75, 90, 100, 120].map(n => n + ' minutes');
-const words3 = () => { const a = [...WORDS].sort(() => Math.random() - .5); return a.slice(0, 3).join(', '); };
+const words3 = () => { const o = new Set(); while (o.size < 3) o.add(pick(WORDS)); return [...o].join(', '); };
 // the lines: core (always) then extras in this order of priority (Detail decides how many show)
 const LINES = [
   { k:'form', t:'Form', core:true, g:st => { const f = pick(FORMS.filter(f => st.kind === 'any' || f[1] === st.kind)); return f[0]; } },
