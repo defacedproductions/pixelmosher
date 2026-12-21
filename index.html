@@ -327,7 +327,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 74 · the second drawer</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 75 · slit-scan upright</p>
 </div>
 
 
@@ -4929,7 +4929,7 @@ function toolCam(facing) {
   in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
   const COPY = `#version 300 es
   precision highp float; uniform sampler2D uV; uniform vec2 uRes; uniform int uMir; out vec4 o;
-  void main() { vec2 uv = gl_FragCoord.xy / uRes; uv.y = 1. - uv.y; if (uMir == 1) uv.x = 1. - uv.x; o = texture(uV, uv); }`;
+  void main() { vec2 uv = gl_FragCoord.xy / uRes; if (uMir == 1) uv.x = 1. - uv.x; o = texture(uV, uv); }`;
   const SHOW = `#version 300 es
   precision highp float; precision highp sampler2DArray;
   uniform sampler2DArray uR; uniform vec2 uRes, uBuf; uniform int uDir, uN, uHead; uniform float uSpan; out vec4 o;
