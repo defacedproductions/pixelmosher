@@ -270,7 +270,7 @@
   <button id="wpgo" class="card"><b>Writing prompts</b><span>Press 🎲 for a random writing brief: form, length, genre, and a few twists to work with.</span></button>
   <button id="vid" class="card"><b>Video mosh</b><span>Mosh a video or photo with the motion of another video, or a song.</span></button>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 61 · physical traits</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 62 · genre casts</p>
 </div>
 
 
@@ -3357,8 +3357,84 @@ const TRAITS = ['a scar through one eyebrow', 'a gold front tooth', 'one blue ey
   'a gap between the front teeth', 'a cane with a silver handle', 'one ear pierced eleven times', 'a face everyone forgets',
   'a face everyone thinks they recognise', 'dimples', 'huge hands', 'tiny feet', 'a sunburnt nose', 'a pencil behind one ear',
   'a sling', 'a black eye', 'hair dyed a different colour every week', 'a tremor in the left hand', 'a whistle when they say “s”'];
-const an = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
+const an = w => (/^[aeiou]/i.test(w) && !/^(one|uni|use|eu|ur[aeiou])/i.test(w) || /^(hour|honest|heir|HR)/.test(w) ? 'an ' : 'a ') + w;
 const who = () => Math.random() < .5 ? pick(WHO) : pick(WHO2);
+// genre casts: archetypes that belong to a genre. With that genre rolled, most characters come from here.
+const SCIFI = ['ship’s AI', 'time traveller', 'first-contact linguist', 'clone', 'colony doctor', 'asteroid miner', 'terraformer',
+  'cryosleep survivor', 'alien diplomat', 'rogue AI', 'genetic engineer', 'test pilot', 'space station janitor', 'memory courier',
+  'synthetic human', 'xenobiologist', 'generation-ship farmer', 'quantum physicist', 'uploaded mind', 'robot nanny'];
+const CAST = {
+  'science fiction': SCIFI,
+  'space opera': ['starship captain', 'smuggler pilot', 'galactic senator', 'bounty hunter', 'alien princess', 'fleet admiral',
+    'freighter mechanic', 'rebel spy', 'exiled emperor', 'telepath', 'star navigator', 'mercenary pilot', 'war droid', 'diplomat from a dying star',
+    'cadet', 'pirate queen', 'alien ambassador', 'last of an ancient order', ...SCIFI.slice(0, 6)],
+  cyberpunk: ['netrunner', 'street samurai', 'corporate fixer', 'black-market surgeon', 'data courier', 'augmented ex-cop', 'hacker kid',
+    'synth-pop idol', 'cyber-implant doctor', 'drone pilot', 'corporate heiress', 'memory dealer', 'AI living in a vending machine',
+    'gang medic', 'neon-sign repairer', 'android bartender', 'chrome-armed bouncer', 'debt-chipped labourer', 'pirate radio host'],
+  solarpunk: ['seed librarian', 'wind-farm engineer', 'rooftop gardener', 'bike courier', 'repair-café mechanic', 'mycologist',
+    'water-rights mediator', 'skyscraper beekeeper', 'solar-sail captain', 'community archivist', 'rewilder', 'algae farmer',
+    'tram driver', 'compost poet', 'river guardian', 'tidal-power engineer'],
+  'post-apocalyptic': ['scavenger', 'water trader', 'last radio DJ', 'wasteland medic', 'bunker child', 'caravan leader', 'raider',
+    'seed keeper', 'former accountant', 'mutant', 'ruins librarian', 'prophet', 'dog breeder', 'bicycle mechanic', 'fuel smuggler', 'mapmaker'],
+  dystopian: ['Ministry censor', 'rebel printer', 'informant', 're-education officer', 'black-market baker', 'lottery winner',
+    'surveillance analyst', 'border guard', 'unregistered child', 'state poet', 'factory worker', 'escaped citizen', 'loyalty inspector', 'smuggler of books'],
+  fantasy: ['hedge witch', 'disgraced knight', 'dragon', 'apprentice wizard', 'court jester', 'elf', 'dwarf blacksmith', 'thief-taker',
+    'oracle', 'bard', 'squire', 'necromancer', 'troll', 'exiled queen', 'mapmaker of unknown lands', 'familiar', 'sellsword', 'innkeeper', 'unicorn'],
+  'urban fantasy': ['vampire', 'werewolf', 'fae lawyer', 'goblin', 'demon in middle management', 'ghost hunter', 'troll bouncer',
+    'hedge witch', 'monster hunter', 'changeling', 'vampire landlord', 'banshee', 'siren busker', 'gargoyle', 'night-bus driver'],
+  'fairy tale retold': ['woodcutter', 'wicked stepmother', 'miller’s daughter', 'talking wolf', 'youngest son', 'frog prince',
+    'fairy godmother', 'giant', 'witch in a gingerbread house', 'huntsman', 'sleeping princess', 'mermaid', 'goose girl', 'tailor', 'troll under a bridge'],
+  mythic: ['demigod', 'oracle', 'trickster god', 'ferryman of the dead', 'hero', 'sea monster', 'muse', 'titan', 'shapeshifter',
+    'king of the underworld', 'minotaur', 'river spirit', 'storm god', 'nymph', 'cyclops'],
+  'magical realism': ['grandmother', 'saint', 'fortune teller', 'postman', 'midwife', 'twin', 'priest', 'fisherman', 'widow', 'baker', 'ghost', 'barber'],
+  horror: ['final girl', 'exorcist', 'babysitter', 'night security guard', 'paranormal investigator', 'gravedigger', 'surgeon',
+    'thing in the cellar', 'possessed child', 'caretaker', 'village doctor', 'folklorist', 'sole survivor', 'doll maker', 'hitchhiker'],
+  'cosmic horror': ['cultist', 'professor of forbidden languages', 'lighthouse keeper', 'sailor back from the deep', 'astronomer',
+    'asylum patient', 'antiquarian bookseller', 'dreamer', 'fisherman', 'expedition photographer', 'deep-sea diver', 'radio astronomer'],
+  'folk horror': ['May Queen', 'village elder', 'incomer from the city', 'harvest priest', 'scarecrow maker', 'folk song collector',
+    'farmer’s wife', 'well keeper', 'hare', 'morris dancer', 'village policeman', 'midwife', 'stone circle warden', 'pub landlord'],
+  'ghost story': ['ghost', 'medium', 'widow', 'new tenant', 'child who sees the dead', 'house', 'vicar', 'paranormal investigator',
+    'grieving father', 'sceptic', 'lighthouse keeper', 'night porter'],
+  gothic: ['governess', 'heir to a crumbling estate', 'mad aunt in the attic', 'housekeeper', 'consumptive poet', 'vampire count',
+    'orphan', 'bride', 'gravedigger', 'portrait painter', 'physician', 'abbess'],
+  crime: ['detective inspector', 'pathologist', 'getaway driver', 'informant', 'prosecutor', 'pickpocket', 'crime reporter', 'victim’s sister', 'forensic accountant', 'beat cop'],
+  noir: ['private eye', 'femme fatale', 'crooked cop', 'nightclub singer', 'informant', 'widow', 'mob boss', 'coroner', 'reporter',
+    'bartender', 'fall guy', 'cab driver'],
+  'cosy mystery': ['village postmistress', 'retired detective', 'bakery owner', 'vicar', 'amateur sleuth', 'cat', 'bookshop owner',
+    'nosy neighbour', 'gardener', 'victim’s twin', 'village constable', 'knitting circle leader'],
+  thriller: ['whistleblower', 'sleeper agent', 'hostage negotiator', 'assassin', 'bodyguard', 'investigative journalist', 'analyst',
+    'double agent', 'hacker', 'witness', 'pilot', 'diplomat'],
+  heist: ['safecracker', 'inside man', 'master of disguise', 'getaway driver', 'forger', 'con artist', 'mastermind', 'rookie',
+    'hacker', 'muscle', 'security guard', 'insurance investigator'],
+  western: ['sheriff', 'outlaw', 'gunslinger', 'saloon owner', 'bounty hunter', 'preacher', 'homesteader', 'stagecoach driver',
+    'undertaker', 'cattle rustler', 'schoolteacher', 'telegraph operator', 'card sharp', 'deputy'],
+  'weird western': ['undead gunslinger', 'medicine-show huckster', 'skinwalker', 'ghost sheriff', 'clockwork horse', 'demon card dealer',
+    'railroad baron', 'rainmaker', 'bone collector', 'outlaw witch', 'sheriff', 'preacher'],
+  historical: ['scribe', 'plague doctor', 'suffragette', 'lamplighter', 'highwayman', 'court painter', 'ship’s surgeon', 'mudlark',
+    'mill girl', 'telegraphist', 'Roman legionary', 'Viking trader', 'chimney sweep', 'lady-in-waiting'],
+  'alternate history': ['airship pilot', 'steam engineer', 'double agent', 'tsar’s mechanic', 'Roman astronaut', 'resistance printer',
+    'colonial governor', 'codebreaker', 'zeppelin stewardess', 'queen’s spymaster'],
+  romance: ['wedding planner', 'florist', 'ex', 'best man', 'single dad', 'runaway bride', 'matchmaker', 'lighthouse keeper',
+    'pen pal', 'violinist', 'firefighter', 'widow'],
+  'romantic comedy': ['wedding planner', 'rival bakery owner', 'dating-app engineer', 'best man', 'barista', 'maid of honour',
+    'disastrous blind date', 'fake fiancé', 'dog walker', 'karaoke host'],
+  absurdist: ['man made of bees', 'bureaucrat of the afterlife', 'sentient umbrella', 'talking escalator', 'very small horse',
+    'retired god of Tuesdays', 'cloud with anxiety', 'fridge', 'philosopher duck', 'minister for queues'],
+  surreal: ['woman with a door in her chest', 'clockmaker', 'moon', 'sleepwalker', 'man with no reflection', 'giant fish',
+    'twin from a dream', 'room', 'shadow', 'staircase'],
+  satire: ['influencer', 'minister', 'tech billionaire', 'press secretary', 'life coach', 'consultant', 'royal', 'reality TV star', 'think-tank intern', 'CEO'],
+  'coming of age': ['new kid', 'older sister', 'skater', 'paperboy', 'summer-camp counsellor', 'first-year student', 'bandmate',
+    'babysitter', 'best friend', 'lifeguard', 'school bully', 'eldest daughter'],
+  survival: ['pilot', 'castaway', 'mountaineer', 'park ranger', 'stranded tourist', 'sole survivor', 'tracker', 'rescue medic',
+    'fisherman', 'polar explorer', 'diver', 'child'],
+  'children’s bedtime story': ['small bear', 'brave mouse', 'sleepy owl', 'lost star', 'kind giant', 'little robot', 'duckling',
+    'grumpy cloud', 'toy rabbit', 'moon', 'hedgehog', 'tiny dragon', 'snail', 'night light'],
+  'nature writing': ['birdwatcher', 'river', 'old oak', 'fox', 'ranger', 'swift', 'ecologist', 'beekeeper', 'salmon', 'shepherd', 'heron', 'hare'],
+  'sports drama': ['washed-up coach', 'rookie', 'star striker', 'boxing trainer', 'referee', 'groundskeeper', 'injured champion',
+    'team physio', 'superfan', 'jockey', 'goalkeeper', 'marathon runner'],
+  'workplace drama': ['intern', 'middle manager', 'HR officer', 'night cleaner', 'CEO', 'receptionist', 'IT support', 'new hire',
+    'whistleblower', 'office cat', 'temp', 'union rep'],
+};
 // each shape gives at most one description
 const CHAR = [
   [3, () => pick(SIMPLE)],                                  // super simple: a dog, two sisters…
@@ -3374,6 +3450,11 @@ const CHAR = [
   [2, () => pick(PAIRS)],
   [1, () => `${pick(SOLO)} who ${pick(WANTS)}`],
 ];
+// with a genre that has a cast, 2 in 3 characters come from it (alone, with one word, or with one need)
+const GENTLE = ['little', 'sleepy', 'brave', 'shy', 'curious', 'grumpy', 'tiny', 'lonely', 'cheerful', 'very old', 'kind', 'clumsy', 'brand new', 'fluffy'];
+const castChar = (c, g) => { const r = Math.random(), w = pick(c);
+  return r < .35 ? an(w) : r < .65 ? an(`${pick(g === 'children’s bedtime story' ? GENTLE : ADJ)} ${w}`) : `${an(w)} who ${pick(Math.random() < .8 ? WANTS : SECRETS.map(x => 'secretly ' + x))}`; };
+const charFor = genre => CAST[genre] && Math.random() < .67 ? castChar(CAST[genre], genre) : character();
 const character = () => { let r = Math.random() * CHAR.reduce((a, c) => a + c[0], 0); for (const [w, f] of CHAR) if ((r -= w) < 0) return f(); return pick(SIMPLE); };
 const OBJECTS = ['a broken watch', 'a jar of teeth', 'an unsent letter', 'a key to nothing', 'a wedding dress', 'a stuffed fox',
   'a cassette tape', 'a pair of red gloves', 'a winning lottery ticket', 'a map with one place scratched out', 'a jar of honey',
@@ -3406,7 +3487,7 @@ const LINES = [
   { k:'form', t:'Form', core:true, g:st => { const f = pick(FORMS.filter(f => st.kind === 'any' || f[1] === st.kind)); return f[0]; } },
   { k:'len', t:'Length', core:true, g:(st, P) => { const f = FORMS.find(f => f[0] === P.form) || FORMS[0]; return pick(f[2]); } },
   { k:'genre', t:'Genre', core:true, g:() => pick(GENRES) },
-  { k:'who', t:'Character', g:() => character() },
+  { k:'who', t:'Character', g:(st, P) => charFor(P.genre) },
   { k:'look', t:'Physical trait', g:() => pick(TRAITS) },
   { k:'where', t:'Setting', g:() => `${pick(PLACES)}, ${pick(TIMES)}` },
   { k:'obj', t:'Must include', g:() => pick(OBJECTS) },
@@ -3442,6 +3523,8 @@ function roll(only) {
     P[l.k] = l.g(st, P); fresh.push(l.k);
   }
   // a new form needs a length that fits it (unless the length is locked and still fits)
+  // a new genre brings a character from its cast (unless the character is locked)
+  if (only === 'genre' && !st.locks.who && P.who != null) { P.who = charFor(P.genre); fresh.push('who'); }
   if (fresh.includes('form') && !fresh.includes('len')) {
     const f = FORMS.find(f => f[0] === P.form);
     if (f && !f[2].includes(P.len)) { P.len = pick(f[2]); fresh.push('len'); }
