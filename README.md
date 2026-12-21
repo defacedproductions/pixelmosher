@@ -127,6 +127,9 @@ Video mosh has a timeline under the picture (pink = moshing, yellow line = stren
   the genre brings a new one; **Cast: random** draws from every cast and the general pool, whatever the genre; a physical trait for them (65 to draw from: a gold front tooth, a
   limp, a voice like gravel…; it only appears alongside a character), setting (place and time), an object that must appear, voice / point of view, tone, a constraint, a first
   line, theme, how it ends, three words to use, and a time limit.
+- Pool sizes: 64 forms, 40 genres, 36 genre casts of 30+ each, 65 physical traits, 60 objects, 50 places × 35 times,
+  45 constraints, 40 first lines, 40 themes, 35 tones, 30 voices, 30 endings, 64 words (3 per prompt), 30 time limits;
+  characters are built from 30+ jobs, adjectives, needs, secrets, quirks, pairs, villain jobs and villainous deeds.
 - **Kind** narrows the form to prose, poems, scripts or odd forms.
 - **🔒** keeps a line when you randomise; **↻** rerolls just that line. **← Back** goes to the previous prompt,
   **⧉ Copy** copies it as text, **⏱** runs a countdown (the prompt's time limit, or 15 minutes).
