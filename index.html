@@ -183,6 +183,19 @@
   .card b { font-size:17px; font-weight:normal; }
   .card span { color:var(--dim); font-size:12px; }
   .card.hot { border-color:rgba(255,46,136,.65); box-shadow:0 0 30px rgba(255,46,136,.18); }
+  /* the drawer: tools as stickers, most recently used first */
+  #start { justify-content:flex-start; padding-top:max(28px, env(safe-area-inset-top)); }
+  #start .drawsub { font-size:12px; letter-spacing:.08em; margin-top:-6px; }
+  #drawer { width:min(420px,100%); display:grid; grid-template-columns:1fr 1fr; gap:12px; position:relative; padding:6px 2px 4px; }
+  .tool { width:auto; padding:12px 12px 12px 16px; border-radius:6px 14px 10px 16px; overflow:hidden; gap:3px;
+    transform:rotate(var(--tilt, 0deg)); transition:transform .15s; --cc:var(--acc); }
+  .tool::before { content:''; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--cc); opacity:.85; }
+  .tool i { font-style:normal; font-size:24px; line-height:1; }
+  .tool b { font-size:15px; }
+  .tool span { font-size:11px; line-height:1.35; }
+  .tool:active { transform:rotate(0) scale(.97); }
+  .tool[data-cat=cam] { --cc:#ff2e88; } .tool[data-cat=snd] { --cc:#ffd23f; } .tool[data-cat=txt] { --cc:#5fe3ff; } .tool[data-cat=vid] { --cc:#a06bff; }
+  .tool.recent { box-shadow:0 0 0 1px var(--cc), 0 0 22px color-mix(in srgb, var(--cc) 25%, transparent); }
   .card:active span { color:#0b0b0e; }
   #msg { color:var(--warn) !important; min-height:1.4em; }
   .screen h2 { margin:0; font-size:22px; letter-spacing:.1em; position:relative; text-shadow:2px 0 var(--acc), -2px 0 var(--acc2); }
@@ -257,6 +270,37 @@
   #dxhud b { color:var(--fg); font-weight:normal; }
   #dxhud:empty { display:none; }
   body.dxclean #dxbar, body.dxclean #dxhud { display:none; }
+  /* ---- slit-scan, theremin ---- */
+  .tcv { position:fixed; inset:0; width:100%; height:100%; z-index:1; background:#000; touch-action:none; }
+  .tbar { position:fixed; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom,0px)); z-index:4;
+    display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:24px;
+    background:var(--glass); -webkit-backdrop-filter:blur(18px) saturate(1.4); backdrop-filter:blur(18px) saturate(1.4);
+    border:1px solid var(--line); box-shadow:0 12px 40px rgba(0,0,0,.55); }
+  .tbar .dxrow { display:flex; gap:10px; align-items:center; }
+  .tbar .dxrow select { flex:1; min-width:0; padding:8px 28px 8px 12px; font-size:13px; }
+  .tbar .dxrow input[type=range] { flex:1; min-width:0; }
+  .tbar .dxn { color:var(--dim); font-size:11px; flex:none; width:5ch; }
+  .tbar .dxrow output { color:var(--acc); font-size:12px; min-width:4ch; text-align:right; }
+  .tbar button.on { background:#ff3b3b; border-color:#ff3b3b; color:#fff; box-shadow:0 0 18px rgba(255,59,59,.55); }
+  .thud { position:fixed; top:calc(env(safe-area-inset-top,0px) + 8px); left:10px; z-index:4; max-width:calc(100% - 20px);
+    padding:6px 12px; border-radius:999px; background:rgba(8,8,12,.6); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    font-size:11.5px; color:var(--dim); pointer-events:none; border:1px solid rgba(255,255,255,.06); }
+  .thud:empty { display:none; }
+  /* ---- cut-up ---- */
+  #cu { justify-content:flex-start; padding-top:calc(env(safe-area-inset-top,0px) + 22px); }
+  #cutext { width:min(420px,100%); height:150px; resize:vertical; position:relative; border-radius:14px; padding:10px 12px;
+    background:#101016; color:var(--fg); border:1px solid var(--line); font:14px/1.45 Georgia, 'Times New Roman', serif; }
+  #curow { width:min(420px,100%); display:flex; gap:10px; justify-content:space-between; position:relative; }
+  #curow label { display:flex; gap:8px; align-items:center; color:var(--dim); font-size:12.5px; }
+  #curow select { padding:7px 28px 7px 11px; font-size:13px; }
+  #cugo2 { font-size:17px; padding:13px 26px; background:#5fe3ff; border-color:#5fe3ff; color:#0b0b0e; box-shadow:0 0 22px rgba(95,227,255,.4); }
+  #cuout { width:min(420px,100%); display:flex; flex-direction:column; gap:7px; align-items:flex-start; position:relative; }
+  .strip { max-width:100%; text-align:left; padding:6px 12px 7px; background:#ece6d8; color:#16141a; border:none; border-radius:1px;
+    font:15px/1.35 Georgia, 'Times New Roman', serif; transform:rotate(var(--r,0deg)) translateX(var(--x,0px));
+    box-shadow:0 2px 6px rgba(0,0,0,.5); clip-path:polygon(0 4%, 3% 0, 50% 3%, 97% 0, 100% 6%, 99% 96%, 60% 100%, 2% 97%); }
+  .strip.kept { background:#ffd23f; }
+  .strip.fresh { animation:wpin .3s ease-out; }
+  #cumsg { min-height:1.3em; font-size:12px; }
 </style>
 </head>
 <body>
@@ -271,14 +315,19 @@
 
 <div id="start" class="screen">
   <h1>pixel<span>mosher</span></h1>
-  <p>One picture, someone else's motion. The movement in one source drags the pixels of another around until they melt.</p>
-  <button id="go" class="card hot"><b>Live cameras</b><span>The rear camera's motion moshes the front camera, live.</span></button>
-  <button id="dx" class="card"><b>Double exposure</b><span>Blend two pictures: front and rear cameras at once, or one shot and then another.</span></button>
-  <button id="vsgo" class="card"><b>Video stacker</b><span>Layer two or three of your own videos (or photos) with the double exposure blends and finish, then render it.</span></button>
-  <button id="wpgo" class="card"><b>Writing prompts</b><span>Press 🎲 for a random writing brief: form, length, genre, and a few twists to work with.</span></button>
-  <button id="vid" class="card"><b>Video mosh</b><span>Mosh a video or photo with the motion of another video, or a song.</span></button>
+  <p class="drawsub">the second drawer · odd tools for pictures, sound and words</p>
+  <div id="drawer">
+    <button id="go" class="card tool" data-cat="cam"><i>🌀</i><b>Live mosh</b><span>The rear camera's motion melts the front camera, live.</span></button>
+    <button id="dx" class="card tool" data-cat="cam"><i>👻</i><b>Double exposure</b><span>Blend two or three pictures, or both cameras at once.</span></button>
+    <button id="ssgo" class="card tool" data-cat="cam"><i>⏳</i><b>Slit-scan</b><span>Each line of the picture from a different moment. Move and you stretch.</span></button>
+    <button id="thgo" class="card tool" data-cat="snd"><i>✋</i><b>Hand theremin</b><span>Play a note in the air: height is pitch, a pinch is volume.</span></button>
+    <button id="vid" class="card tool" data-cat="vid"><i>📼</i><b>Video mosh</b><span>Mosh a video or photo with another video's motion, or a song.</span></button>
+    <button id="vsgo" class="card tool" data-cat="vid"><i>🎞</i><b>Video stacker</b><span>Layer your own videos with blends and a finish, then render.</span></button>
+    <button id="wpgo" class="card tool" data-cat="txt"><i>🎲</i><b>Writing prompts</b><span>A random writing brief: form, length, genre and twists.</span></button>
+    <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
+  </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 73 · stacker: clean sound</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 74 · the second drawer</p>
 </div>
 
 
@@ -316,8 +365,8 @@
     <div class="dxrow"><span class="dxn">look</span>
       <select id="dxpreset" title="Set the blends and finish in one tap">
         <option value="">preset…</option><option value="gothic">Southern gothic</option><option value="film">classic film</option>
-        <option value="noir">noir silhouette</option><option value="dream">dreamy</option><option value="wetplate">wet plate</option><option value="tintype">tintype portrait</option><option value="bleach">bleach bypass</option><option value="dag">daguerreotype</option><option value="clean">clean colour</option></select>
-      <select id="dxtone" title="Colour of the finished picture"><option value="0">colour</option><option value="1">B&amp;W</option><option value="2">sepia</option><option value="3">amber</option><option value="4">collodion (glass)</option><option value="5">tintype</option><option value="6">bleach bypass</option><option value="7">daguerreotype</option></select>
+        <option value="noir">noir silhouette</option><option value="dream">dreamy</option><option value="wetplate">wet plate</option><option value="tintype">tintype portrait</option><option value="bleach">bleach bypass</option><option value="dag">daguerreotype</option><option value="riso">risograph</option><option value="xerox">photocopy zine</option><option value="clean">clean colour</option></select>
+      <select id="dxtone" title="Colour of the finished picture"><option value="0">colour</option><option value="1">B&amp;W</option><option value="2">sepia</option><option value="3">amber</option><option value="4">collodion (glass)</option><option value="5">tintype</option><option value="6">bleach bypass</option><option value="7">daguerreotype</option><option value="8">riso: pink + blue</option><option value="9">riso: orange + teal</option><option value="10">photocopy</option></select>
     </div>
     <div class="dxrow"><span class="dxn">con</span><input id="dxcon" type="range" min="0.5" max="2" step="0.01" value="1" title="Contrast"><output id="o_dxcon"></output></div>
     <div class="dxrow"><span class="dxn">grain</span><input id="dxgrain" type="range" min="0" max="1" step="0.01" value="0" title="Film grain"><output id="o_dxgrain"></output></div>
@@ -363,6 +412,45 @@
   <div class="row"><button id="wpback" title="The previous prompt" disabled>← Back</button><button id="wpcopy">⧉ Copy</button><button id="wptimer" title="Start a writing timer">⏱ Timer</button><button id="wpmenu">☰ Menu</button></div>
   <p id="wpmsg"></p>
   <p class="vnote">Tap <b>🔒</b> to keep a line when you randomise, <b>↻</b> to reroll just that line. Locks and detail are remembered.</p>
+</div>
+<canvas id="ssc" class="tcv hide"></canvas>
+<div id="sshud" class="thud hide"></div>
+<div id="ssbar" class="tbar hide">
+  <div class="dxrow"><span class="dxn">way</span>
+    <select id="ssdir" title="Which way time runs across the picture">
+      <option value="0">top → bottom</option><option value="1">bottom → top</option><option value="2">left → right</option><option value="3">right → left</option>
+      <option value="4">centre out</option><option value="5">edges in</option></select>
+    <select id="ssbuf" title="How long the memory is"><option value="30">1 s</option><option value="60">2 s</option><option value="90">3 s</option></select></div>
+  <div class="dxrow"><span class="dxn">delay</span><input id="ssdepth" type="range" min="0" max="1" step="0.01" value="1" title="How far back in time the far edge reaches"><output id="o_ssdepth"></output></div>
+  <div class="row"><button id="ssflip" title="Front or rear camera">⇄ Flip</button><button id="ssstill" title="Save a still">⤓ Still</button><button id="ssrec" title="Record a video">● Rec</button><button id="ssmenu">☰</button></div>
+</div>
+
+<canvas id="thc" class="tcv hide"></canvas>
+<div id="thhud" class="thud hide"></div>
+<div id="thbar" class="tbar hide">
+  <div class="dxrow"><span class="dxn">wave</span>
+    <select id="thwave" title="The sound of the note"><option value="sine">sine</option><option value="triangle">triangle</option><option value="sawtooth">saw</option><option value="square">square</option></select>
+    <select id="thscale" title="Snap the pitch to a scale, or glide freely"><option value="smooth">smooth glide</option><option value="chrom">chromatic</option><option value="major">major</option><option value="minor">minor</option><option value="pent">pentatonic</option><option value="blues">blues</option></select></div>
+  <div class="dxrow"><span class="dxn">range</span>
+    <select id="thrange" title="How many octaves from the bottom of the screen to the top"><option value="1">1 octave</option><option value="2">2 octaves</option><option value="3">3 octaves</option></select>
+    <select id="thbase" title="The lowest note"><option value="36">C2</option><option value="48">C3</option><option value="55">G3</option><option value="60">C4</option></select></div>
+  <div class="dxrow"><span class="dxn">vib</span><input id="thvib" type="range" min="0" max="1" step="0.01" value="0.3" title="Vibrato"><output id="o_thvib"></output></div>
+  <div class="dxrow"><span class="dxn">echo</span><input id="thecho" type="range" min="0" max="0.9" step="0.01" value="0.3" title="Echo"><output id="o_thecho"></output></div>
+  <div class="row"><button id="threc" title="Record a video with the sound">● Rec</button><button id="thmenu">☰</button></div>
+</div>
+
+<div id="cu" class="screen hide">
+  <h2>cut-up machine</h2>
+  <textarea id="cutext" placeholder="Paste or write some text here: a page of a book, an email, a news story, your own notes…"></textarea>
+  <div id="curow">
+    <label>Cut <select id="cumeth"><option value="scraps">into scraps</option><option value="words">into words</option><option value="lines">lines in half</option><option value="fold">fold-in</option></select></label>
+    <label>Lines <select id="culen"><option value="4">4</option><option value="8">8</option><option value="12">12</option><option value="20">20</option></select></label>
+  </div>
+  <div class="row"><button id="cugo2">✂ Cut up</button></div>
+  <div id="cuout"></div>
+  <div class="row"><button id="cucopy">⧉ Copy</button><button id="cusample" title="Fill the box with a sample text">¶ Sample</button><button id="cumenu">☰ Menu</button></div>
+  <p id="cumsg"></p>
+  <p class="vnote">Tap a strip to <b>keep</b> it when you cut again. The text is remembered.</p>
 </div>
 <div id="vsetup" class="screen hide">
   <h2>video mosh</h2>
@@ -3105,13 +3193,47 @@ vec3 blend(vec3 a, vec3 s, int m, float k) {
   else r = step(1., a + s);                                                        // hard mix
   return mix(a, r, k);
 }
-void main() {
-  vec2 uv = gl_FragCoord.xy / uRes;
+vec3 comp(vec2 uv) {                                // the layers, blended
   vec3 c = tex(uA, uTA, uv);
   if (uN > 1) c = blend(c, tex(uB, uTB, uv), uMode, uMix);
   if (uN > 2) c = blend(c, tex(uC, uTC, uv), uMode3, uMix3);
+  return c;
+}
+// halftone dot coverage for an ink density d, on a grid of cell size cs (px) turned by angle a
+float dots(vec2 px, float d, float cs, float a) {
+  vec2 r = mat2(cos(a), -sin(a), sin(a), cos(a)) * px / cs;
+  float dist = length(fract(r) - .5) * cs, rad = sqrt(clamp(d, 0., 1.)) * .72 * cs;
+  return smoothstep(rad + .8, rad - .8, dist);
+}
+void main() {
+  vec2 uv = gl_FragCoord.xy / uRes;
+  vec3 c = comp(uv);
   // finish: tone, then contrast, then film grain
   float y = lum(c);
+  if (uTone == 8 || uTone == 9) {
+    // risograph: two inks printed as halftone dots on paper, the second drum a little out of register
+    float cs = max(uRes.x, uRes.y) / 170., px1 = max(uRes.x, uRes.y) / 400.;
+    vec3 c2 = comp(uv + vec2(2.2, -1.4) * px1 / uRes);
+    float y1 = lum(c), y2 = lum(c2);
+    float w1 = c.r - c.b, w2 = c2.r - c2.b;
+    float d1 = clamp(w1 * 2.4 + (1. - y1) * .55 - .12, 0., 1.);                       // warm ink: skin, reds, midtones
+    float d2 = clamp(pow(1. - y2, 1.5) * 1.5 - max(w2, 0.) * 1.6 - .06, 0., 1.);      // cool ink: the shadows
+    d1 = clamp((d1 - .5) * uCon + .5, 0., 1.); d2 = clamp((d2 - .5) * uCon + .5, 0., 1.);
+    vec3 ink1 = uTone == 8 ? vec3(1., .28, .6) : vec3(1., .46, .12), ink2 = uTone == 8 ? vec3(0., .47, .75) : vec3(0., .55, .55);
+    vec3 paper = vec3(.96, .94, .89) - .03 * fbm(uv * 60.);
+    vec2 px = gl_FragCoord.xy;
+    c = paper * mix(vec3(1.), ink1, dots(px, d1, cs, .26) * .92) * mix(vec3(1.), ink2, dots(px + 3.1, d2, cs, 1.31) * .92);
+    y = lum(c);
+  }
+  else if (uTone == 10) {
+    // photocopy: toner black on grey-white, hard and patchy, with streaks from a dirty drum
+    float n = fbm(uv * vec2(9., 70.)) - .5, streak = smoothstep(.6, .9, fbm(vec2(uv.x * 140., 2.3)));
+    float t = smoothstep(.45 - .1 / uCon, .45 + .1 / uCon, y + n * .18);
+    c = mix(vec3(.07), vec3(.93, .93, .91), t) * (1. - streak * .35);
+    float sp = h21(floor(uv * vec2(uRes.x / uRes.y, 1.) * 300.) + 4.);
+    if (sp > .9985) c = vec3(.08);
+    y = lum(c);
+  }
   if (uTone == 1) c = vec3(y);
   else if (uTone == 2) c = clamp(vec3(y * 1.02 + .04, y * .86 + .02, y * .64), 0., 1.);            // sepia
   else if (uTone == 3) c = clamp(mix(vec3(y), c, .15) * vec3(1.1, .84, .58), 0., 1.);             // amber
@@ -3141,7 +3263,7 @@ void main() {
     vec3 m = vec3(y), ov = vec3(hard(m.r, c.r), hard(m.g, c.g), hard(m.b, c.b));   // overlay of the picture onto its own luminance
     c = mix(ov, vec3(lum(ov)), .55);
   }
-  c = clamp((c - .5) * uCon + .5, 0., 1.);
+  if (uTone < 8) c = clamp((c - .5) * uCon + .5, 0., 1.);   // print tones use contrast themselves
   if (uPlate > 0.) {
     // wet plate marks, fixed to the picture (so the save matches): an uneven poured border, flow streaks and specks
     vec2 a = vec2(uRes.x / max(uRes.x, uRes.y), uRes.y / max(uRes.x, uRes.y)), p = uv * a;
@@ -3345,6 +3467,8 @@ const DX_LOOKS = {
   wetplate: { blend:'screen', mix:.9, blend3:'soft-light', tone:4, con:1.2, grain:.15, vig:.6, plate:.75 },
   tintype:  { blend:'screen', mix:.85, blend3:'soft-light', tone:5, con:1.25, grain:.15, vig:.5, plate:.6 },
   dag:      { blend:'screen', mix:.85, blend3:'soft-light', tone:7, con:.92, grain:.08, vig:.4, plate:.25 },
+  riso:     { blend:'multiply', mix:1, blend3:'screen', tone:8, con:1.1, grain:0, vig:0, plate:0 },
+  xerox:    { blend:'darken', mix:1, blend3:'multiply', tone:10, con:1.3, grain:.2, vig:.15, plate:0 },
   bleach:   { blend:'overlay', mix:1, blend3:'soft-light', tone:6, con:1.25, grain:.25, vig:.3, plate:0 },
 };
 const DX_TIPS = {
@@ -3356,6 +3480,8 @@ const DX_TIPS = {
   wetplate: 'wet plate · collodion on glass: reds go dark, skies burn white · stand still, light from a window',
   tintype: 'tintype portrait · warm iron plate · try a face, then a texture or landscape',
   dag: 'daguerreotype · silver mirror plate, soft and cool, tarnish creeping in from the edges · sit very still',
+  riso: 'risograph · two inks in halftone dots, slightly out of register',
+  xerox: 'photocopy zine · toner black, streaks and specks',
   bleach: 'bleach bypass · half the colour, hard contrast, a metallic sheen',
 };
 $('dxpreset').onchange = () => {
@@ -4731,6 +4857,451 @@ function vsExit() {
   $('dxk0').parentElement.classList.remove('hide'); $('dxmix3').disabled = false;
   dxc.style.objectFit = ''; dxc.width = 1; dxc.height = 1;
 }
+})();
+
+// ---------- the drawer: the start menu, most recently used tools first ----------
+(() => {
+  const RK = 'pixelmosher.recent', drawer = $('drawer');
+  const tools = [...drawer.querySelectorAll('.tool')];
+  tools.forEach((b, i) => {
+    let h = 0; for (const ch of b.id) h = (h * 31 + ch.charCodeAt(0)) | 0;
+    b.style.setProperty('--tilt', (((h >>> 0) % 7) - 3) * 0.45 + 'deg');
+  });
+  const recent = () => { try { return JSON.parse(localStorage.getItem(RK)) || []; } catch (e) { return []; } };
+  function sort() {
+    const r = recent();
+    const rank = b => { const i = r.indexOf(b.id); return i < 0 ? 100 + tools.indexOf(b) : i; };
+    [...tools].sort((a, b) => rank(a) - rank(b)).forEach(b => drawer.appendChild(b));
+    tools.forEach(b => b.classList.toggle('recent', b.id === r[0]));
+  }
+  drawer.addEventListener('click', e => {
+    const b = e.target.closest('.tool'); if (!b) return;
+    const r = recent().filter(x => x !== b.id); r.unshift(b.id);
+    try { localStorage.setItem(RK, JSON.stringify(r.slice(0, 12))); } catch (e) {}
+  }, true);
+  // re-sort only when the drawer is shown again, never under the user's finger
+  let shown = !$('start').classList.contains('hide');
+  new MutationObserver(() => {
+    const now = !$('start').classList.contains('hide');
+    if (now && !shown) { sort(); $('start').scrollTop = 0; }
+    shown = now;
+  }).observe($('start'), { attributes:true, attributeFilter:['class'] });
+  sort();
+})();
+
+// a little recorder for the new tools: canvas plus optional audio tracks
+function toolRecorder(canvas, audioTracks, name, onDone) {
+  const stream = canvas.captureStream(30);
+  audioTracks.forEach(t => stream.addTrack(t));
+  const types = audioTracks.length
+    ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+    : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+  const type = types.find(t => MediaRecorder.isTypeSupported(t)) || '', chunks = [];
+  const r = new MediaRecorder(stream, type ? { mimeType:type, videoBitsPerSecond:8e6 } : {});
+  r.ondataavailable = e => e.data.size && chunks.push(e.data);
+  r.onstop = () => {
+    const t = r.mimeType || type || 'video/webm';
+    download(new Blob(chunks, { type:t }), `${name}-${stamp()}.${t.includes('mp4') ? 'mp4' : 'webm'}`);
+    onDone && onDone();
+  };
+  r.start(250);
+  return r;
+}
+function toolCam(facing) {
+  return gum({ ...base, width:{ ideal:1280 }, height:{ ideal:720 }, facingMode:facing === 'environment' ? { exact:'environment' } : 'user' })
+    .catch(() => gum({ ...base, facingMode:facing }))
+    .catch(() => gum(base));
+}
+
+// ---------- slit-scan camera ----------
+// Every frame goes into a ring of textures; each part of the screen shows an older one,
+// so a moving subject is smeared out through time.
+(() => {
+  const cv = $('ssc'), sv = document.createElement('video');
+  sv.muted = true; sv.playsInline = true; sv.setAttribute('playsinline', '');
+  let gl = null, P = null, B = null, vtex = null, ring = null, fbo = null, quad = null;
+  let on = false, stream = null, facing = 'user', N = 60, BW = 0, BH = 0, head = -1, filled = 0, lastT = -1, raf = 0, rec = null;
+  const SS = { dir:0, depth:1, buf:60 };
+  try { Object.assign(SS, JSON.parse(localStorage.getItem('pixelmosher.ss')) || {}); } catch (e) {}
+  const save = () => { try { localStorage.setItem('pixelmosher.ss', JSON.stringify(SS)); } catch (e) {} };
+  const hud = t => $('sshud').innerHTML = t;
+  const VS = `#version 300 es
+  in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
+  const COPY = `#version 300 es
+  precision highp float; uniform sampler2D uV; uniform vec2 uRes; uniform int uMir; out vec4 o;
+  void main() { vec2 uv = gl_FragCoord.xy / uRes; uv.y = 1. - uv.y; if (uMir == 1) uv.x = 1. - uv.x; o = texture(uV, uv); }`;
+  const SHOW = `#version 300 es
+  precision highp float; precision highp sampler2DArray;
+  uniform sampler2DArray uR; uniform vec2 uRes, uBuf; uniform int uDir, uN, uHead; uniform float uSpan; out vec4 o;
+  void main() {
+    vec2 s = gl_FragCoord.xy / uRes; s.y = 1. - s.y;             // screen, top-left origin
+    // cover-fit the buffer to the screen
+    float ra = uRes.x / uRes.y, ba = uBuf.x / uBuf.y; vec2 uv = s;
+    if (ra > ba) uv.y = .5 + (s.y - .5) * ba / ra; else uv.x = .5 + (s.x - .5) * ra / ba;
+    float k = uDir == 0 ? s.y : uDir == 1 ? 1. - s.y : uDir == 2 ? s.x : uDir == 3 ? 1. - s.x
+            : uDir == 4 ? clamp(length((s - .5) * vec2(ra, 1.)) / length(vec2(ra, 1.) * .5), 0., 1.)
+            : 1. - clamp(length((s - .5) * vec2(ra, 1.)) / length(vec2(ra, 1.) * .5), 0., 1.);
+    float d = k * uSpan, f = floor(d), t = d - f;
+    int a = (uHead - int(f) + uN * 4) % uN, b = (a - 1 + uN) % uN;
+    o = vec4(mix(texture(uR, vec3(uv, float(a))).rgb, texture(uR, vec3(uv, float(b))).rgb, t), 1.);
+  }`;
+  function prog(fs) {
+    const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+    gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const nm = gl.getActiveUniform(p, i).name; u[nm] = gl.getUniformLocation(p, nm); }
+    return { p, u };
+  }
+  function initGL() {
+    if (gl) return;
+    gl = cv.getContext('webgl2', { preserveDrawingBuffer:true, antialias:false });
+    if (!gl) throw new Error('this browser has no WebGL2');
+    P = prog(COPY); B = prog(SHOW);
+    quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    vtex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, vtex);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    fbo = gl.createFramebuffer();
+  }
+  function makeRing() {
+    const vw = sv.videoWidth, vh = sv.videoHeight, sc = 480 / Math.max(vw, vh);
+    BW = Math.round(vw * sc); BH = Math.round(vh * sc); N = SS.buf;
+    if (ring) gl.deleteTexture(ring);
+    ring = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, ring);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, BW, BH, N);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
+    head = -1; filled = 0;
+  }
+  function size() {
+    const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  }
+  function grab() {                                    // the newest camera frame into the next ring slot
+    head = (head + 1) % N; filled = Math.min(filled + 1, N);
+    gl.bindTexture(gl.TEXTURE_2D, vtex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sv);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, ring, 0, head);
+    gl.viewport(0, 0, BW, BH); gl.useProgram(P.p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, vtex);
+    gl.uniform1i(P.u.uV, 0); gl.uniform2f(P.u.uRes, BW, BH); gl.uniform1i(P.u.uMir, facing === 'user' ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  function draw() {
+    size(); gl.viewport(0, 0, cv.width, cv.height); gl.useProgram(B.p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, ring);
+    gl.uniform1i(B.u.uR, 0); gl.uniform2f(B.u.uRes, cv.width, cv.height); gl.uniform2f(B.u.uBuf, BW, BH);
+    gl.uniform1i(B.u.uDir, SS.dir); gl.uniform1i(B.u.uN, N); gl.uniform1i(B.u.uHead, head);
+    gl.uniform1f(B.u.uSpan, Math.max(0, filled - 1) * SS.depth);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  function loop() {
+    if (!on) return;
+    raf = requestAnimationFrame(loop);
+    if (!sv.videoWidth || sv.readyState < 2) return;
+    if (!ring || N !== SS.buf) makeRing();
+    if (sv.currentTime !== lastT) { lastT = sv.currentTime; grab(); }   // only new frames
+    if (head >= 0) draw();
+  }
+  async function cam() {
+    stop(stream); stream = null; sv.srcObject = null;
+    try { stream = await toolCam(facing); } catch (e) { hud('no camera: ' + e.message); return false; }
+    if (!on) { stop(stream); return false; }
+    await attach(sv, stream);
+    facing = (stream.getVideoTracks()[0].getSettings().facingMode || facing) === 'environment' ? 'environment' : facing;
+    ring && gl.deleteTexture(ring); ring = null; lastT = -1;
+    return true;
+  }
+  function ui() {
+    $('ssdir').value = SS.dir; $('ssbuf').value = SS.buf; $('ssdepth').value = SS.depth;
+    $('o_ssdepth').textContent = Math.round(SS.depth * 100) + '%'; fillRange($('ssdepth'));
+  }
+  async function start() {
+    stopCams(); mode = null;
+    try { initGL(); } catch (e) { $('msg').textContent = 'slit-scan: ' + e.message; return; }
+    on = true; ui();
+    $('start').classList.add('hide'); for (const id of ['ssc', 'sshud', 'ssbar']) $(id).classList.remove('hide');
+    hud('<b>slit-scan</b> · move slowly, things that move get stretched through time');
+    if (await cam()) loop();
+  }
+  function exit() {
+    on = false; cancelAnimationFrame(raf);
+    if (rec) rec.stop();
+    stop(stream); stream = null; sv.srcObject = null;
+    for (const id of ['ssc', 'sshud', 'ssbar']) $(id).classList.add('hide');
+    $('start').classList.remove('hide');
+  }
+  $('ssgo').onclick = start;
+  $('ssmenu').onclick = exit;
+  $('ssflip').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; await cam(); };
+  $('ssdir').onchange = () => { SS.dir = +$('ssdir').value; save(); };
+  $('ssbuf').onchange = () => { SS.buf = +$('ssbuf').value; save(); };
+  $('ssdepth').oninput = () => { SS.depth = +$('ssdepth').value; $('o_ssdepth').textContent = Math.round(SS.depth * 100) + '%'; fillRange($('ssdepth')); save(); };
+  $('ssstill').onclick = () => cv.toBlob(b => b && download(b, `slitscan-${stamp()}.png`), 'image/png');
+  $('ssrec').onclick = () => {
+    const btn = $('ssrec');
+    if (rec) { rec.stop(); return; }
+    try { rec = toolRecorder(cv, [], 'slitscan', () => { rec = null; btn.classList.remove('on'); btn.textContent = '● Rec'; }); }
+    catch (e) { hud('could not record: ' + e.message); return; }
+    btn.classList.add('on'); btn.textContent = '■ Stop';
+  };
+  window.__ss = { SS, get filled() { return filled; }, get head() { return head; } };
+})();
+
+// ---------- hand theremin ----------
+// MediaPipe finds the hand: index fingertip height is the pitch, thumb-to-index openness is the volume,
+// left-right is the tone colour. Web Audio plays it.
+(() => {
+  const cv = $('thc'), cx = cv.getContext('2d'), tv = document.createElement('video'), small = document.createElement('canvas'), sx = small.getContext('2d');
+  tv.muted = true; tv.playsInline = true; tv.setAttribute('playsinline', '');
+  const TH = { wave:'sine', scale:'pent', range:2, base:48, vib:0.3, echo:0.3 };
+  try { Object.assign(TH, JSON.parse(localStorage.getItem('pixelmosher.th')) || {}); } catch (e) {}
+  const save = () => { try { localStorage.setItem('pixelmosher.th', JSON.stringify(TH)); } catch (e) {} };
+  const SCALES = { chrom:[0,1,2,3,4,5,6,7,8,9,10,11], major:[0,2,4,5,7,9,11], minor:[0,2,3,5,7,8,10], pent:[0,3,5,7,10], blues:[0,3,5,6,7,10] };
+  const NAMES = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+  const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+  let on = false, stream = null, worker = null, wState = 'off', busy = false, sentAt = 0, res = null, resAt = 0, raf = 0, rec = null;
+  let ac = null, osc, lfo, lfoG, filt, amp, dly, fb, wet, dest;
+  let pitch = 0.5, vol = 0, bright = 0.5, midi = 60;
+  const hud = t => $('thhud').innerHTML = t;
+  const c01 = v => Math.max(0, Math.min(1, v));
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const nname = m => NAMES[((Math.round(m) % 12) + 12) % 12] + (Math.floor(Math.round(m) / 12) - 1);
+  function quant(m) {                                   // snap a midi note to the chosen scale
+    if (TH.scale === 'smooth') return m;
+    const sc = SCALES[TH.scale]; let best = m, bd = 99;
+    for (let o = Math.floor(m / 12) - 1; o <= Math.floor(m / 12) + 1; o++)
+      for (const s of sc) { const n = o * 12 + s, d = Math.abs(n - m); if (d < bd) { bd = d; best = n; } }
+    return best;
+  }
+  function audio() {
+    if (ac) { ac.resume(); return; }
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    osc = ac.createOscillator(); osc.type = TH.wave; osc.frequency.value = 220;
+    lfo = ac.createOscillator(); lfo.frequency.value = 5.6; lfoG = ac.createGain(); lfoG.gain.value = 0;
+    lfo.connect(lfoG); lfoG.connect(osc.frequency);
+    filt = ac.createBiquadFilter(); filt.type = 'lowpass'; filt.Q.value = 2;
+    amp = ac.createGain(); amp.gain.value = 0;
+    dly = ac.createDelay(1.5); dly.delayTime.value = 0.32; fb = ac.createGain(); fb.gain.value = 0.35; wet = ac.createGain(); wet.gain.value = TH.echo;
+    dest = ac.createMediaStreamDestination();
+    osc.connect(filt); filt.connect(amp);
+    amp.connect(ac.destination); amp.connect(dest);
+    amp.connect(dly); dly.connect(fb); fb.connect(dly); dly.connect(wet); wet.connect(ac.destination); wet.connect(dest);
+    osc.start(); lfo.start();
+  }
+  function startWorker() {
+    if (worker) return;
+    wState = 'loading';
+    try { worker = new Worker('vendor/hands-worker.js', { type:'module' }); }
+    catch (e) { wState = 'error'; hud('hand tracking could not start: ' + e.message); return; }
+    worker.onmessage = e => {
+      const d = e.data;
+      if (d.ready) { wState = 'ready'; return; }
+      busy = false;
+      if (d.error) { if (!d.t) { wState = 'error'; hud('hand tracking failed: ' + d.error); } return; }
+      res = d; if (d.hand) resAt = performance.now();
+    };
+    worker.onerror = e => { wState = 'error'; hud('hand tracking failed: ' + (e.message || 'worker error')); };
+  }
+  function send(now) {
+    if (wState !== 'ready' || busy || now - sentAt < 60 || !tv.videoWidth) return;
+    const sc = 320 / Math.max(tv.videoWidth, tv.videoHeight), w = Math.round(tv.videoWidth * sc), h = Math.round(tv.videoHeight * sc);
+    if (small.width !== w || small.height !== h) { small.width = w; small.height = h; }
+    sx.drawImage(tv, 0, 0, w, h);
+    busy = true; sentAt = now;
+    createImageBitmap(small).then(b => worker.postMessage({ bitmap:b, t:now }, [b])).catch(() => { busy = false; });
+  }
+  // camera picture to screen: cover-fit and mirrored, so it acts like a mirror
+  function fit() {
+    const W = cv.width, H = cv.height, vw = tv.videoWidth || 4, vh = tv.videoHeight || 3, s = Math.max(W / vw, H / vh);
+    return { s, ox:(W - vw * s) / 2, oy:(H - vh * s) / 2, vw, vh, W, H };
+  }
+  const toScreen = (p, f) => [f.W - (f.ox + p[0] * f.vw * f.s), f.oy + p[1] * f.vh * f.s];
+  function tick() {
+    if (!on) return;
+    raf = requestAnimationFrame(tick);
+    const now = performance.now(), dpr = Math.min(devicePixelRatio || 1, 2);
+    const W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    if (busy && now - sentAt > 3000) busy = false;
+    send(now);
+    const f = fit(), lm = res && res.hand && now - resAt < 300 ? res.lm : null;
+    // the hand: pitch from the index fingertip's height on screen, volume from the pinch, tone from left-right
+    let target = 0;
+    if (lm) {
+      const tip = toScreen(lm[8], f), wr = toScreen(lm[0], f);
+      const D = (a, b) => Math.hypot(lm[a][0] - lm[b][0], (lm[a][1] - lm[b][1]) * f.vh / f.vw);
+      const palm = D(0, 9) || 0.1, open = D(4, 8) / palm;
+      pitch = c01(1 - tip[1] / H);
+      bright = c01(wr[0] / W);
+      target = c01((open - 0.18) / 0.75);
+    }
+    vol += (target - vol) * (target > vol ? 0.35 : 0.12);
+    const span = TH.range * 12, raw = TH.base + pitch * span;
+    midi = quant(raw);
+    if (ac) {
+      const t = ac.currentTime, fr = mtof(midi);
+      osc.frequency.setTargetAtTime(fr, t, TH.scale === 'smooth' ? 0.04 : 0.015);
+      lfoG.gain.setTargetAtTime(fr * 0.012 * TH.vib, t, 0.05);
+      filt.frequency.setTargetAtTime(250 * Math.pow(2, bright * 5.5), t, 0.05);
+      amp.gain.setTargetAtTime(vol * vol * 0.5, t, 0.03);
+      wet.gain.setTargetAtTime(TH.echo, t, 0.1);
+      if (osc.type !== TH.wave) osc.type = TH.wave;
+    }
+    // picture
+    cx.fillStyle = '#000'; cx.fillRect(0, 0, W, H);
+    if (tv.videoWidth) {
+      cx.save(); cx.globalAlpha = 0.35; cx.translate(W, 0); cx.scale(-1, 1);
+      cx.drawImage(tv, f.ox, f.oy, f.vw * f.s, f.vh * f.s); cx.restore();
+    }
+    // guide lines: one per note of the scale (or per octave when smooth)
+    cx.font = `${11 * dpr}px ui-monospace, Menlo, monospace`; cx.textBaseline = 'middle';
+    const marks = TH.scale === 'smooth' ? [0, 7] : SCALES[TH.scale];     // scales are in C
+    for (let m = TH.base; m <= TH.base + span; m++) {
+      if (!marks.includes(m % 12)) continue;
+      const y = H - (m - TH.base) / span * H, cur = Math.round(midi) === m && vol > 0.05;
+      cx.strokeStyle = cur ? 'rgba(255,210,63,.9)' : m % 12 === 0 ? 'rgba(95,227,255,.35)' : 'rgba(255,255,255,.12)';
+      cx.lineWidth = (cur ? 2 : 1) * dpr;
+      cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke();
+      cx.fillStyle = cur ? '#ffd23f' : 'rgba(255,255,255,.4)'; cx.fillText(nname(m), W - 34 * dpr, y - 7 * dpr);
+    }
+    if (lm) {
+      cx.strokeStyle = 'rgba(95,227,255,.85)'; cx.lineWidth = 2.5 * dpr; cx.beginPath();
+      for (const [a, b] of BONES) { const p = toScreen(lm[a], f), q = toScreen(lm[b], f); cx.moveTo(p[0], p[1]); cx.lineTo(q[0], q[1]); }
+      cx.stroke();
+      const tip = toScreen(lm[8], f), th = toScreen(lm[4], f);
+      cx.strokeStyle = `rgba(255,210,63,${0.3 + vol * 0.7})`; cx.lineWidth = 2 * dpr;
+      cx.beginPath(); cx.moveTo(th[0], th[1]); cx.lineTo(tip[0], tip[1]); cx.stroke();
+      cx.fillStyle = '#ff2e88'; cx.beginPath(); cx.arc(tip[0], tip[1], (6 + vol * 14) * dpr, 0, 7); cx.fill();
+    }
+    // the note
+    cx.textAlign = 'center'; cx.fillStyle = `rgba(255,255,255,${0.25 + vol * 0.75})`;
+    cx.font = `${44 * dpr}px ui-monospace, Menlo, monospace`;
+    cx.fillText(nname(midi), W / 2, H * 0.2);
+    cx.font = `${12 * dpr}px ui-monospace, Menlo, monospace`;
+    cx.fillText(Math.round(mtof(midi)) + ' Hz · vol ' + Math.round(vol * 100) + '%', W / 2, H * 0.2 + 34 * dpr);
+    cx.textAlign = 'left';
+    if (wState === 'loading') hud('<b>hand theremin</b> · loading hand tracking…');
+    else if (wState === 'ready') hud(lm ? '<b>hand theremin</b> · up/down = pitch · pinch open = louder · left/right = tone' : '<b>hand theremin</b> · show one hand to the camera');
+  }
+  function ui() {
+    for (const k of ['wave', 'scale', 'range', 'base']) $('th' + k).value = TH[k];
+    for (const k of ['vib', 'echo']) { $('th' + k).value = TH[k]; $('o_th' + k).textContent = Math.round(TH[k] * 100) + '%'; fillRange($('th' + k)); }
+  }
+  async function start() {
+    stopCams(); mode = null; on = true; ui();
+    audio();                                            // inside the tap, so iOS lets it make sound
+    $('start').classList.add('hide'); for (const id of ['thc', 'thhud', 'thbar']) $(id).classList.remove('hide');
+    startWorker(); if (wState === 'ready') hud('<b>hand theremin</b> · show one hand to the camera');
+    try { stream = await toolCam('user'); } catch (e) { hud('no camera: ' + e.message); return; }
+    if (!on) { stop(stream); stream = null; return; }
+    await attach(tv, stream);
+    tick();
+  }
+  function exit() {
+    on = false; cancelAnimationFrame(raf);
+    if (rec) rec.stop();
+    if (ac) { amp.gain.setTargetAtTime(0, ac.currentTime, 0.02); setTimeout(() => !on && ac && ac.suspend(), 300); }
+    vol = 0; res = null;
+    stop(stream); stream = null; tv.srcObject = null;
+    for (const id of ['thc', 'thhud', 'thbar']) $(id).classList.add('hide');
+    $('start').classList.remove('hide');
+  }
+  $('thgo').onclick = start;
+  $('thmenu').onclick = exit;
+  for (const k of ['wave', 'scale']) $('th' + k).onchange = () => { TH[k] = $('th' + k).value; save(); };
+  for (const k of ['range', 'base']) $('th' + k).onchange = () => { TH[k] = +$('th' + k).value; save(); };
+  for (const k of ['vib', 'echo']) $('th' + k).oninput = () => { TH[k] = +$('th' + k).value; $('o_th' + k).textContent = Math.round(TH[k] * 100) + '%'; fillRange($('th' + k)); save(); };
+  $('threc').onclick = () => {
+    const btn = $('threc');
+    if (rec) { rec.stop(); return; }
+    try { rec = toolRecorder(cv, dest ? dest.stream.getAudioTracks() : [], 'theremin', () => { rec = null; btn.classList.remove('on'); btn.textContent = '● Rec'; }); }
+    catch (e) { hud('could not record: ' + e.message); return; }
+    btn.classList.add('on'); btn.textContent = '■ Stop';
+  };
+  window.__th = { TH, quant, get state() { return wState; }, get vol() { return vol; }, get midi() { return midi; }, get res() { return res; } };
+})();
+
+// ---------- cut-up machine ----------
+(() => {
+  const CK = 'pixelmosher.cu';
+  const SAMPLE = `The last bus left the depot at eleven, half empty, its windows fogged from the inside. A woman in a yellow coat read the same page of her book for six stops. Somewhere a dog was barking at the rain as if the rain owed it money. The driver hummed a song nobody had played on the radio for twenty years. At the bridge the lights went out for a second and came back a different colour. Nobody said anything. The river kept its own time underneath, carrying shopping trolleys, letters, the moon in pieces. I wrote your name on the glass and watched it run.`;
+  const st = { text:'', meth:'scraps', len:8, out:[], kept:[] };
+  try { Object.assign(st, JSON.parse(localStorage.getItem(CK)) || {}); } catch (e) {}
+  const save = () => { try { localStorage.setItem(CK, JSON.stringify(st)); } catch (e) {} };
+  const rnd = n => Math.floor(Math.random() * n);
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const words = t => t.replace(/[“”"]/g, '').split(/\s+/).filter(Boolean);
+  const sentences = t => t.split(/(?<=[.!?;:])\s+|\n+/).map(s => s.trim()).filter(s => words(s).length > 2);
+  const tidy = s => s.replace(/\b(\w+)( \1\b)+/gi, '$1').replace(/\s+([,.;:!?])/g, '$1').replace(/^[,.;:!?\s]+/, '').trim();
+  // one new line from the text, by the chosen method
+  function line(t) {
+    const w = words(t);
+    if (!w.length) return '';
+    if (st.meth === 'words') { const n = 4 + rnd(6), o = []; for (let i = 0; i < n; i++) o.push(w[rnd(w.length)]); return tidy(o.join(' ')); }
+    if (st.meth === 'scraps') {
+      const o = [], n = 2 + rnd(2);
+      for (let i = 0; i < n; i++) { const k = 2 + rnd(3), at = rnd(Math.max(1, w.length - k)); o.push(w.slice(at, at + k).join(' ')); }
+      return tidy(o.join(' '));
+    }
+    const ss = sentences(t);
+    if (ss.length < 2) { const a = rnd(w.length), b = rnd(w.length); return tidy(w.slice(a, a + 4).concat(w.slice(b, b + 4)).join(' ')); }
+    if (st.meth === 'lines') {                          // the front of one sentence, the back of another
+      const a = words(ss[rnd(ss.length)]), b = words(ss[rnd(ss.length)]);
+      return tidy(a.slice(0, 1 + rnd(a.length - 1)).concat(b.slice(1 + rnd(b.length - 1))).join(' '));
+    }
+    // fold-in: fold the page in half, so each line runs into the one halfway down the page
+    const i = rnd(ss.length), j = (i + Math.ceil(ss.length / 2)) % ss.length, a = words(ss[i]), b = words(ss[j]);
+    return tidy(a.slice(0, Math.ceil(a.length / 2)).concat(b.slice(Math.ceil(b.length / 2))).join(' '));
+  }
+  function cut() {
+    const t = $('cutext').value.trim();
+    if (words(t).length < 6) { $('cumsg').textContent = 'Paste a bit more text first (or tap ¶ Sample).'; return; }
+    $('cumsg').textContent = '';
+    const out = [], kept = [], seen = new Set();
+    for (let i = 0; i < st.len; i++) {
+      if (st.kept[i] && st.out[i]) { out.push(st.out[i]); kept.push(true); seen.add(st.out[i]); continue; }
+      let l = ''; for (let k = 0; k < 12 && (!l || seen.has(l)); k++) l = line(t);
+      out.push(l); kept.push(false); seen.add(l);
+    }
+    st.out = out; st.kept = kept; save(); show(true);
+  }
+  function show(fresh) {
+    const box = $('cuout'); box.innerHTML = '';
+    st.out.forEach((l, i) => {
+      if (!l) return;
+      const b = document.createElement('button');
+      b.className = 'strip' + (st.kept[i] ? ' kept' : fresh ? ' fresh' : '');
+      b.textContent = l; b.title = 'Tap to keep this strip';
+      b.style.setProperty('--r', (Math.random() * 2.4 - 1.2).toFixed(2) + 'deg');
+      b.style.setProperty('--x', rnd(18) + 'px');
+      b.onclick = () => { st.kept[i] = !st.kept[i]; b.classList.toggle('kept', st.kept[i]); b.classList.remove('fresh'); save(); };
+      box.appendChild(b);
+    });
+  }
+  $('cugo').onclick = () => {
+    stopCams(); mode = null;
+    $('cutext').value = st.text; $('cumeth').value = st.meth; $('culen').value = st.len; show(false);
+    $('start').classList.add('hide'); $('cu').classList.remove('hide'); $('cumsg').textContent = '';
+  };
+  $('cumenu').onclick = () => { $('cu').classList.add('hide'); $('start').classList.remove('hide'); };
+  $('cutext').oninput = () => { st.text = $('cutext').value; save(); };
+  $('cumeth').onchange = () => { st.meth = $('cumeth').value; save(); };
+  $('culen').onchange = () => { st.len = +$('culen').value; save(); };
+  $('cusample').onclick = () => { $('cutext').value = st.text = SAMPLE; save(); };
+  $('cugo2').onclick = cut;
+  $('cucopy').onclick = async () => {
+    const t = st.out.filter(Boolean).join('\n');
+    if (!t) { $('cumsg').textContent = 'Nothing cut up yet.'; return; }
+    try { await navigator.clipboard.writeText(t); $('cumsg').textContent = 'Copied.'; }
+    catch (e) { $('cumsg').textContent = 'Could not copy here: select the strips by hand.'; }
+  };
+  window.__cu = { st, line, cut };
 })();
 })();
 </script>

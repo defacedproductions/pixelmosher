@@ -8,6 +8,10 @@ the P-frames in a video codec) and uses them to push the pixels of the moshed
 image around. The front camera's picture only comes back cleanly on a
 keyframe, so your face smears along with whatever the back of the phone sees.
 
+It has grown into a **second drawer** of odd tools for pictures, sound and words. The start screen is the
+drawer: each tool is a sticker (pink: camera, yellow: sound, purple: video, cyan: words), and the ones you
+used most recently move to the top the next time you open it.
+
 ## Artifacts
 
 In ✨ → Artifacts, seven kinds of compression/signal damage, each 0–1 and each a target in 🎚:
@@ -115,13 +119,45 @@ Video mosh has a timeline under the picture (pink = moshing, yellow line = stren
 - **🎞 Finish** opens the finish controls, shown live while you frame and baked into the saved photo:
   **tone** (colour, B&W, sepia, amber, collodion on glass and tintype — wet plate, which only sees blue light, so reds
   go dark and skies burn white — bleach bypass: half the colour, hard contrast, a metallic sheen — and daguerreotype: soft silver on a mirror plate
-  with iridescent tarnish creeping in from the edges), **plate** (wet
+  with iridescent tarnish creeping in from the edges; then print finishes: **risograph** in pink + blue or orange + teal,
+  two inks laid down as halftone dots on off-white paper with the second ink slightly out of register,
+  and **photocopy**: hard toner black, patchy fill, streaks from a dirty drum and specks), **plate** (wet
   plate marks: a ragged poured border, flow streaks, dust specks; a new plate each ↺ Start over), **contrast**, film **grain** (it flickers in the preview, fixed in the save) and **vignette** (darkens
   the edges and corners).
   **Looks** set blends and finish in one tap: **Southern gothic** (multiply, amber, high contrast, grain; shoot a side
   profile lit from one side against black, then pylons, chimneys or bare trees against a bright sky), classic film,
-  noir silhouette, dreamy, wet plate, tintype portrait, daguerreotype, bleach bypass, clean colour.
+  noir silhouette, dreamy, wet plate, tintype portrait, daguerreotype, bleach bypass, risograph, photocopy zine, clean colour.
 - Tap the picture to hide the controls. Your mode, blend, strength and camera are remembered.
+
+## Slit-scan
+
+**Slit-scan** keeps the last 1–3 seconds of camera frames and shows each part of the picture from a different
+moment, so anything that moves stretches, bends and smears through time (still things stay normal).
+**way** sets which way time runs: top → bottom, bottom → top, left → right, right → left, centre out or edges in.
+The edge where time starts is *now*; the far edge is the oldest frame. **delay** sets how far back the far edge
+reaches. **⇄ Flip** switches camera, **⤓ Still** saves a PNG, **● Rec** records a video. Settings are remembered.
+
+## Hand theremin
+
+**Hand theremin** plays a note from your hand in the air, through the front camera (hand tracking runs on the phone,
+nothing is uploaded). The **index fingertip's height** is the pitch; **opening thumb and index** apart makes it louder
+(pinch them shut for silence); moving your hand **left or right** darkens or brightens the tone. The lines on screen
+are the notes. **wave** (sine, triangle, saw, square), **scale**: smooth glide, or snap to chromatic, major, minor,
+pentatonic or blues (in C); **range** 1–3 octaves from a low note of C2, C3, G3 or C4; **vib** (vibrato) and **echo**.
+**● Rec** records the screen with the sound. Turn the silent switch off on an iPhone to hear it.
+
+## Cut-up machine
+
+**Cut-up machine** does the old scissors trick on text. Paste anything into the box (or tap **¶ Sample**), pick how
+to cut it, and **✂ Cut up** gives new lines as paper strips:
+
+- **into scraps**: 2–4-word scraps pulled from anywhere and stuck together,
+- **into words**: single words, shuffled,
+- **lines in half**: the front of one sentence with the back of another,
+- **fold-in**: the page folded in half down the middle, so each sentence runs into the one halfway down the page.
+
+Tap a strip to **keep** it (it turns yellow and stays put when you cut again). **⧉ Copy** copies the strips.
+The text, method and kept strips are remembered.
 
 ## Video stacker
 
