@@ -107,7 +107,10 @@ Video mosh has a timeline under the picture (pink = moshing, yellow line = stren
 - **Blend**: screen (the classic film look), add, lighten, normal, multiply, darken, overlay, soft light, hard light,
   difference, exclusion, colour dodge, colour burn, luminosity, colour. The slider sets how strong the top picture is.
   **⇅ Swap** puts the other picture on top (changes overlay, soft light, dodge and burn).
-- Blend and strength can be changed after both shots. **⤓ Save** saves a full-size JPEG in the screen's shape.
+- **3rd**: a third exposure with its own blend and strength. At **off** (0) it's a double exposure; slide it up
+  and 📸 Shot 3 joins the end (also after Front + rear, or after you've finished). The live camera shows over the
+  first two while you line it up. Slide it back to off to drop the third shot. ↺ retakes the last shot.
+- Blend and strength can be changed after the shots. **⤓ Save** saves a full-size JPEG in the screen's shape.
 - Tap the picture to hide the controls. Your mode, blend, strength and camera are remembered.
 
 ## Glitch routing (🎚)

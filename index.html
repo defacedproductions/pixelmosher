@@ -219,6 +219,7 @@
   #dxbar .dxrow { display:flex; gap:10px; align-items:center; }
   #dxbar .dxrow select { flex:none; max-width:46%; padding:8px 28px 8px 12px; font-size:13px; }
   #dxbar .dxrow input[type=range] { flex:1; min-width:0; }
+  #dxbar .dxn { color:var(--dim); font-size:11px; flex:none; width:3ch; }
   #dxbar .dxrow output { color:var(--acc); font-size:12px; min-width:4ch; text-align:right; }
   #dxshoot { min-width:120px; }
   #dxshoot:not(:disabled) { background:var(--acc); border-color:var(--acc); color:#0b0b0e; box-shadow:0 0 18px rgba(255,46,136,.45); }
@@ -246,7 +247,7 @@
   <button id="dx" class="card"><b>Double exposure</b><span>Blend two pictures: front and rear cameras at once, or one shot and then another.</span></button>
   <button id="vid" class="card"><b>Video mosh</b><span>Mosh a video or photo with the motion of another video, or a song.</span></button>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 56 · double exposure: GPU blend while framing</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 57 · triple exposure</p>
 </div>
 
 
@@ -254,8 +255,8 @@
 <div id="dxhud" class="hide"></div>
 <div id="dxbar" class="hide">
   <div class="seg"><button id="dxk0" title="Front and rear cameras blended live, both at once">Front + rear</button><button id="dxk1" title="Traditional: take one shot, then a second one on top">Two shots</button></div>
-  <div class="dxrow">
-    <select id="dxblend" title="How the two pictures mix">
+  <div class="dxrow"><span class="dxn">2nd</span>
+    <select id="dxblend" title="How shot 2 mixes with shot 1">
       <option value="screen">screen</option><option value="lighter">add</option><option value="lighten">lighten</option>
       <option value="source-over">normal</option>
       <option value="multiply">multiply</option><option value="darken">darken</option>
@@ -264,11 +265,23 @@
       <option value="color-dodge">colour dodge</option><option value="color-burn">colour burn</option>
       <option value="luminosity">luminosity</option><option value="color">colour</option>
     </select>
-    <input id="dxmix" type="range" min="0" max="1" step="0.01" value="1" title="How strong the top picture is"><output id="o_dxmix"></output>
+    <input id="dxmix" type="range" min="0" max="1" step="0.01" value="1" title="How strong shot 2 is"><output id="o_dxmix"></output>
+  </div>
+  <div class="dxrow"><span class="dxn">3rd</span>
+    <select id="dxblend3" title="How shot 3 mixes with the first two">
+      <option value="screen">screen</option><option value="lighter">add</option><option value="lighten">lighten</option>
+      <option value="source-over">normal</option>
+      <option value="multiply">multiply</option><option value="darken">darken</option>
+      <option value="overlay">overlay</option><option value="soft-light">soft light</option><option value="hard-light">hard light</option>
+      <option value="difference">difference</option><option value="exclusion">exclusion</option>
+      <option value="color-dodge">colour dodge</option><option value="color-burn">colour burn</option>
+      <option value="luminosity">luminosity</option><option value="color">colour</option>
+    </select>
+    <input id="dxmix3" type="range" min="0" max="1" step="0.01" value="0" title="How strong shot 3 is (off = no third shot)"><output id="o_dxmix3"></output>
   </div>
   <div class="grp">
     <button id="dxcam" title="Which camera is live">⇄ Rear</button>
-    <button id="dxswap" title="Swap which picture is on top (changes overlay, soft light, dodge…)">⇅ Swap</button>
+    <button id="dxswap" title="Swap shots 1 and 2 (changes overlay, soft light, dodge…)">⇅ Swap</button>
     <button id="dxshoot">📸 Shoot</button>
     <button id="dxredo" class="hide" title="Take the second shot again">↺ Shot 2</button>
     <button id="dxreset" class="hide" title="Start again from the first shot">↺ Start over</button>
@@ -2889,20 +2902,27 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveL
   updButtons(); fillAll();
 
 // ---------- double exposure ----------
-// Its own screen: a 2D canvas that blends two layers with canvas blend modes.
+// Its own screen. Up to three layers, bottom to top: shot 1, shot 2 (2nd blend + strength),
+// shot 3 (3rd blend + strength; strength 0 = no third shot).
 //  Front + rear: both cameras live at once (bottom = rear, top = front); 📸 freezes both.
-//  Two shots: 📸 takes shot 1, then the live camera shows over it until 📸 takes shot 2.
-// Phones that can only run one camera at a time fall back to Two shots.
+//  Two shots: 📸 takes shot 1, then the live camera shows over it until 📸 takes shot 2 (and 3).
+// Phones that can only run one camera at a time fall back to a rear shot, then a front shot.
+// The screen preview blends on the GPU (iOS Safari won't apply canvas blend modes to a live camera);
+// ⤓ Save uses the 2D canvas on the stills, with the same formulas.
 const DXK = 'pixelmosher.dx';
 const dxc = $('dxc');
-let DX = { kind:0, blend:'screen', mix:1, cam:'rear', swap:false };
+let DX = { kind:0, blend:'screen', mix:1, blend3:'screen', mix3:0, cam:'rear', swap:false };
 try { Object.assign(DX, JSON.parse(localStorage.getItem(DXK) || '{}')); } catch (e) {}
 const dxSave = () => { try { localStorage.setItem(DXK, JSON.stringify(DX)); } catch (e) {} };
 let dxOn = false, dxDual = null, dxBusy = false, dxRaf = 0;
-let dxA = null, dxB = null;        // captured shots: { c:canvas } (front shots are stored mirrored)
+let shots = [], dxPair = false;    // captured shots (front shots stored mirrored); dxPair: shots 1+2 came from one front + rear freeze
 const DXQ = { width:{ ideal:1920 }, height:{ ideal:1080 }, frameRate:{ ideal:30 } };
 const DXQ2 = { width:{ ideal:1280 }, height:{ ideal:720 }, frameRate:{ ideal:30 } };
 const dxHud = t => { $('dxhud').innerHTML = t; };
+const dxNeed = () => DX.mix3 > 0 ? 3 : 2;
+const dxDone = () => shots.length >= dxNeed();
+const dxDualLive = () => DX.kind === 0 && dxDual && !shots.length;
+const dxOneCam = () => DX.kind === 0 && dxDual === false;   // front + rear on a one-camera phone
 
 // draw a source to cover w×h (mirrored for the live front camera)
 function dxCover(ctx, src, w, h, mirror) {
@@ -2922,55 +2942,42 @@ function dxGrab(video, mirror) {
   dxCover(c.getContext('2d'), video, c.width, c.height, mirror);
   return c;
 }
-// the two layers right now: [bottom, top], each { src, mirror } or null
+// the layers right now, bottom to top: { src, mirror }
 function dxLayers() {
-  let a, b;
-  if (DX.kind === 0 && dxDual) {
-    a = dxA ? { src:dxA } : { src:vR }; b = dxB ? { src:dxB } : { src:vF, mirror:true };
-  } else {
-    const live = { src:vR, mirror:DX.cam === 'front' };
-    a = dxA ? { src:dxA } : live; b = dxA ? (dxB ? { src:dxB } : live) : null;
+  let L;
+  if (dxDualLive()) L = [{ src:vR }, { src:vF, mirror:true }];
+  else {
+    L = shots.map(c => ({ src:c }));
+    if (!dxDone()) L.push({ src:vR, mirror:DX.cam === 'front' });
   }
-  return DX.swap && b ? [b, a] : [a, b];
+  if (DX.swap && L.length > 1) [L[0], L[1]] = [L[1], L[0]];
+  return L;
 }
-// A live camera is first copied into its own canvas, then blended from there:
-// iOS can skip the blend mode when a video is drawn straight onto the canvas.
-const dxTmp = [document.createElement('canvas'), document.createElement('canvas')];
-function dxDraw(ctx, l, w, h, i) {
-  if (!(l.src instanceof HTMLVideoElement)) return dxCover(ctx, l.src, w, h, l.mirror);
-  const t = dxTmp[i];
-  if (t.width !== w || t.height !== h) { t.width = w; t.height = h; }
-  const tc = t.getContext('2d');
-  tc.fillStyle = '#000'; tc.fillRect(0, 0, w, h);
-  dxCover(tc, l.src, w, h, l.mirror);
-  ctx.drawImage(t, 0, 0);
-}
+const dxBlendOf = i => i === 1 ? [DX.blend, DX.mix] : [DX.blend3, DX.mix3];
 function dxCompose(ctx, w, h) {
-  const [a, b] = dxLayers();
+  const L = dxLayers();
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
-  if (a) dxDraw(ctx, a, w, h, 0);
-  if (b) {
-    ctx.globalCompositeOperation = DX.blend; ctx.globalAlpha = DX.mix;
-    dxDraw(ctx, b, w, h, 1);
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-  }
+  L.forEach((l, i) => {
+    if (i) { const [b, m] = dxBlendOf(i); ctx.globalCompositeOperation = b; ctx.globalAlpha = m; }
+    dxCover(ctx, l.src, w, h, l.mirror);
+  });
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
 }
 function dxSize() {
   const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
   if (dxc.width !== w || dxc.height !== h) { dxc.width = w; dxc.height = h; }
 }
 
-// The screen preview blends on the GPU (WebGL), like the mosh does: iOS Safari won't apply
-// canvas blend modes to a live camera. ⤓ Save still uses the 2D canvas, which works on two stills.
-// The modes follow the canvas / CSS blend-mode formulas, so the preview matches the saved file.
+// GPU preview: the modes follow the canvas / CSS blend-mode formulas, so it matches the saved file
 const DX_MODES = ['source-over','screen','lighter','lighten','multiply','darken','overlay','soft-light','hard-light',
   'difference','exclusion','color-dodge','color-burn','luminosity','color'];
 const DX_FS = `#version 300 es
 precision highp float;
-uniform sampler2D uA, uB; uniform vec2 uRes; uniform vec4 uTA, uTB; uniform int uMode, uHasB; uniform float uMix;
+uniform sampler2D uA, uB, uC; uniform vec2 uRes; uniform vec4 uTA, uTB, uTC;
+uniform int uMode, uMode3, uN; uniform float uMix, uMix3;
 out vec4 o;
-vec3 tex(sampler2D t, vec4 m, vec2 uv) {              // m: scale.xy, mirror, unused (cover fit)
+vec3 tex(sampler2D t, vec4 m, vec2 uv) {              // m: scale.xy, mirror (cover fit)
   vec2 p = (uv - .5) * m.xy + .5; if (m.z > .5) p.x = 1. - p.x;
   return texture(t, p).rgb;
 }
@@ -2985,29 +2992,33 @@ float soft(float a, float s) { float d = a <= .25 ? ((16. * a - 12.) * a + 4.) *
   return s <= .5 ? a - (1. - 2. * s) * a * (1. - a) : a + (2. * s - 1.) * (d - a); }
 float dodge(float a, float s) { return a <= 0. ? 0. : s >= 1. ? 1. : min(1., a / (1. - s)); }
 float burn(float a, float s) { return a >= 1. ? 1. : s <= 0. ? 0. : 1. - min(1., (1. - a) / s); }
+vec3 blend(vec3 a, vec3 s, int m, float k) {
+  if (m == 2) return min(a + s * k, 1.);              // add
+  vec3 r;
+  if (m == 0) r = s;
+  else if (m == 1) r = 1. - (1. - a) * (1. - s);
+  else if (m == 3) r = max(a, s);
+  else if (m == 4) r = a * s;
+  else if (m == 5) r = min(a, s);
+  else if (m == 6) r = vec3(hard(s.r, a.r), hard(s.g, a.g), hard(s.b, a.b));   // overlay = hard light, swapped
+  else if (m == 7) r = vec3(soft(a.r, s.r), soft(a.g, s.g), soft(a.b, s.b));
+  else if (m == 8) r = vec3(hard(a.r, s.r), hard(a.g, s.g), hard(a.b, s.b));
+  else if (m == 9) r = abs(a - s);
+  else if (m == 10) r = a + s - 2. * a * s;
+  else if (m == 11) r = vec3(dodge(a.r, s.r), dodge(a.g, s.g), dodge(a.b, s.b));
+  else if (m == 12) r = vec3(burn(a.r, s.r), burn(a.g, s.g), burn(a.b, s.b));
+  else if (m == 13) r = setLum(a, lum(s));
+  else r = setLum(s, lum(a));
+  return mix(a, r, k);
+}
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
-  vec3 a = tex(uA, uTA, uv);
-  if (uHasB == 0) { o = vec4(a, 1.); return; }
-  vec3 s = tex(uB, uTB, uv), r;
-  if (uMode == 2) { o = vec4(min(a + s * uMix, 1.), 1.); return; }   // add
-  if (uMode == 0) r = s;
-  else if (uMode == 1) r = 1. - (1. - a) * (1. - s);
-  else if (uMode == 3) r = max(a, s);
-  else if (uMode == 4) r = a * s;
-  else if (uMode == 5) r = min(a, s);
-  else if (uMode == 6) r = vec3(hard(s.r, a.r), hard(s.g, a.g), hard(s.b, a.b));   // overlay = hard light, swapped
-  else if (uMode == 7) r = vec3(soft(a.r, s.r), soft(a.g, s.g), soft(a.b, s.b));
-  else if (uMode == 8) r = vec3(hard(a.r, s.r), hard(a.g, s.g), hard(a.b, s.b));
-  else if (uMode == 9) r = abs(a - s);
-  else if (uMode == 10) r = a + s - 2. * a * s;
-  else if (uMode == 11) r = vec3(dodge(a.r, s.r), dodge(a.g, s.g), dodge(a.b, s.b));
-  else if (uMode == 12) r = vec3(burn(a.r, s.r), burn(a.g, s.g), burn(a.b, s.b));
-  else if (uMode == 13) r = setLum(a, lum(s));
-  else r = setLum(s, lum(a));
-  o = vec4(mix(a, r, uMix), 1.);
+  vec3 c = tex(uA, uTA, uv);
+  if (uN > 1) c = blend(c, tex(uB, uTB, uv), uMode, uMix);
+  if (uN > 2) c = blend(c, tex(uC, uTC, uv), uMode3, uMix3);
+  o = vec4(c, 1.);
 }`;
-let dgl = null, dxP = null, dxU = {}, dxTex = [], dxUp = [null, null];
+let dgl = null, dxP = null, dxU = {}, dxTex = [], dxUp = [null, null, null];
 function dxInitGL() {
   if (dgl) return true;
   dgl = dxc.getContext('webgl2', { alpha:false, antialias:false, preserveDrawingBuffer:false });
@@ -3019,8 +3030,8 @@ function dxInitGL() {
   void main() { vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); gl_Position = vec4(p, 0., 1.); }`));
   g.attachShader(dxP, sh(g.FRAGMENT_SHADER, DX_FS)); g.linkProgram(dxP);
   if (!g.getProgramParameter(dxP, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(dxP));
-  for (const n of ['uA','uB','uRes','uTA','uTB','uMode','uHasB','uMix']) dxU[n] = g.getUniformLocation(dxP, n);
-  for (let i = 0; i < 2; i++) {
+  for (const n of ['uA','uB','uC','uRes','uTA','uTB','uTC','uMode','uMode3','uN','uMix','uMix3']) dxU[n] = g.getUniformLocation(dxP, n);
+  for (let i = 0; i < 3; i++) {
     const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t);
     for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v);
     dxTex.push(t);
@@ -3042,14 +3053,17 @@ function dxLayerTex(i, l, w, h) {
 }
 function dxGL() {
   if (!dxInitGL()) return;
-  const g = dgl, w = dxc.width, h = dxc.height, [a, b] = dxLayers();
+  const g = dgl, w = dxc.width, h = dxc.height, L = dxLayers();
   g.viewport(0, 0, w, h); g.clearColor(0, 0, 0, 1); g.clear(g.COLOR_BUFFER_BIT);
-  const ta = a && dxLayerTex(0, a, w, h); if (!ta) return;
-  const tb = b && dxLayerTex(1, b, w, h);
+  const T = [];
+  for (let i = 0; i < L.length; i++) { const t = dxLayerTex(i, L[i], w, h); if (!t) break; T.push(t); }
+  if (!T.length) return;
   g.useProgram(dxP);
-  g.uniform1i(dxU.uA, 0); g.uniform1i(dxU.uB, 1); g.uniform2f(dxU.uRes, w, h);
-  g.uniform4fv(dxU.uTA, ta); g.uniform4fv(dxU.uTB, tb || [1, 1, 0, 0]);
-  g.uniform1i(dxU.uHasB, tb ? 1 : 0); g.uniform1i(dxU.uMode, Math.max(0, DX_MODES.indexOf(DX.blend))); g.uniform1f(dxU.uMix, DX.mix);
+  g.uniform1i(dxU.uA, 0); g.uniform1i(dxU.uB, 1); g.uniform1i(dxU.uC, 2); g.uniform2f(dxU.uRes, w, h);
+  g.uniform4fv(dxU.uTA, T[0]); g.uniform4fv(dxU.uTB, T[1] || [1, 1, 0, 0]); g.uniform4fv(dxU.uTC, T[2] || [1, 1, 0, 0]);
+  g.uniform1i(dxU.uN, T.length);
+  g.uniform1i(dxU.uMode, Math.max(0, DX_MODES.indexOf(DX.blend))); g.uniform1f(dxU.uMix, DX.mix);
+  g.uniform1i(dxU.uMode3, Math.max(0, DX_MODES.indexOf(DX.blend3))); g.uniform1f(dxU.uMix3, DX.mix3);
   g.drawArrays(g.TRIANGLES, 0, 3);
 }
 function dxLoop() {
@@ -3058,53 +3072,60 @@ function dxLoop() {
   if (dxBusy) return;
   dxSize(); dxGL();
 }
+const pct = v => Math.round(v * 100) + '%';
 function dxUI() {
-  const two = DX.kind === 1 || !dxDual, done = DX.kind === 0 && dxDual ? !!dxA : !!dxB;
+  const done = dxDone(), dual = dxDualLive(), n = shots.length;
   $('dxk0').classList.toggle('on', DX.kind === 0); $('dxk1').classList.toggle('on', DX.kind === 1);
-  $('dxblend').value = DX.blend; $('dxmix').value = DX.mix; $('o_dxmix').textContent = Math.round(DX.mix * 100) + '%'; fillRange($('dxmix'));
+  $('dxblend').value = DX.blend; $('dxmix').value = DX.mix; $('o_dxmix').textContent = pct(DX.mix); fillRange($('dxmix'));
+  $('dxblend3').value = DX.blend3; $('dxmix3').value = DX.mix3; $('o_dxmix3').textContent = DX.mix3 > 0 ? pct(DX.mix3) : 'off'; fillRange($('dxmix3'));
   $('dxcam').textContent = DX.cam === 'front' ? '⇄ Front' : '⇄ Rear';
-  $('dxcam').classList.toggle('hide', !two || done);
+  $('dxcam').classList.toggle('hide', done || dual || (dxOneCam() && n < 2));
   $('dxshoot').classList.toggle('hide', done);
-  $('dxshoot').textContent = two ? (dxA ? '📸 Shot 2' : '📸 Shot 1') : '📸 Shoot';
-  $('dxredo').classList.toggle('hide', !(two && done));
-  $('dxreset').classList.toggle('hide', !(dxA || done));
-  $('dxreset').textContent = two ? '↺ Start over' : '↺ Live';
+  $('dxshoot').textContent = dual ? '📸 Shoot' : `📸 Shot ${n + 1}`;
+  $('dxredo').classList.toggle('hide', !n);
+  $('dxredo').textContent = dxPair && n === 2 ? '↺ Live' : `↺ Shot ${n}`;
+  $('dxreset').classList.toggle('hide', n < 2 || (dxPair && n === 2));
   $('dxsave').classList.toggle('hide', !done);
-  const bl = $('dxblend').selectedOptions[0].textContent;
-  dxHud(done ? `double exposure · <b>${bl}</b> · ⤓ save, or change the blend`
-    : two ? (dxA ? `shot 1 taken · <b>line up shot 2</b> (${DX.cam} cam)` : `two shots · <b>frame shot 1</b> (${DX.cam} cam)`)
-    : `front + rear live · <b>${bl}</b>`);
+  const bl = id => $(id).selectedOptions[0].textContent;
+  const blends = `<b>${bl('dxblend')}</b>${dxNeed() > 2 ? ` + <b>${bl('dxblend3')}</b>` : ''}`;
+  dxHud(done ? `${dxNeed() > 2 ? 'triple' : 'double'} exposure · ${blends} · ⤓ save, or change the blends`
+    : dual ? `front + rear live · ${blends}`
+    : n ? `shot ${n} taken · <b>line up shot ${n + 1}</b> (${DX.cam} cam)`
+    : `<b>frame shot 1</b> (${DX.cam} cam)`);
 }
-// open the cameras for the current kind
+// open the cameras the current step needs (none once all the shots are taken)
 async function dxCams() {
   dxBusy = true;
   try {
-    stopCams(); await sleep(150);
-    if (DX.kind === 0) {
-      if (dxDual !== false) {
-        dxHud('starting both cameras…');
-        try {
-          frontStream = await gum({ ...DXQ2, facingMode:'user' }); await attach(vF, frontStream);
-          rearStream = await openRear(devId(frontStream)); if (rearStream) await attach(vR, rearStream);
-          const [a, b] = await Promise.all([alive(vF, frontStream), alive(vR, rearStream)]);
-          dxDual = !!(a && b);
-        } catch (e) { dxDual = false; }
-        if (dxDual) return;
-        stopCams(); await sleep(200);
-      }
-      // one camera at a time: front + rear becomes rear shot, then front shot
-      if (!dxA) DX.cam = 'rear';
+    stopCams();
+    if (dxDone()) return;
+    await sleep(150);
+    if (DX.kind === 0 && !shots.length && dxDual !== false) {
+      dxHud('starting both cameras…');
+      try {
+        frontStream = await gum({ ...DXQ2, facingMode:'user' }); await attach(vF, frontStream);
+        rearStream = await openRear(devId(frontStream)); if (rearStream) await attach(vR, rearStream);
+        const [a, b] = await Promise.all([alive(vF, frontStream), alive(vR, rearStream)]);
+        dxDual = !!(a && b);
+      } catch (e) { dxDual = false; }
+      if (dxDual) return;
+      stopCams(); await sleep(200);
     }
+    // one camera at a time: front + rear becomes a rear shot, then a front shot
+    if (dxOneCam() && shots.length < 2) DX.cam = shots.length ? 'front' : 'rear';
     rearStream = await gum({ ...DXQ, ...(DX.cam === 'front' ? { facingMode:'user' } : { facingMode:{ exact:'environment' } }) })
       .catch(() => gum({ ...DXQ, facingMode:'user' }));
     await attach(vR, rearStream);
-  } finally { dxBusy = false; dxUI(); }
+  } finally {
+    dxBusy = false; dxUI();
+    if (dxOneCam() && !shots.length) dxHud('this phone runs one camera at a time · <b>shot 1: rear, then shot 2: front</b>');
+  }
 }
 async function dxStart() {
   const msg = $('msg');
   if (!window.isSecureContext || !navigator.mediaDevices) { msg.textContent = 'Camera access needs HTTPS (or localhost).'; return; }
   $('dx').disabled = true; msg.textContent = 'Asking for camera access…';
-  stopCams(); mode = null; dxA = dxB = null;
+  stopCams(); mode = null; shots = []; dxPair = false;
   try {
     dxOn = true;
     $('start').classList.add('hide');
@@ -3112,7 +3133,6 @@ async function dxStart() {
     dxUI(); dxLoop();
     await dxCams();
     msg.textContent = '';
-    if (DX.kind === 0 && !dxDual) dxHud('this phone runs one camera at a time · <b>shot 1: rear, then shot 2: front</b>');
   } catch (e) {
     console.error(e); dxExit();
     msg.textContent = (e && e.name === 'NotAllowedError') ? 'Camera permission was denied.' : 'Could not start: ' + (e.message || e);
@@ -3120,7 +3140,7 @@ async function dxStart() {
   $('dx').disabled = false;
 }
 function dxExit() {
-  dxOn = false; cancelAnimationFrame(dxRaf); stopCams(); dxA = dxB = null;
+  dxOn = false; cancelAnimationFrame(dxRaf); stopCams(); shots = []; dxPair = false;
   document.body.classList.remove('dxclean');
   for (const id of ['dxc', 'dxbar', 'dxhud']) $(id).classList.add('hide');
   $('start').classList.remove('hide');
@@ -3129,42 +3149,50 @@ $('dx').onclick = dxStart;
 $('dxmenu').onclick = () => { dxExit(); $('msg').textContent = ''; };
 const dxKind = k => async () => {
   if (dxBusy || DX.kind === k) return;
-  DX.kind = k; dxA = dxB = null; dxSave(); dxUI();
+  DX.kind = k; shots = []; dxPair = false; dxSave(); dxUI();
   await dxCams();
-  if (k === 0 && !dxDual) dxHud('this phone runs one camera at a time · <b>shot 1: rear, then shot 2: front</b>');
 };
 $('dxk0').onclick = dxKind(0); $('dxk1').onclick = dxKind(1);
 $('dxblend').onchange = () => { DX.blend = $('dxblend').value; dxSave(); dxUI(); };
-$('dxmix').oninput = () => { DX.mix = +$('dxmix').value; $('o_dxmix').textContent = Math.round(DX.mix * 100) + '%'; fillRange($('dxmix')); };
+$('dxblend3').onchange = () => { DX.blend3 = $('dxblend3').value; dxSave(); dxUI(); };
+$('dxmix').oninput = () => { DX.mix = +$('dxmix').value; $('o_dxmix').textContent = pct(DX.mix); fillRange($('dxmix')); };
 $('dxmix').onchange = dxSave;
-$('dxswap').onclick = () => { DX.swap = !DX.swap; dxSave(); dxHud(DX.swap ? 'layers swapped' : 'layers back'); setTimeout(dxUI, 900); };
+// the 3rd exposure: above 0 a third shot is needed; back at 0 it's a double exposure again
+$('dxmix3').oninput = () => {
+  const was = dxDone();
+  DX.mix3 = +$('dxmix3').value; $('o_dxmix3').textContent = DX.mix3 > 0 ? pct(DX.mix3) : 'off'; fillRange($('dxmix3'));
+  if (dxDone() !== was && !dxBusy && !dxDualLive()) dxCams(); else if (dxDone() !== was) dxUI();
+};
+$('dxmix3').onchange = () => { dxSave(); dxUI(); };
+$('dxswap').onclick = () => { DX.swap = !DX.swap; dxSave(); dxHud(DX.swap ? 'shots 1 and 2 swapped' : 'shots 1 and 2 back'); setTimeout(dxUI, 900); };
 $('dxcam').onclick = async () => { if (dxBusy) return; DX.cam = DX.cam === 'front' ? 'rear' : 'front'; dxSave(); await dxCams(); };
 $('dxshoot').onclick = async () => {
   if (dxBusy) return;
-  if (DX.kind === 0 && dxDual) {
+  if (dxDualLive()) {
     if (!vR.videoWidth || !vF.videoWidth) return;
-    dxA = dxGrab(vR, false); dxB = dxGrab(vF, true); stopCams();
-  } else {
-    if (!vR.videoWidth) return;
-    const shot = dxGrab(vR, DX.cam === 'front');
-    if (!dxA) {
-      dxA = shot;
-      // front + rear on a one-camera phone: the second shot is the other camera
-      if (DX.kind === 0) { DX.cam = 'front'; await dxCams(); }
-    } else { dxB = shot; stopCams(); }
+    shots = [dxGrab(vR, false), dxGrab(vF, true)]; dxPair = true;
+    flash(); await dxCams();               // a third shot needs a single live camera
+    return;
   }
-  flash(); dxUI();
+  if (!vR.videoWidth) return;
+  shots.push(dxGrab(vR, DX.cam === 'front')); flash();
+  if (dxDone() || (dxOneCam() && shots.length === 1)) await dxCams(); else dxUI();
 };
-$('dxredo').onclick = async () => { if (dxBusy) return; dxB = null; await dxCams(); };
-$('dxreset').onclick = async () => { if (dxBusy) return; dxA = dxB = null; await dxCams(); };
+// ↺ retakes the last shot (the front + rear pair together)
+$('dxredo').onclick = async () => {
+  if (dxBusy) return;
+  if (dxPair && shots.length === 2) { shots = []; dxPair = false; } else shots.pop();
+  await dxCams();
+};
+$('dxreset').onclick = async () => { if (dxBusy) return; shots = []; dxPair = false; await dxCams(); };
 // save at full size: the screen's shape, as big as the sharpest shot allows
 $('dxsave').onclick = () => {
-  const [a, b] = dxLayers(), src = [a, b].filter(Boolean).map(l => l.src);
-  const big = Math.min(3000, Math.max(...src.map(s => Math.max(s.width, s.height))));
+  const L = dxLayers();
+  const big = Math.min(3000, Math.max(...L.map(l => Math.max(l.src.width, l.src.height))));
   const asp = innerWidth / innerHeight, c = document.createElement('canvas');
   if (asp < 1) { c.height = big; c.width = Math.round(big * asp); } else { c.width = big; c.height = Math.round(big / asp); }
   dxCompose(c.getContext('2d'), c.width, c.height);
-  c.toBlob(bl => bl && download(bl, `double-exposure-${stamp()}.jpg`), 'image/jpeg', 0.92);
+  c.toBlob(bl => bl && download(bl, `${L.length > 2 && DX.mix3 > 0 ? 'triple' : 'double'}-exposure-${stamp()}.jpg`), 'image/jpeg', 0.92);
   dxHud('saved');
   setTimeout(dxUI, 1200);
 };
