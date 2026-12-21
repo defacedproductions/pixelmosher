@@ -327,7 +327,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 75 · slit-scan upright</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 76 · slit-scan time + slit</p>
 </div>
 
 
@@ -420,7 +420,9 @@
     <select id="ssdir" title="Which way time runs across the picture">
       <option value="0">top → bottom</option><option value="1">bottom → top</option><option value="2">left → right</option><option value="3">right → left</option>
       <option value="4">centre out</option><option value="5">edges in</option></select>
-    <select id="ssbuf" title="How long the memory is"><option value="30">1 s</option><option value="60">2 s</option><option value="90">3 s</option></select></div>
+  </div>
+  <div class="dxrow"><span class="dxn">time</span><input id="sssecs" type="range" min="0.5" max="5" step="0.5" value="2" title="How many seconds the picture remembers (changing it starts the memory again)"><output id="o_sssecs"></output></div>
+  <div class="dxrow"><span class="dxn">slit</span><input id="ssslit" type="range" min="0" max="1" step="0.01" value="0" title="Slit height: 0 is a smooth blend, higher cuts the picture into bands, each from one moment"><output id="o_ssslit"></output></div>
   <div class="dxrow"><span class="dxn">delay</span><input id="ssdepth" type="range" min="0" max="1" step="0.01" value="1" title="How far back in time the far edge reaches"><output id="o_ssdepth"></output></div>
   <div class="row"><button id="ssflip" title="Front or rear camera">⇄ Flip</button><button id="ssstill" title="Save a still">⤓ Still</button><button id="ssrec" title="Record a video">● Rec</button><button id="ssmenu">☰</button></div>
 </div>
@@ -4921,8 +4923,10 @@ function toolCam(facing) {
   sv.muted = true; sv.playsInline = true; sv.setAttribute('playsinline', '');
   let gl = null, P = null, B = null, vtex = null, ring = null, fbo = null, quad = null;
   let on = false, stream = null, facing = 'user', N = 60, BW = 0, BH = 0, head = -1, filled = 0, lastT = -1, raf = 0, rec = null;
-  const SS = { dir:0, depth:1, buf:60 };
+  const SS = { dir:0, depth:1, secs:2, slit:0 };
   try { Object.assign(SS, JSON.parse(localStorage.getItem('pixelmosher.ss')) || {}); } catch (e) {}
+  delete SS.buf;
+  const frames = () => Math.round(SS.secs * 30);
   const save = () => { try { localStorage.setItem('pixelmosher.ss', JSON.stringify(SS)); } catch (e) {} };
   const hud = t => $('sshud').innerHTML = t;
   const VS = `#version 300 es
@@ -4932,7 +4936,7 @@ function toolCam(facing) {
   void main() { vec2 uv = gl_FragCoord.xy / uRes; if (uMir == 1) uv.x = 1. - uv.x; o = texture(uV, uv); }`;
   const SHOW = `#version 300 es
   precision highp float; precision highp sampler2DArray;
-  uniform sampler2DArray uR; uniform vec2 uRes, uBuf; uniform int uDir, uN, uHead; uniform float uSpan; out vec4 o;
+  uniform sampler2DArray uR; uniform vec2 uRes, uBuf; uniform int uDir, uN, uHead; uniform float uSpan, uBands; out vec4 o;
   void main() {
     vec2 s = gl_FragCoord.xy / uRes; s.y = 1. - s.y;             // screen, top-left origin
     // cover-fit the buffer to the screen
@@ -4941,7 +4945,8 @@ function toolCam(facing) {
     float k = uDir == 0 ? s.y : uDir == 1 ? 1. - s.y : uDir == 2 ? s.x : uDir == 3 ? 1. - s.x
             : uDir == 4 ? clamp(length((s - .5) * vec2(ra, 1.)) / length(vec2(ra, 1.) * .5), 0., 1.)
             : 1. - clamp(length((s - .5) * vec2(ra, 1.)) / length(vec2(ra, 1.) * .5), 0., 1.);
-    float d = k * uSpan, f = floor(d), t = d - f;
+    if (uBands > 0.) k = min(floor(k * uBands) / max(uBands - 1., 1.), 1.);   // hard slits: one moment per band
+    float d = k * uSpan, f = floor(d), t = uBands > 0. ? 0. : d - f;
     int a = (uHead - int(f) + uN * 4) % uN, b = (a - 1 + uN) % uN;
     o = vec4(mix(texture(uR, vec3(uv, float(a))).rgb, texture(uR, vec3(uv, float(b))).rgb, t), 1.);
   }`;
@@ -4967,8 +4972,10 @@ function toolCam(facing) {
     fbo = gl.createFramebuffer();
   }
   function makeRing() {
-    const vw = sv.videoWidth, vh = sv.videoHeight, sc = 480 / Math.max(vw, vh);
-    BW = Math.round(vw * sc); BH = Math.round(vh * sc); N = SS.buf;
+    // long memories get smaller frames, so it stays around 60 MB of video memory at most
+    N = frames();
+    const vw = sv.videoWidth, vh = sv.videoHeight, sc = Math.min(480, 480 * Math.sqrt(90 / N)) / Math.max(vw, vh);
+    BW = Math.round(vw * sc); BH = Math.round(vh * sc);
     if (ring) gl.deleteTexture(ring);
     ring = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, ring);
     gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, BW, BH, N);
@@ -4998,13 +5005,14 @@ function toolCam(facing) {
     gl.uniform1i(B.u.uR, 0); gl.uniform2f(B.u.uRes, cv.width, cv.height); gl.uniform2f(B.u.uBuf, BW, BH);
     gl.uniform1i(B.u.uDir, SS.dir); gl.uniform1i(B.u.uN, N); gl.uniform1i(B.u.uHead, head);
     gl.uniform1f(B.u.uSpan, Math.max(0, filled - 1) * SS.depth);
+    gl.uniform1f(B.u.uBands, SS.slit > 0 ? Math.max(2, Math.round(1 / slitH())) : 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   function loop() {
     if (!on) return;
     raf = requestAnimationFrame(loop);
     if (!sv.videoWidth || sv.readyState < 2) return;
-    if (!ring || N !== SS.buf) makeRing();
+    if (!ring || N !== frames()) makeRing();
     if (sv.currentTime !== lastT) { lastT = sv.currentTime; grab(); }   // only new frames
     if (head >= 0) draw();
   }
@@ -5018,7 +5026,8 @@ function toolCam(facing) {
     return true;
   }
   function ui() {
-    $('ssdir').value = SS.dir; $('ssbuf').value = SS.buf; $('ssdepth').value = SS.depth;
+    $('ssdir').value = SS.dir; $('sssecs').value = SS.secs; $('ssslit').value = SS.slit; $('ssdepth').value = SS.depth;
+    outs();
     $('o_ssdepth').textContent = Math.round(SS.depth * 100) + '%'; fillRange($('ssdepth'));
   }
   async function start() {
@@ -5040,7 +5049,16 @@ function toolCam(facing) {
   $('ssmenu').onclick = exit;
   $('ssflip').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; await cam(); };
   $('ssdir').onchange = () => { SS.dir = +$('ssdir').value; save(); };
-  $('ssbuf').onchange = () => { SS.buf = +$('ssbuf').value; save(); };
+  // slit height as a share of the screen; 0 = smooth
+  const slitH = () => SS.slit * SS.slit * 0.25;
+  function outs() {
+    $('o_sssecs').textContent = (+SS.secs).toFixed(1) + ' s';
+    $('o_ssslit').textContent = SS.slit > 0 ? (slitH() * 100).toFixed(slitH() < .1 ? 1 : 0) + '%' : 'smooth';
+    for (const k of ['sssecs', 'ssslit']) fillRange($(k));
+  }
+  $('sssecs').oninput = () => { SS.secs = +$('sssecs').value; outs(); };
+  $('sssecs').onchange = () => { SS.secs = +$('sssecs').value; outs(); save(); };   // the ring is rebuilt on release
+  $('ssslit').oninput = () => { SS.slit = +$('ssslit').value; outs(); save(); };
   $('ssdepth').oninput = () => { SS.depth = +$('ssdepth').value; $('o_ssdepth').textContent = Math.round(SS.depth * 100) + '%'; fillRange($('ssdepth')); save(); };
   $('ssstill').onclick = () => cv.toBlob(b => b && download(b, `slitscan-${stamp()}.png`), 'image/png');
   $('ssrec').onclick = () => {

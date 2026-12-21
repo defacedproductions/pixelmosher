@@ -131,11 +131,14 @@ Video mosh has a timeline under the picture (pink = moshing, yellow line = stren
 
 ## Slit-scan
 
-**Slit-scan** keeps the last 1–3 seconds of camera frames and shows each part of the picture from a different
+**Slit-scan** keeps the last few seconds of camera frames and shows each part of the picture from a different
 moment, so anything that moves stretches, bends and smears through time (still things stay normal).
 **way** sets which way time runs: top → bottom, bottom → top, left → right, right → left, centre out or edges in.
 The edge where time starts is *now*; the far edge is the oldest frame. **delay** sets how far back the far edge
-reaches. **⇄ Flip** switches camera, **⤓ Still** saves a PNG, **● Rec** records a video. Settings are remembered.
+reaches. **time** sets how long the memory is, 0.5–5 seconds (it starts filling again when you let go of the
+slider; longer memories use slightly smaller frames to save memory). **slit** sets the slit height: at *smooth*
+time blends continuously; slide it up and the picture is cut into hard bands, each showing one moment.
+**⇄ Flip** switches camera, **⤓ Still** saves a PNG, **● Rec** records a video. Settings are remembered.
 
 ## Hand theremin
 
