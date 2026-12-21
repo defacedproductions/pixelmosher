@@ -242,6 +242,7 @@
   #dxbar .dxrow select { flex:none; max-width:46%; padding:8px 28px 8px 12px; font-size:13px; }
   #dxbar .dxrow input[type=range] { flex:1; min-width:0; }
   #dxbar .dxn { color:var(--dim); font-size:11px; flex:none; width:5ch; }
+  #dxfin .dxrow select { flex:1; min-width:0; max-width:none; }
   #dxfin { display:flex; flex-direction:column; gap:10px; border-top:1px solid var(--line); padding-top:10px; }
   #dxfin.hide { display:none !important; }
   #dxbar .dxrow output { color:var(--acc); font-size:12px; min-width:4ch; text-align:right; }
@@ -272,7 +273,7 @@
   <button id="wpgo" class="card"><b>Writing prompts</b><span>Press 🎲 for a random writing brief: form, length, genre, and a few twists to work with.</span></button>
   <button id="vid" class="card"><b>Video mosh</b><span>Mosh a video or photo with the motion of another video, or a song.</span></button>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 70 · wet plate, bleach bypass</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 71 · daguerreotype</p>
 </div>
 
 
@@ -310,8 +311,8 @@
     <div class="dxrow"><span class="dxn">look</span>
       <select id="dxpreset" title="Set the blends and finish in one tap">
         <option value="">preset…</option><option value="gothic">Southern gothic</option><option value="film">classic film</option>
-        <option value="noir">noir silhouette</option><option value="dream">dreamy</option><option value="wetplate">wet plate</option><option value="tintype">tintype portrait</option><option value="bleach">bleach bypass</option><option value="clean">clean colour</option></select>
-      <select id="dxtone" title="Colour of the finished picture"><option value="0">colour</option><option value="1">B&amp;W</option><option value="2">sepia</option><option value="3">amber</option><option value="4">collodion (glass)</option><option value="5">tintype</option><option value="6">bleach bypass</option></select>
+        <option value="noir">noir silhouette</option><option value="dream">dreamy</option><option value="wetplate">wet plate</option><option value="tintype">tintype portrait</option><option value="bleach">bleach bypass</option><option value="dag">daguerreotype</option><option value="clean">clean colour</option></select>
+      <select id="dxtone" title="Colour of the finished picture"><option value="0">colour</option><option value="1">B&amp;W</option><option value="2">sepia</option><option value="3">amber</option><option value="4">collodion (glass)</option><option value="5">tintype</option><option value="6">bleach bypass</option><option value="7">daguerreotype</option></select>
     </div>
     <div class="dxrow"><span class="dxn">con</span><input id="dxcon" type="range" min="0.5" max="2" step="0.01" value="1" title="Contrast"><output id="o_dxcon"></output></div>
     <div class="dxrow"><span class="dxn">grain</span><input id="dxgrain" type="range" min="0" max="1" step="0.01" value="0" title="Film grain"><output id="o_dxgrain"></output></div>
@@ -3093,6 +3094,20 @@ void main() {
     c = uTone == 4 ? mix(vec3(.05, .055, .06), vec3(.84, .85, .82), b)          // collodion on glass: cool silver, near-black backing
                    : mix(vec3(.07, .05, .035), vec3(.80, .74, .62), b);         // tintype: brown-black iron, creamy highlights
   }
+  else if (uTone == 7) {
+    // daguerreotype: an image on polished silver. Blue-sensitive, soft, mirror-dark shadows with a faint bronze cast,
+    // cool silvery highlights, and the iridescent tarnish that creeps in from the edges of old plates
+    float b = clamp(dot(c, vec3(.1, .35, .55)) * 1.1, 0., 1.);
+    b = smoothstep(-.05, 1.05, b);
+    c = mix(vec3(.11, .10, .10), vec3(.86, .88, .90), b);
+    c += vec3(.035, .02, -.01) * sin(b * 3.1416);                                  // a hint of bronze in the mid-tones
+    vec2 ar = vec2(uRes.x / max(uRes.x, uRes.y), uRes.y / max(uRes.x, uRes.y));
+    vec2 d = (uv - .5) * ar * 2.;
+    float n = fbm(uv * ar * 5. + 3.7), r = length(d / ar) * .78 + n * .18;
+    float t = smoothstep(.8, 1.08, r);
+    vec3 hue = .5 + .5 * cos(6.2832 * (r * 1.7 + n * .6 + vec3(0., .33, .67)));   // blue, magenta, amber bands
+    c = mix(c, c * .7 + hue * .28, t * .6);
+  }
   else if (uTone == 6) {
     // bleach bypass: the silver stays in, so colour is half drained and contrast hardens with a metallic sheen
     vec3 m = vec3(y), ov = vec3(hard(m.r, c.r), hard(m.g, c.g), hard(m.b, c.b));   // overlay of the picture onto its own luminance
@@ -3298,6 +3313,7 @@ const DX_LOOKS = {
   clean:  { blend:'screen', mix:1, blend3:'screen', tone:0, con:1, grain:0, vig:0, plate:0 },
   wetplate: { blend:'screen', mix:.9, blend3:'soft-light', tone:4, con:1.2, grain:.15, vig:.6, plate:.75 },
   tintype:  { blend:'screen', mix:.85, blend3:'soft-light', tone:5, con:1.25, grain:.15, vig:.5, plate:.6 },
+  dag:      { blend:'screen', mix:.85, blend3:'soft-light', tone:7, con:.92, grain:.08, vig:.4, plate:.25 },
   bleach:   { blend:'overlay', mix:1, blend3:'soft-light', tone:6, con:1.25, grain:.25, vig:.3, plate:0 },
 };
 const DX_TIPS = {
@@ -3308,6 +3324,7 @@ const DX_TIPS = {
   clean: 'clean colour · screen, no finish',
   wetplate: 'wet plate · collodion on glass: reds go dark, skies burn white · stand still, light from a window',
   tintype: 'tintype portrait · warm iron plate · try a face, then a texture or landscape',
+  dag: 'daguerreotype · silver mirror plate, soft and cool, tarnish creeping in from the edges · sit very still',
   bleach: 'bleach bypass · half the colour, hard contrast, a metallic sheen',
 };
 $('dxpreset').onchange = () => {

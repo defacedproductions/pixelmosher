@@ -114,12 +114,13 @@ Video mosh has a timeline under the picture (pink = moshing, yellow line = stren
 - Blend and strength can be changed after the shots. **⤓ Save** saves a full-size JPEG in the screen's shape, blended on the GPU exactly like the preview.
 - **🎞 Finish** opens the finish controls, shown live while you frame and baked into the saved photo:
   **tone** (colour, B&W, sepia, amber, collodion on glass and tintype — wet plate, which only sees blue light, so reds
-  go dark and skies burn white — and bleach bypass: half the colour, hard contrast, a metallic sheen), **plate** (wet
+  go dark and skies burn white — bleach bypass: half the colour, hard contrast, a metallic sheen — and daguerreotype: soft silver on a mirror plate
+  with iridescent tarnish creeping in from the edges), **plate** (wet
   plate marks: a ragged poured border, flow streaks, dust specks; a new plate each ↺ Start over), **contrast**, film **grain** (it flickers in the preview, fixed in the save) and **vignette** (darkens
   the edges and corners).
   **Looks** set blends and finish in one tap: **Southern gothic** (multiply, amber, high contrast, grain; shoot a side
   profile lit from one side against black, then pylons, chimneys or bare trees against a bright sky), classic film,
-  noir silhouette, dreamy, wet plate, tintype portrait, bleach bypass, clean colour.
+  noir silhouette, dreamy, wet plate, tintype portrait, daguerreotype, bleach bypass, clean colour.
 - Tap the picture to hide the controls. Your mode, blend, strength and camera are remembered.
 
 ## Writing prompts
