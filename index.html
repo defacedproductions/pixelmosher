@@ -270,7 +270,7 @@
   <button id="wpgo" class="card"><b>Writing prompts</b><span>Press 🎲 for a random writing brief: form, length, genre, and a few twists to work with.</span></button>
   <button id="vid" class="card"><b>Video mosh</b><span>Mosh a video or photo with the motion of another video, or a song.</span></button>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 58 · writing prompts</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 59 · more characters</p>
 </div>
 
 
@@ -3304,6 +3304,47 @@ const WANTS = ['wants to be forgiven', 'wants to get home', 'wants revenge', 'wa
 const BUTS = ['but can’t tell the truth', 'but is running out of time', 'but has lost their memory', 'but is afraid of the dark',
   'but nobody believes them', 'but owes money to the wrong people', 'but is being followed', 'but can only whisper',
   'but has made a promise', 'but is falling in love with the enemy', 'but their body is failing', 'but is the villain'];
+// characters: many shapes, from one word to a full want-and-obstacle
+const WHO2 = ['postman', 'nun', 'farmer', 'magician’s assistant', 'chess prodigy', 'night watchman', 'bride', 'widower',
+  'influencer', 'bodyguard', 'sculptor', 'mechanic', 'hitchhiker', 'mayor', 'clown', 'surgeon', 'shepherd', 'drummer',
+  'robot vacuum', 'ferryman', 'librarian', 'cult leader', 'beekeeper', 'pickpocket', 'diplomat', 'weather presenter',
+  'dog walker', 'gravedigger', 'stand-up comic', 'ice cream seller', 'barista', 'jockey', 'monk', 'game show host', 'stowaway'];
+const ADJ = ['nervous', 'retired', 'tired', 'reluctant', 'cheerful', 'disgraced', 'very old', 'newly famous', 'heartbroken',
+  'dishonest', 'invisible', 'tiny', 'enormous', 'sleepless', 'lucky', 'cursed', 'gentle', 'ruthless', 'forgetful', 'brand new',
+  'homesick', 'lovesick', 'one-armed', 'blind', 'teenage', 'nine-year-old', 'immortal', 'secretly rich', 'overqualified', 'polite'];
+const SIMPLE = ['a dog', 'a cat', 'a child', 'an old man', 'an old woman', 'a stranger', 'two sisters', 'two brothers',
+  'a mother and son', 'a father and daughter', 'a couple', 'best friends', 'twins', 'a crowd', 'the whole village', 'a baby',
+  'a crow', 'a fox', 'a ghost', 'a robot', 'a god', 'you', 'me', 'the moon', 'a house', 'a tree', 'nobody', 'the last person alive',
+  'a family of five', 'a teacher and a pupil', 'a king', 'a nurse', 'a thief', 'a soldier', 'the narrator’s mother', 'a boy', 'a girl'];
+const SOLO = ['a dog', 'a cat', 'a child', 'an old man', 'an old woman', 'a stranger', 'a baby', 'a crow', 'a fox', 'a ghost',
+  'a robot', 'a god', 'the moon', 'a house', 'a tree', 'the last person alive', 'a king', 'a nurse', 'a thief', 'a soldier', 'a boy', 'a girl'];
+const PAIRS = ['two ex-lovers forced to share a car', 'rivals stuck in a lift', 'a ghost and the family who just moved in',
+  'a grandmother and the grandson she’s never met', 'two strangers who swap phones by mistake', 'a hitman and his target, on a first date',
+  'an astronaut and the AI who keeps lying to her', 'two old friends who haven’t spoken in twenty years', 'a detective and the killer, who are neighbours',
+  'a girl and the monster under her bed, who is scared of her', 'a dog and the burglar it decides to like', 'twins who were separated at birth, now competing for the same job',
+  'a priest and a magician arguing about miracles', 'the last two speakers of a language', 'a wedding couple who both want to call it off'];
+const SECRETS = ['is already dead', 'has never been outside', 'started the fire', 'is not human', 'has a second family',
+  'can hear thoughts', 'stole the money', 'is the narrator’s father', 'is living a stolen life', 'has one week left',
+  'is in love with their best friend’s partner', 'wrote the anonymous letters', 'remembers the future', 'is a spy, badly'];
+const QUIRKS = ['collects other people’s lost gloves', 'only tells the truth on Tuesdays', 'talks to plants', 'can’t stop counting things',
+  'never takes off their coat', 'keeps a diary of strangers', 'is allergic to the sun', 'has been banned from every casino in Europe',
+  'sleeps in the bath', 'answers every question with a question', 'has 40 cats', 'can’t say no', 'refuses to use doors', 'hums when lying'];
+const an = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
+const who = () => Math.random() < .5 ? pick(WHO) : pick(WHO2);
+const CHAR = [
+  [3, () => pick(SIMPLE)],                                             // super simple
+  [2, () => an(who())],                                                // just a job
+  [3, () => an(`${pick(ADJ)} ${who()}`)],                              // adjective + job
+  [2, () => `${an(who())} who ${pick(WANTS)}`],
+  [2, () => `${an(`${pick(ADJ)} ${who()}`)}, ${pick(BUTS).replace(/^but /, 'who ')}`],
+  [2, () => `${an(who())} who ${pick(WANTS)}, ${pick(BUTS)}`],
+  [2, () => `${an(who())} who secretly ${pick(SECRETS)}`],
+  [2, () => `${an(who())} who ${pick(QUIRKS)}`],
+  [2, () => pick(PAIRS)],
+  [1, () => `${pick(SOLO)} who ${pick(WANTS)}`],
+  [1, () => `${pick(SIMPLE)} and ${an(pick(WHO2))}`],
+];
+const character = () => { let r = Math.random() * CHAR.reduce((a, c) => a + c[0], 0); for (const [w, f] of CHAR) if ((r -= w) < 0) return f(); return pick(SIMPLE); };
 const OBJECTS = ['a broken watch', 'a jar of teeth', 'an unsent letter', 'a key to nothing', 'a wedding dress', 'a stuffed fox',
   'a cassette tape', 'a pair of red gloves', 'a winning lottery ticket', 'a map with one place scratched out', 'a jar of honey',
   'a gun that was never fired', 'a polaroid of a stranger', 'a lighthouse lens', 'a single shoe', 'a fortune cookie fortune',
@@ -3335,7 +3376,7 @@ const LINES = [
   { k:'form', t:'Form', core:true, g:st => { const f = pick(FORMS.filter(f => st.kind === 'any' || f[1] === st.kind)); return f[0]; } },
   { k:'len', t:'Length', core:true, g:(st, P) => { const f = FORMS.find(f => f[0] === P.form) || FORMS[0]; return pick(f[2]); } },
   { k:'genre', t:'Genre', core:true, g:() => pick(GENRES) },
-  { k:'who', t:'Character', g:() => { const w = pick(WHO); return `${/^[aeiou]/.test(w) ? 'an' : 'a'} ${w} who ${pick(WANTS)}, ${pick(BUTS)}`; } },
+  { k:'who', t:'Character', g:() => character() },
   { k:'where', t:'Setting', g:() => `${pick(PLACES)}, ${pick(TIMES)}` },
   { k:'obj', t:'Must include', g:() => pick(OBJECTS) },
   { k:'pov', t:'Voice', g:() => pick(POV) },
