@@ -301,6 +301,33 @@
   .strip.kept { background:#ffd23f; }
   .strip.fresh { animation:wpin .3s ease-out; }
   #cumsg { min-height:1.3em; font-size:12px; }
+  /* ---- cassette mangler, room tone ---- */
+  #cm, #rt { justify-content:flex-start; padding-top:calc(env(safe-area-inset-top,0px) + 22px); }
+  .sliders { width:min(420px,100%); display:flex; flex-direction:column; gap:10px; position:relative; }
+  .sliders .dxrow { display:flex; gap:10px; align-items:center; }
+  .sliders input[type=range] { flex:1; min-width:0; }
+  .sliders .dxn { color:var(--dim); font-size:11px; flex:none; width:7ch; text-align:left; }
+  .sliders output { color:var(--snd); font-size:12px; min-width:5ch; text-align:right; }
+  .sliders input[type=range] { --acc:var(--snd); }
+  #cm button.on, #rt button.on { background:var(--snd); border-color:var(--snd); color:#111; box-shadow:0 0 14px rgba(255,210,63,.5); }
+  #cmrec.on, #rtrec.on { background:#ff3b3b; border-color:#ff3b3b; color:#fff; }
+  .btnlike { display:inline-flex; align-items:center; cursor:pointer; }
+  .wave { width:min(420px,100%); height:64px; position:relative; border-radius:10px; background:#0e0e13; border:1px solid var(--line); }
+  .cass { width:260px; height:150px; position:relative; border-radius:14px; flex:none;
+    background:linear-gradient(180deg,#2b2b33,#1b1b21); border:1px solid #3a3a46; box-shadow:0 10px 30px rgba(0,0,0,.5); }
+  .cass .clabel { position:absolute; left:16px; right:16px; top:12px; height:30px; border-radius:4px; background:#ece6d8; color:#16141a;
+    font:13px/30px 'Marker Felt', 'Comic Sans MS', cursive; text-align:center; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; padding:0 8px;
+    border-top:5px solid #ffd23f; }
+  .cass .cwin { position:absolute; left:70px; right:70px; top:72px; height:40px; border-radius:6px; background:rgba(0,0,0,.55); border:1px solid #444; }
+  .cass .reel { position:absolute; left:38px; top:64px; width:56px; height:56px; border-radius:50%; z-index:1;
+    background:radial-gradient(circle, #111 0 9px, transparent 10px), conic-gradient(#ddd 0 10deg, #555 10deg 60deg, #ddd 60deg 70deg, #555 70deg 120deg, #ddd 120deg 130deg, #555 130deg 180deg, #ddd 180deg 190deg, #555 190deg 240deg, #ddd 240deg 250deg, #555 250deg 300deg, #ddd 300deg 310deg, #555 310deg);
+    animation:spin var(--spd, 2s) linear infinite; animation-play-state:paused; }
+  .cass .reel.r2 { left:auto; right:38px; }
+  .cass.play .reel { animation-play-state:running; }
+  .cass.play.rev .reel { animation-direction:reverse; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  #rtvis { width:min(260px,70vw); height:min(260px,70vw); flex:none; position:relative; }
+  #rt .row select { padding:8px 28px 8px 12px; font-size:13px; }
 </style>
 </head>
 <body>
@@ -321,13 +348,15 @@
     <button id="dx" class="card tool" data-cat="cam"><i>👻</i><b>Double exposure</b><span>Blend two or three pictures, or both cameras at once.</span></button>
     <button id="ssgo" class="card tool" data-cat="cam"><i>⏳</i><b>Slit-scan</b><span>Each line of the picture from a different moment. Move and you stretch.</span></button>
     <button id="thgo" class="card tool" data-cat="snd"><i>✋</i><b>Hand theremin</b><span>Play a note in the air: height is pitch, a pinch is volume.</span></button>
-    <button id="vid" class="card tool" data-cat="vid"><i>📼</i><b>Video mosh</b><span>Mosh a video or photo with another video's motion, or a song.</span></button>
+    <button id="cmgo" class="card tool" data-cat="snd"><i>📼</i><b>Cassette mangler</b><span>Record a sound, then warp, chew and age it like old tape.</span></button>
+    <button id="rtgo" class="card tool" data-cat="snd"><i>🌫</i><b>Room tone</b><span>Record a few seconds of a place and stretch it into a drone.</span></button>
+    <button id="vid" class="card tool" data-cat="vid"><i>🎬</i><b>Video mosh</b><span>Mosh a video or photo with another video's motion, or a song.</span></button>
     <button id="vsgo" class="card tool" data-cat="vid"><i>🎞</i><b>Video stacker</b><span>Layer your own videos with blends and a finish, then render.</span></button>
     <button id="wpgo" class="card tool" data-cat="txt"><i>🎲</i><b>Writing prompts</b><span>A random writing brief: form, length, genre and twists.</span></button>
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 76 · slit-scan time + slit</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 77 · cassette + room tone</p>
 </div>
 
 
@@ -453,6 +482,38 @@
   <div class="row"><button id="cucopy">⧉ Copy</button><button id="cusample" title="Fill the box with a sample text">¶ Sample</button><button id="cumenu">☰ Menu</button></div>
   <p id="cumsg"></p>
   <p class="vnote">Tap a strip to <b>keep</b> it when you cut again. The text is remembered.</p>
+</div>
+<div id="cm" class="screen hide">
+  <h2>cassette mangler</h2>
+  <div class="cass" id="cmcass"><div class="clabel" id="cmlabel">no tape</div><div class="reel"></div><div class="reel r2"></div><div class="cwin"></div></div>
+  <canvas id="cmwave" class="wave"></canvas>
+  <div class="row"><button id="cmrec" title="Record from the microphone (up to 30 s)">● Record</button><label class="btnlike" title="Use a sound or video file">📂 Load<input type="file" id="cmfile" accept="audio/*,video/*" hidden></label><button id="cmplay" disabled>▶ Play</button></div>
+  <div class="sliders">
+    <div class="dxrow"><span class="dxn">speed</span><input id="cmspeed" type="range" min="0.5" max="1.5" step="0.01" value="1" title="Tape speed: slower is lower and longer"><output id="o_cmspeed"></output></div>
+    <div class="dxrow"><span class="dxn">wow</span><input id="cmwow" type="range" min="0" max="1" step="0.01" value="0.3" title="Wow: slow seasick pitch wobble from a warped tape"><output id="o_cmwow"></output></div>
+    <div class="dxrow"><span class="dxn">flutter</span><input id="cmflutter" type="range" min="0" max="1" step="0.01" value="0.2" title="Flutter: fast shimmer from a worn capstan"><output id="o_cmflutter"></output></div>
+    <div class="dxrow"><span class="dxn">chew</span><input id="cmchew" type="range" min="0" max="1" step="0.01" value="0.2" title="Chew: dropouts, stutters and pitch sags from crinkled tape"><output id="o_cmchew"></output></div>
+    <div class="dxrow"><span class="dxn">age</span><input id="cmage" type="range" min="0" max="1" step="0.01" value="0.4" title="Age: duller, hissier, more saturated"><output id="o_cmage"></output></div>
+  </div>
+  <div class="row"><button id="cmrev" title="Flip the tape: play it backwards">⇆ Backwards</button><button id="cmreroll" title="New chews in new places">🎲 Re-chew</button><button id="cmsave" disabled>⤓ Save WAV</button><button id="cmmenu">☰ Menu</button></div>
+  <p id="cmmsg"></p>
+</div>
+
+<div id="rt" class="screen hide">
+  <h2>room tone</h2>
+  <canvas id="rtvis"></canvas>
+  <div class="row"><button id="rtrec" title="Record the room">● Record</button><select id="rtlen" title="How long to record"><option value="5">5 s</option><option value="10">10 s</option><option value="20">20 s</option></select><label class="btnlike" title="Use a sound or video file">📂 Load<input type="file" id="rtfile" accept="audio/*,video/*" hidden></label><button id="rtplay" disabled>▶ Drone</button></div>
+  <div class="sliders">
+    <div class="dxrow"><span class="dxn">slow</span><input id="rtslow" type="range" min="0.125" max="1" step="0.005" value="0.5" title="How slowed down the room is (and how much lower)"><output id="o_rtslow"></output></div>
+    <div class="dxrow"><span class="dxn">depth</span><input id="rtdepth" type="range" min="0" max="1" step="0.01" value="0.5" title="A copy an octave lower"><output id="o_rtdepth"></output></div>
+    <div class="dxrow"><span class="dxn">shimmer</span><input id="rtshim" type="range" min="0" max="1" step="0.01" value="0.2" title="A copy an octave higher"><output id="o_rtshim"></output></div>
+    <div class="dxrow"><span class="dxn">space</span><input id="rtspace" type="range" min="1" max="12" step="0.5" value="6" title="Reverb length in seconds"><output id="o_rtspace"></output></div>
+    <div class="dxrow"><span class="dxn">wet</span><input id="rtwet" type="range" min="0" max="1" step="0.01" value="0.7" title="How much reverb"><output id="o_rtwet"></output></div>
+    <div class="dxrow"><span class="dxn">warmth</span><input id="rtwarm" type="range" min="0" max="1" step="0.01" value="0.5" title="Darker to the right: rolls off the top"><output id="o_rtwarm"></output></div>
+    <div class="dxrow"><span class="dxn">breathe</span><input id="rtbreathe" type="range" min="0" max="1" step="0.01" value="0.4" title="A slow swell in and out"><output id="o_rtbreathe"></output></div>
+  </div>
+  <div class="row"><select id="rtout" title="How long the saved drone is"><option value="30">save 30 s</option><option value="60">save 1 min</option><option value="120">save 2 min</option></select><button id="rtsave" disabled>⤓ Save WAV</button><button id="rtmenu">☰ Menu</button></div>
+  <p id="rtmsg"></p>
 </div>
 <div id="vsetup" class="screen hide">
   <h2>video mosh</h2>
@@ -5320,6 +5381,345 @@ function toolCam(facing) {
     catch (e) { $('cumsg').textContent = 'Could not copy here: select the strips by hand.'; }
   };
   window.__cu = { st, line, cut };
+})();
+
+// ---------- shared bits for the sound toys: one audio context, mic recording, WAV files ----------
+let toyAC = null;
+function toyCtx() {
+  if (!toyAC) toyAC = new (window.AudioContext || window.webkitAudioContext)();
+  if (toyAC.state !== 'running') toyAC.resume();
+  return toyAC;
+}
+// record the mic until stop() or maxSec; resolves with the recording as an AudioBuffer
+async function micRecord(maxSec, onTick) {
+  const ctx = toyCtx();
+  const s = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false }, video:false });
+  const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+  const r = new MediaRecorder(s, type ? { mimeType:type } : {}), chunks = [];
+  r.ondataavailable = e => e.data.size && chunks.push(e.data);
+  const t0 = performance.now();
+  let timer = 0;
+  const done = new Promise((res, rej) => {
+    r.onstop = async () => {
+      clearInterval(timer);
+      s.getTracks().forEach(t => t.stop());           // let go of the mic, so iPhone sound goes back to the speaker
+      try { res(await decodeBlob(new Blob(chunks, { type:r.mimeType || type }))); } catch (e) { rej(e); }
+    };
+  });
+  r.start(100);
+  timer = setInterval(() => {
+    const t = (performance.now() - t0) / 1000;
+    onTick && onTick(t);
+    if (t >= maxSec && r.state === 'recording') r.stop();
+  }, 100);
+  return { stop:() => r.state === 'recording' && r.stop(), done };
+}
+async function decodeBlob(blob) {
+  const ab = await blob.arrayBuffer(), ctx = toyCtx();
+  return await new Promise((res, rej) => {
+    const p = ctx.decodeAudioData(ab, res, rej);
+    if (p && p.then) p.then(res, rej);
+  });
+}
+function wavBlob(buf) {
+  const ch = Math.min(2, buf.numberOfChannels), n = buf.length, sr = buf.sampleRate;
+  const dv = new DataView(new ArrayBuffer(44 + n * ch * 2)), data = [];
+  for (let c = 0; c < ch; c++) data.push(buf.getChannelData(c));
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); dv.setUint32(4, 36 + n * ch * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, ch, true); dv.setUint32(24, sr, true);
+  dv.setUint32(28, sr * ch * 2, true); dv.setUint16(32, ch * 2, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, n * ch * 2, true);
+  let o = 44;
+  for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) { const v = Math.max(-1, Math.min(1, data[c][i])); dv.setInt16(o, v < 0 ? v * 0x8000 : v * 0x7fff, true); o += 2; }
+  return new Blob([dv], { type:'audio/wav' });
+}
+function trimBuf(buf, maxSec) {                         // cut a long file down to its first maxSec seconds
+  const n = Math.min(buf.length, Math.round(maxSec * buf.sampleRate));
+  if (n === buf.length) return buf;
+  const out = toyCtx().createBuffer(Math.min(2, buf.numberOfChannels), n, buf.sampleRate);
+  for (let c = 0; c < out.numberOfChannels; c++) out.copyToChannel(buf.getChannelData(c).subarray(0, n), c);
+  return out;
+}
+function drawWave(cv, buf, at) {
+  const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; cv._peaks = null; }
+  const x = cv.getContext('2d');
+  x.clearRect(0, 0, W, H);
+  if (!buf) return;
+  if (!cv._peaks || cv._buf !== buf) {               // min / max per pixel column, once per buffer
+    const d = buf.getChannelData(0), step = d.length / W, pk = new Float32Array(W * 2);
+    for (let i = 0; i < W; i++) { let lo = 0, hi = 0; for (let j = Math.floor(i * step), e = Math.floor((i + 1) * step); j < e; j++) { const v = d[j]; if (v < lo) lo = v; if (v > hi) hi = v; } pk[i * 2] = lo; pk[i * 2 + 1] = hi; }
+    cv._peaks = pk; cv._buf = buf;
+  }
+  x.fillStyle = 'rgba(255,210,63,.75)';
+  for (let i = 0; i < W; i++) { const lo = cv._peaks[i * 2], hi = cv._peaks[i * 2 + 1]; x.fillRect(i, H / 2 - hi * H / 2, 1, Math.max(1, (hi - lo) * H / 2)); }
+  if (at != null) { x.fillStyle = '#ff2e88'; x.fillRect(Math.round(at * W), 0, 2 * dpr, H); }
+}
+function soundSliders(prefix, keys, P, fmt, onChange) {
+  for (const k of keys) {
+    const el = $(prefix + k), out = $('o_' + prefix + k);
+    const show = () => { out.textContent = fmt(k, P[k]); fillRange(el); };
+    el.value = P[k]; show();
+    el.oninput = () => { P[k] = +el.value; show(); onChange(k); };
+  }
+}
+
+// ---------- cassette mangler ----------
+// Record or load a sound; it is "played" off a virtual tape with wow, flutter, chewed bits and age, then loops.
+(() => {
+  const CK = 'pixelmosher.cm';
+  const P = { speed:1, wow:0.3, flutter:0.2, chew:0.2, age:0.4, rev:false };
+  try { Object.assign(P, JSON.parse(localStorage.getItem(CK)) || {}); } catch (e) {}
+  const save = () => { try { localStorage.setItem(CK, JSON.stringify(P)); } catch (e) {} };
+  let src = null, out = null, node = null, startAt = 0, offs = 0, playing = false, recr = null, seed = 1 + Math.floor(Math.random() * 1e6), raf = 0, tmr = 0, on = false;
+  const msg = t => $('cmmsg').textContent = t;
+  function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // the tape: a read head moving through the sound at a wobbling speed
+  function mangle(buf) {
+    const sr = buf.sampleRate, ch = Math.min(2, buf.numberOfChannels), L = buf.length, R = rng(seed);
+    const inp = []; for (let c = 0; c < ch; c++) { const d = buf.getChannelData(c).slice(); if (P.rev) d.reverse(); inp.push(d); }
+    const cap = Math.ceil(L / (P.speed * 0.55)) + sr, o = []; for (let c = 0; c < ch; c++) o.push(new Float32Array(cap));
+    const drift = []; for (let i = 0; i < 64; i++) drift.push(R() * 2 - 1);  // slow random part of the wow
+    const fc = 16000 * Math.pow(0.15, P.age), a = 1 - Math.exp(-2 * Math.PI * fc / sr), hp = 1 - Math.exp(-2 * Math.PI * (40 + P.age * 160) / sr);
+    const drive = 0.8 + P.age * 1.6, dn = Math.tanh(drive), hiss = P.age * 0.025;
+    const lp = new Float32Array(ch), hl = new Float32Array(ch);
+    let pos = 0, i = 0, ev = null;
+    const evRate = P.chew * P.chew * 2.2 / sr;              // chews per sample
+    while (pos < L - 2 && i < cap) {
+      const t = i / sr, dt = t / 0.8, di = Math.floor(dt), df = dt - di, dr = drift[di % 64] * (1 - df) + drift[(di + 1) % 64] * df;
+      let rate = P.speed * (1 + P.wow * 0.02 * (Math.sin(2 * Math.PI * 0.42 * t) * 0.6 + dr) + P.flutter * 0.006 * Math.sin(2 * Math.PI * 8.3 * t + 0.4 * Math.sin(2 * Math.PI * 1.1 * t)));
+      let g = 1, mud = 0;
+      if (!ev && R() < evRate) {
+        const k = R();
+        if (k < 0.35) ev = { type:'drop', n:0, len:Math.round(sr * (0.04 + R() * 0.3)), depth:0.6 + R() * 0.35 };
+        else if (k < 0.7) { const len = Math.round(sr * (0.05 + R() * 0.18)); ev = { type:'stut', s:Math.max(0, pos - len * P.speed), e:pos, reps:1 + Math.floor(R() * 3) }; }
+        else ev = { type:'sag', n:0, len:Math.round(sr * (0.15 + R() * 0.45)), depth:0.15 + R() * 0.3 };
+      }
+      if (ev) {
+        if (ev.type === 'drop') { const ph = ev.n / ev.len; g = 1 - ev.depth * Math.sin(Math.PI * ph); mud = 1 - g; if (++ev.n >= ev.len) ev = null; }
+        else if (ev.type === 'sag') { const ph = ev.n / ev.len; rate *= 1 - ev.depth * Math.sin(Math.PI * ph); if (++ev.n >= ev.len) ev = null; }
+        else if (pos >= ev.e) { if (ev.reps-- > 0) pos = ev.s; else ev = null; }
+      }
+      const pi = Math.floor(pos), pf = pos - pi, aa = a * (1 - mud * 0.85);
+      for (let c = 0; c < ch; c++) {
+        let v = inp[c][pi] * (1 - pf) + inp[c][pi + 1] * pf;
+        lp[c] += aa * (v - lp[c]); v = lp[c];
+        hl[c] += hp * (v - hl[c]); v -= hl[c];
+        v = Math.tanh(v * drive) / dn * g + (R() * 2 - 1) * hiss;
+        o[c][i] = v;
+      }
+      pos += rate; i++;
+    }
+    let pk = 0; for (const d of o) for (let j = 0; j < i; j++) pk = Math.max(pk, Math.abs(d[j]));
+    const res = toyCtx().createBuffer(ch, Math.max(1, i), sr), gn = pk > 0 ? 0.9 / pk : 1;
+    for (let c = 0; c < ch; c++) { const d = o[c].subarray(0, i); for (let j = 0; j < i; j++) d[j] *= gn; res.copyToChannel(d, c); }
+    return res;
+  }
+  const where = () => out ? ((playing ? offs + (toyCtx().currentTime - startAt) : offs) % out.duration) / out.duration : 0;
+  function play(frac) {
+    stopNode();
+    const ctx = toyCtx();
+    node = ctx.createBufferSource(); node.buffer = out; node.loop = true; node.connect(ctx.destination);
+    offs = (frac || 0) * out.duration; startAt = ctx.currentTime; node.start(0, offs);
+    playing = true; ui();
+  }
+  function stopNode() { if (node) { try { node.stop(); } catch (e) {} node.disconnect(); node = null; } }
+  function halt() { offs = out ? where() * out.duration : 0; stopNode(); playing = false; ui(); }
+  function remake() {                                   // new settings: re-tape it and carry on from the same place
+    if (!src) return;
+    const f = where();
+    out = mangle(src);
+    if (playing) play(f); else offs = f * out.duration;
+    ui();
+  }
+  const later = () => { clearTimeout(tmr); tmr = setTimeout(remake, 140); };
+  function ui() {
+    $('cmplay').disabled = !out; $('cmsave').disabled = !out;
+    $('cmplay').textContent = playing ? '■ Stop' : '▶ Play'; $('cmplay').classList.toggle('on', playing);
+    $('cmrev').classList.toggle('on', P.rev);
+    const c = $('cmcass'); c.classList.toggle('play', playing); c.classList.toggle('rev', P.rev);
+    c.style.setProperty('--spd', (2 / P.speed).toFixed(2) + 's');
+  }
+  function loop() { if (!on) return; raf = requestAnimationFrame(loop); drawWave($('cmwave'), out, out ? where() : null); }
+  async function use(buf, name) {
+    src = trimBuf(buf, 60); seed = 1 + Math.floor(Math.random() * 1e6);
+    $('cmlabel').textContent = name; out = mangle(src); offs = 0; play(0);
+    msg(buf.duration > 60 ? 'Only the first minute is used.' : '');
+  }
+  $('cmgo').onclick = () => {
+    stopCams(); mode = null; on = true;
+    $('start').classList.add('hide'); $('cm').classList.remove('hide');
+    soundSliders('cm', ['speed', 'wow', 'flutter', 'chew', 'age'], P, (k, v) => k === 'speed' ? v.toFixed(2) + '×' : Math.round(v * 100) + '%', () => { save(); later(); });
+    ui(); loop(); msg(src ? '' : 'Record something, or load a sound or video.');
+  };
+  $('cmmenu').onclick = () => { on = false; cancelAnimationFrame(raf); if (recr) recr.stop(); halt(); $('cm').classList.add('hide'); $('start').classList.remove('hide'); };
+  $('cmplay').onclick = () => { toyCtx(); playing ? halt() : play(where()); };
+  $('cmrev').onclick = () => { P.rev = !P.rev; save(); remake(); };
+  $('cmreroll').onclick = () => { seed = 1 + Math.floor(Math.random() * 1e6); remake(); };
+  $('cmsave').onclick = () => out && download(wavBlob(out), `cassette-${stamp()}.wav`);
+  $('cmrec').onclick = async () => {
+    const b = $('cmrec');
+    if (recr) { recr.stop(); return; }
+    halt();
+    try { recr = await micRecord(30, t => b.textContent = '■ ' + t.toFixed(1) + ' s'); }
+    catch (e) { msg('No microphone: ' + e.message); return; }
+    b.classList.add('on'); msg('Recording… tap to stop (30 s at most).');
+    try { const buf = await recr.done; await use(buf, 'recorded ' + new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })); }
+    catch (e) { msg('Could not read the recording: ' + e.message); }
+    recr = null; b.classList.remove('on'); b.textContent = '● Record';
+  };
+  $('cmfile').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    halt(); msg('Loading…');
+    try { await use(await decodeBlob(f), f.name.replace(/\.[^.]+$/, '')); }
+    catch (err) { msg('Could not read that file\'s sound.'); }
+  };
+  window.__cm = { P, get out() { return out; }, get playing() { return playing; }, use, mangle };
+})();
+
+// ---------- room tone recorder ----------
+// Record a few seconds of a place, then loop it slowed down, with octave copies and a long reverb, into a drone.
+(() => {
+  const RK = 'pixelmosher.rt';
+  const P = { slow:0.5, depth:0.5, shim:0.2, space:6, wet:0.7, warm:0.5, breathe:0.4, len:10, out:60 };
+  try { Object.assign(P, JSON.parse(localStorage.getItem(RK)) || {}); } catch (e) {}
+  const save = () => { try { localStorage.setItem(RK, JSON.stringify(P)); } catch (e) {} };
+  let loopBuf = null, G = null, an = null, recr = null, on = false, raf = 0, irT = 0, ph = 0;
+  const msg = t => $('rtmsg').textContent = t;
+  function loopable(buf) {                              // crossfade the end into the start so the loop has no seam
+    const ch = Math.min(2, buf.numberOfChannels), n = buf.length, X = Math.min(Math.round(buf.sampleRate), Math.floor(n / 4));
+    const out = toyCtx().createBuffer(ch, n - X, buf.sampleRate);
+    for (let c = 0; c < ch; c++) {
+      const d = buf.getChannelData(c), o = new Float32Array(n - X);
+      for (let i = 0; i < n - X; i++) o[i] = d[i];
+      for (let j = 0; j < X; j++) { const f = j / X; o[j] = d[j] * Math.sqrt(f) + d[n - X + j] * Math.sqrt(1 - f); }
+      let pk = 0; for (let i = 0; i < o.length; i++) pk = Math.max(pk, Math.abs(o[i]));
+      if (pk > 0) for (let i = 0; i < o.length; i++) o[i] *= 0.8 / pk;
+      out.copyToChannel(o, c);
+    }
+    return out;
+  }
+  function impulse(ctx, secs) {
+    const n = Math.round(secs * ctx.sampleRate), b = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.5); }
+    return b;
+  }
+  const warmHz = () => 12000 * Math.pow(0.03, P.warm);
+  // the drone: three copies of the loop (as is, an octave down, an octave up), filter, reverb, a slow swell
+  function graph(ctx, dest, t0) {
+    const g = { srcs:[] }, mix = ctx.createGain();
+    for (const [mul, key, off] of [[1, null, 0], [0.5, 'depth', 0.37], [2, 'shim', 0.71]]) {
+      const s = ctx.createBufferSource(), gg = ctx.createGain();
+      s.buffer = loopBuf; s.loop = true; s.playbackRate.value = P.slow * mul;
+      gg.gain.value = key ? P[key] * (key === 'shim' ? 0.45 : 0.9) : 1;
+      s.connect(gg); gg.connect(mix); s.start(t0, off * loopBuf.duration);
+      g.srcs.push({ s, gg, mul, key });
+    }
+    g.lp = ctx.createBiquadFilter(); g.lp.type = 'lowpass'; g.lp.frequency.value = warmHz(); g.lp.Q.value = 0.4;
+    g.dry = ctx.createGain(); g.dry.gain.value = 1 - P.wet * 0.75;
+    g.cv = ctx.createConvolver(); g.cv.buffer = impulse(ctx, P.space);
+    g.wet = ctx.createGain(); g.wet.gain.value = P.wet * 0.9;
+    g.amp = ctx.createGain(); g.amp.gain.value = 0.7;
+    g.lfo = ctx.createOscillator(); g.lfo.frequency.value = 0.07; g.lg = ctx.createGain(); g.lg.gain.value = 0.3 * P.breathe;
+    g.lfo.connect(g.lg); g.lg.connect(g.amp.gain); g.lfo.start(t0);
+    mix.connect(g.lp); g.lp.connect(g.dry); g.lp.connect(g.cv); g.cv.connect(g.wet);
+    g.dry.connect(g.amp); g.wet.connect(g.amp); g.amp.connect(dest);
+    return g;
+  }
+  function set(k) {
+    if (!G) return;
+    const t = toyCtx().currentTime;
+    for (const x of G.srcs) {
+      x.s.playbackRate.setTargetAtTime(P.slow * x.mul, t, 0.3);
+      if (x.key) x.gg.gain.setTargetAtTime(P[x.key] * (x.key === 'shim' ? 0.45 : 0.9), t, 0.2);
+    }
+    G.lp.frequency.setTargetAtTime(warmHz(), t, 0.2);
+    G.dry.gain.setTargetAtTime(1 - P.wet * 0.75, t, 0.2); G.wet.gain.setTargetAtTime(P.wet * 0.9, t, 0.2);
+    G.lg.gain.setTargetAtTime(0.3 * P.breathe, t, 0.2);
+    if (k === 'space') { clearTimeout(irT); irT = setTimeout(() => G && (G.cv.buffer = impulse(toyCtx(), P.space)), 250); }
+  }
+  function start() {
+    stop(); const ctx = toyCtx();
+    if (!an) { an = ctx.createAnalyser(); an.fftSize = 1024; an.connect(ctx.destination); }
+    G = graph(ctx, an, ctx.currentTime + 0.05);
+    G.amp.gain.setValueAtTime(0, ctx.currentTime); G.amp.gain.linearRampToValueAtTime(0.7, ctx.currentTime + 2);
+    ui();
+  }
+  function stop() {
+    if (!G) return;
+    const g = G, t = toyCtx().currentTime; G = null;
+    g.amp.gain.cancelScheduledValues(t); g.amp.gain.setTargetAtTime(0, t, 0.25);
+    setTimeout(() => { for (const x of g.srcs) { try { x.s.stop(); } catch (e) {} } try { g.lfo.stop(); } catch (e) {} g.amp.disconnect(); }, 1500);
+    ui();
+  }
+  function ui() {
+    $('rtplay').disabled = !loopBuf; $('rtsave').disabled = !loopBuf;
+    $('rtplay').textContent = G ? '■ Stop' : '▶ Drone'; $('rtplay').classList.toggle('on', !!G);
+  }
+  function vis() {                                      // a soft glow that breathes with the sound
+    if (!on) return; raf = requestAnimationFrame(vis);
+    const cv = $('rtvis'), dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(cv.clientWidth * dpr);
+    if (cv.width !== W) { cv.width = cv.height = W; }
+    const x = cv.getContext('2d'); let lvl = 0;
+    if (an && G) { const d = new Float32Array(an.fftSize); an.getFloatTimeDomainData(d); for (const v of d) lvl += v * v; lvl = Math.sqrt(lvl / d.length); }
+    ph += 0.004 + P.slow * 0.004;
+    x.clearRect(0, 0, W, W);
+    for (let i = 0; i < 4; i++) {
+      const r = W * (0.18 + i * 0.07 + Math.min(lvl * 1.4, 0.25)), a = ph * (i + 1) * 0.7;
+      const cx = W / 2 + Math.cos(a) * W * 0.05, cy = W / 2 + Math.sin(a * 1.3) * W * 0.05;
+      const gr = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+      gr.addColorStop(0, `hsla(${45 - i * 18 + Math.sin(ph) * 10}, 90%, 60%, ${G ? 0.22 : 0.07})`); gr.addColorStop(1, 'hsla(0,0%,0%,0)');
+      x.fillStyle = gr; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
+    }
+    x.fillStyle = 'rgba(255,255,255,.55)'; x.font = `${12 * dpr}px ui-monospace, Menlo, monospace`; x.textAlign = 'center';
+    x.fillText(recr ? 'listening…' : loopBuf ? (G ? '' : 'ready') : 'record a room', W / 2, W / 2 + 4 * dpr);
+  }
+  function use(buf) { loopBuf = loopable(trimBuf(buf, 30)); start(); msg(buf.duration > 30 ? 'Only the first 30 seconds are used.' : ''); }
+  $('rtgo').onclick = () => {
+    stopCams(); mode = null; on = true;
+    $('start').classList.add('hide'); $('rt').classList.remove('hide');
+    $('rtlen').value = P.len; $('rtout').value = P.out;
+    soundSliders('rt', ['slow', 'depth', 'shim', 'space', 'wet', 'warm', 'breathe'], P,
+      (k, v) => k === 'slow' ? (v >= 1 ? '1×' : '1/' + (1 / v).toFixed(1).replace(/\.0$/, '')) : k === 'space' ? v + ' s' : Math.round(v * 100) + '%',
+      k => { save(); set(k); });
+    ui(); vis(); msg(loopBuf ? '' : 'Hold still and record the sound of where you are: a café, rain, traffic, a fridge.');
+  };
+  $('rtmenu').onclick = () => { on = false; cancelAnimationFrame(raf); if (recr) recr.stop(); stop(); $('rt').classList.add('hide'); $('start').classList.remove('hide'); };
+  $('rtlen').onchange = () => { P.len = +$('rtlen').value; save(); };
+  $('rtout').onchange = () => { P.out = +$('rtout').value; save(); };
+  $('rtplay').onclick = () => G ? stop() : start();
+  $('rtrec').onclick = async () => {
+    const b = $('rtrec');
+    if (recr) { recr.stop(); return; }
+    stop();
+    try { recr = await micRecord(P.len, t => b.textContent = '■ ' + Math.max(0, P.len - t).toFixed(1) + ' s'); }
+    catch (e) { msg('No microphone: ' + e.message); return; }
+    b.classList.add('on'); msg('Recording the room… keep quiet.');
+    try { use(await recr.done); } catch (e) { msg('Could not read the recording: ' + e.message); }
+    recr = null; b.classList.remove('on'); b.textContent = '● Record';
+  };
+  $('rtfile').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    msg('Loading…');
+    try { use(await decodeBlob(f)); } catch (err) { msg('Could not read that file\'s sound.'); }
+  };
+  // save: the same drone rendered offline, with a fade in and out
+  $('rtsave').onclick = async () => {
+    if (!loopBuf) return;
+    const b = $('rtsave'); b.disabled = true; msg('Rendering…');
+    try {
+      const sr = loopBuf.sampleRate, secs = P.out, OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      const oc = new OC(2, Math.round(sr * secs), sr), fade = oc.createGain();
+      fade.connect(oc.destination);
+      fade.gain.setValueAtTime(0, 0); fade.gain.linearRampToValueAtTime(1, 3);
+      fade.gain.setValueAtTime(1, secs - 5); fade.gain.linearRampToValueAtTime(0, secs);
+      graph(oc, fade, 0);
+      const r = await oc.startRendering();
+      download(wavBlob(r), `room-tone-${stamp()}.wav`); msg('');
+    } catch (e) { msg('Could not render: ' + e.message); }
+    b.disabled = false;
+  };
+  window.__rt = { P, use, get playing() { return !!G; }, get buf() { return loopBuf; } };
 })();
 })();
 </script>

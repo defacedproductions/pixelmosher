@@ -149,6 +149,22 @@ are the notes. **wave** (sine, triangle, saw, square), **scale**: smooth glide, 
 pentatonic or blues (in C); **range** 1–3 octaves from a low note of C2, C3, G3 or C4; **vib** (vibrato) and **echo**.
 **● Rec** records the screen with the sound. Turn the silent switch off on an iPhone to hear it.
 
+## Cassette mangler
+
+**Cassette mangler** plays a sound off a virtual worn-out tape. **● Record** from the mic (up to 30 s, tap again to
+stop) or **📂 Load** a sound or video (the first minute is used). It loops while you play with:
+**speed** (0.5–1.5×, slower is lower and longer), **wow** (slow seasick pitch wobble), **flutter** (fast shimmer),
+**chew** (crinkled tape: dropouts, stutters and pitch sags), **age** (duller, hissier, more saturated),
+**⇆ Backwards**, and **🎲 Re-chew** (the chews land somewhere new). **⤓ Save WAV** saves the mangled sound.
+
+## Room tone
+
+**Room tone** turns a few seconds of a place into an ambient drone. **● Record** 5, 10 or 20 seconds of the room
+(a café, rain, traffic, a fridge) or **📂 Load** a sound. It loops seamlessly, slowed down, with an octave-down copy
+(**depth**), an octave-up copy (**shimmer**), a long reverb (**space** 1–12 s, **wet**), **warmth** (rolls off the top)
+and **breathe** (a slow swell). **slow** goes from normal speed down to 1/8. **⤓ Save WAV** renders 30 s, 1 or 2 minutes
+of the drone with a fade in and out. Turn the iPhone silent switch off to hear these.
+
 ## Cut-up machine
 
 **Cut-up machine** does the old scissors trick on text. Paste anything into the box (or tap **¶ Sample**), pick how
