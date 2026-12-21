@@ -357,7 +357,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 78 · stacker resync glitch</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 79 · cassette: louder, reads videos</p>
 </div>
 
 
@@ -5434,6 +5434,39 @@ async function micRecord(maxSec, onTick) {
   }, 100);
   return { stop:() => r.state === 'recording' && r.stop(), done };
 }
+const peakOf = buf => { let p = 0; for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i += 7) { const v = Math.abs(d[i]); if (v > p) p = v; } } return p; };
+// a sound or video file to an AudioBuffer. The fast way first; when that fails or comes back silent
+// (iPhone videos can), play the file through the audio engine and record what comes out, in real time.
+async function fileSound(file, maxSec, onTick) {
+  try { const b = await decodeBlob(file); if (b.length && peakOf(b) > 1e-4) return b; } catch (e) {}
+  return await listenTo(file, maxSec, onTick);
+}
+function listenTo(file, maxSec, onTick) {
+  return new Promise((res, rej) => {
+    const ctx = toyCtx(), el = document.createElement('video'), url = URL.createObjectURL(file);
+    el.playsInline = true; el.setAttribute('playsinline', ''); el.preload = 'auto'; el.src = url;
+    const src = ctx.createMediaElementSource(el), sp = ctx.createScriptProcessor(4096, 2, 2), mute = ctx.createGain();
+    mute.gain.value = 0; const L = [], R = []; let n = 0, done = false;
+    src.connect(sp); sp.connect(mute); mute.connect(ctx.destination);
+    const finish = err => {
+      if (done) return; done = true; clearInterval(tm);
+      el.pause(); src.disconnect(); sp.disconnect(); URL.revokeObjectURL(url);
+      if (err || !n) { rej(err || new Error('no sound in that file')); return; }
+      const out = ctx.createBuffer(2, n, ctx.sampleRate); let o = 0;
+      for (let i = 0; i < L.length; i++) { out.copyToChannel(L[i], 0, o); out.copyToChannel(R[i], 1, o); o += L[i].length; }
+      if (peakOf(out) < 1e-4) rej(new Error('that file seems to be silent')); else res(out);
+    };
+    sp.onaudioprocess = e => {
+      if (done || el.paused) return;
+      L.push(new Float32Array(e.inputBuffer.getChannelData(0))); R.push(new Float32Array(e.inputBuffer.getChannelData(e.inputBuffer.numberOfChannels > 1 ? 1 : 0)));
+      n += e.inputBuffer.length;
+    };
+    el.onended = () => finish();
+    el.onerror = () => finish(new Error('could not play that file'));
+    const tm = setInterval(() => { onTick && onTick(el.currentTime); if (el.currentTime >= maxSec) finish(); }, 200);
+    el.play().catch(e => finish(e));
+  });
+}
 async function decodeBlob(blob) {
   const ab = await blob.arrayBuffer(), ctx = toyCtx();
   return await new Promise((res, rej) => {
@@ -5498,6 +5531,8 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
   function mangle(buf) {
     const sr = buf.sampleRate, ch = Math.min(2, buf.numberOfChannels), L = buf.length, R = rng(seed);
     const inp = []; for (let c = 0; c < ch; c++) { const d = buf.getChannelData(c).slice(); if (P.rev) d.reverse(); inp.push(d); }
+    let ipk = 0; for (const d of inp) for (let j = 0; j < d.length; j++) { const v = Math.abs(d[j]); if (v > ipk) ipk = v; }
+    if (ipk > 0) { const gi = Math.min(0.8 / ipk, 3000); for (const d of inp) for (let j = 0; j < d.length; j++) d[j] *= gi; }   // quiet recordings up to full level
     const cap = Math.ceil(L / (P.speed * 0.55)) + sr, o = []; for (let c = 0; c < ch; c++) o.push(new Float32Array(cap));
     const drift = []; for (let i = 0; i < 64; i++) drift.push(R() * 2 - 1);  // slow random part of the wow
     const fc = 16000 * Math.pow(0.15, P.age), a = 1 - Math.exp(-2 * Math.PI * fc / sr), hp = 1 - Math.exp(-2 * Math.PI * (40 + P.age * 160) / sr);
@@ -5584,15 +5619,15 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
     try { recr = await micRecord(30, t => b.textContent = '■ ' + t.toFixed(1) + ' s'); }
     catch (e) { msg('No microphone: ' + e.message); return; }
     b.classList.add('on'); msg('Recording… tap to stop (30 s at most).');
-    try { const buf = await recr.done; await use(buf, 'recorded ' + new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })); }
+    try { const buf = await recr.done; if (peakOf(buf) < 1e-4) throw new Error('it came back silent, is another app using the mic?'); await use(buf, 'recorded ' + new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })); }
     catch (e) { msg('Could not read the recording: ' + e.message); }
     recr = null; b.classList.remove('on'); b.textContent = '● Record';
   };
   $('cmfile').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     halt(); msg('Loading…');
-    try { await use(await decodeBlob(f), f.name.replace(/\.[^.]+$/, '')); }
-    catch (err) { msg('Could not read that file\'s sound.'); }
+    try { await use(await fileSound(f, 60, t => msg(`Listening to the file… ${t.toFixed(0)} s (up to 60)`)), f.name.replace(/\.[^.]+$/, '')); }
+    catch (err) { msg('Could not read that file\'s sound: ' + err.message); }
   };
   window.__cm = { P, get out() { return out; }, get playing() { return playing; }, use, mangle };
 })();
@@ -5721,7 +5756,7 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
   $('rtfile').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     msg('Loading…');
-    try { use(await decodeBlob(f)); } catch (err) { msg('Could not read that file\'s sound.'); }
+    try { use(await fileSound(f, 30, t => msg(`Listening to the file… ${t.toFixed(0)} s (up to 30)`))); } catch (err) { msg('Could not read that file\'s sound: ' + err.message); }
   };
   // save: the same drone rendered offline, with a fade in and out
   $('rtsave').onclick = async () => {

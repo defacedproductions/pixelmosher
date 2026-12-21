@@ -152,7 +152,8 @@ pentatonic or blues (in C); **range** 1–3 octaves from a low note of C2, C3, G
 ## Cassette mangler
 
 **Cassette mangler** plays a sound off a virtual worn-out tape. **● Record** from the mic (up to 30 s, tap again to
-stop) or **📂 Load** a sound or video (the first minute is used). It loops while you play with:
+stop) or **📂 Load** a sound or video (the first minute is used; if the phone can't unpack a video's sound directly, it plays the
+video silently and listens to it, which takes as long as the clip). Quiet recordings are brought up to full level before the tape gets them. It loops while you play with:
 **speed** (0.5–1.5×, slower is lower and longer), **wow** (slow seasick pitch wobble), **flutter** (fast shimmer),
 **chew** (crinkled tape: dropouts, stutters and pitch sags), **age** (duller, hissier, more saturated),
 **⇆ Backwards**, and **🎲 Re-chew** (the chews land somewhere new). **⤓ Save WAV** saves the mangled sound.
