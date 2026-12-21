@@ -113,6 +113,20 @@ Video mosh has a timeline under the picture (pink = moshing, yellow line = stren
 - Blend and strength can be changed after the shots. **⤓ Save** saves a full-size JPEG in the screen's shape.
 - Tap the picture to hide the controls. Your mode, blend, strength and camera are remembered.
 
+## Writing prompts
+
+**Writing prompts** on the start screen: press **🎲 Randomise** for a writing brief.
+
+- Always: **form** (short story, flash fiction, micro story, monologue, one-scene script, radio play, sonnet, villanelle,
+  haiku sequence, song lyrics, story in text messages, diary entries, fake encyclopedia entry…), a **length** that fits
+  the form (words, lines, pages, minutes aloud, messages…), and a **genre**.
+- Then extras, as many as **Detail** says (light 2, medium 4, rich 6, everything): character (who, what they want, what's
+  in the way), setting (place and time), an object that must appear, voice / point of view, tone, a constraint, a first
+  line, theme, how it ends, three words to use, and a time limit.
+- **Kind** narrows the form to prose, poems, scripts or odd forms.
+- **🔒** keeps a line when you randomise; **↻** rerolls just that line. **← Back** goes to the previous prompt,
+  **⧉ Copy** copies it as text, **⏱** runs a countdown (the prompt's time limit, or 15 minutes).
+
 ## Glitch routing (🎚)
 
 Sound and picture glitch each other. The 🎚 panel connects **signals** to **targets**:

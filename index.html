@@ -205,6 +205,28 @@
   .tlrow.trim { margin-top:-2px; }
   #trY:not(:disabled) { color:#2ee6ff; border-color:#2ee6ff; }
 
+
+  /* ---- writing prompts ---- */
+  #wp { justify-content:flex-start; padding-top:calc(env(safe-area-inset-top,0px) + 22px); }
+  #wpcard { width:min(420px,100%); text-align:left; position:relative; display:flex; flex-direction:column; gap:2px;
+    border:1px solid var(--line); border-radius:20px; padding:10px 12px; background:linear-gradient(180deg,#17171e,#111116); }
+  .wpl { display:flex; align-items:flex-start; gap:8px; padding:8px 2px; border-bottom:1px solid rgba(255,255,255,.05); }
+  .wpl:last-child { border-bottom:none; }
+  .wpl .k { flex:none; width:86px; color:var(--acc); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; padding-top:3px; }
+  .wpl .v { flex:1; min-width:0; color:var(--fg); font-size:14.5px; line-height:1.45; }
+  .wpl.core .v { font-size:16px; }
+  .wpl button { flex:none; width:32px; height:32px; padding:0; display:grid; place-items:center; font-size:13px; }
+  .wpl button.lk.on { background:var(--snd); border-color:var(--snd); color:#111; box-shadow:0 0 12px rgba(255,210,63,.45); }
+  .wpl.locked .v { color:var(--snd); }
+  .wpl.fresh .v { animation:wpin .35s ease-out; }
+  @keyframes wpin { from { opacity:0; transform:translateY(4px); filter:blur(2px); } }
+  #wprow { width:min(420px,100%); display:flex; gap:10px; align-items:center; justify-content:space-between; position:relative; }
+  #wprow label { display:flex; gap:8px; align-items:center; color:var(--dim); font-size:12.5px; }
+  #wprow select { padding:7px 28px 7px 11px; font-size:13px; }
+  #wprand { font-size:17px; padding:13px 26px; background:var(--acc); border-color:var(--acc); color:#0b0b0e; box-shadow:0 0 22px rgba(255,46,136,.45); }
+  #wptimer { font-variant-numeric:tabular-nums; }
+  #wptimer.on { background:var(--snd); border-color:var(--snd); color:#111; box-shadow:0 0 14px rgba(255,210,63,.5); }
+  #wpmsg { min-height:1.3em; font-size:12px; }
   /* ---- double exposure ---- */
   #dxc { position:fixed; inset:0; width:100%; height:100%; z-index:1; touch-action:none; background:#000; }
   #dxbar { position:fixed; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom,0px)); z-index:4;
@@ -245,9 +267,10 @@
   <p>One picture, someone else's motion. The movement in one source drags the pixels of another around until they melt.</p>
   <button id="go" class="card hot"><b>Live cameras</b><span>The rear camera's motion moshes the front camera, live.</span></button>
   <button id="dx" class="card"><b>Double exposure</b><span>Blend two pictures: front and rear cameras at once, or one shot and then another.</span></button>
+  <button id="wpgo" class="card"><b>Writing prompts</b><span>Press 🎲 for a random writing brief: form, length, genre, and a few twists to work with.</span></button>
   <button id="vid" class="card"><b>Video mosh</b><span>Mosh a video or photo with the motion of another video, or a song.</span></button>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 57 · triple exposure</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 58 · writing prompts</p>
 </div>
 
 
@@ -288,6 +311,19 @@
     <button id="dxsave" class="hide">⤓ Save</button>
     <button id="dxmenu" title="Back to the start screen">☰</button>
   </div>
+</div>
+
+<div id="wp" class="screen hide">
+  <h2>writing prompts</h2>
+  <div id="wprow">
+    <label>Detail <select id="wpdet"><option value="2">light</option><option value="4">medium</option><option value="6">rich</option><option value="11">everything</option></select></label>
+    <label>Kind <select id="wpkind"><option value="any">anything</option><option value="prose">prose</option><option value="poem">poems</option><option value="script">scripts</option><option value="odd">odd forms</option></select></label>
+  </div>
+  <div id="wpcard"></div>
+  <div class="row"><button id="wprand">🎲 Randomise</button></div>
+  <div class="row"><button id="wpback" title="The previous prompt" disabled>← Back</button><button id="wpcopy">⧉ Copy</button><button id="wptimer" title="Start a writing timer">⏱ Timer</button><button id="wpmenu">☰ Menu</button></div>
+  <p id="wpmsg"></p>
+  <p class="vnote">Tap <b>🔒</b> to keep a line when you randomise, <b>↻</b> to reroll just that line. Locks and detail are remembered.</p>
 </div>
 <div id="vsetup" class="screen hide">
   <h2>video mosh</h2>
@@ -3202,6 +3238,191 @@ function flash() {
 }
 // tap the picture to hide / show the controls
 dxc.addEventListener('pointerdown', () => document.body.classList.toggle('dxclean'));
+
+// ---------- writing prompts ----------
+// 🎲 builds a brief: form, length (fitting the form), genre, then a few extra variables (how many = Detail).
+// Each line can be locked (kept on 🎲) or rerolled on its own.
+(() => {
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const FORMS = [
+  // [name, kind, length options]
+  ['short story', 'prose', ['300 words', '500 words', '1,000 words', '1,500 words', '2,500 words', '3,000 words']],
+  ['flash fiction', 'prose', ['50 words exactly', '100 words exactly', '250 words', '500 words']],
+  ['micro story', 'prose', ['six words', 'one sentence', '25 words', '50 words']],
+  ['opening chapter', 'prose', ['1,500 words', '2,500 words', '4,000 words']],
+  ['personal essay', 'prose', ['500 words', '800 words', '1,200 words']],
+  ['monologue', 'script', ['one minute spoken', 'two minutes spoken', 'three minutes spoken', '300 words']],
+  ['short script (one scene)', 'script', ['2 pages', '3 pages', '5 pages']],
+  ['short film script', 'script', ['5 pages', '8 pages', '10 pages']],
+  ['radio play', 'script', ['5 minutes', '10 minutes', '4 pages']],
+  ['dialogue only (no description)', 'script', ['20 lines', '40 lines', '1 page', '2 pages']],
+  ['stage sketch', 'script', ['2 pages', '3 pages', '4 minutes']],
+  ['free verse poem', 'poem', ['8 lines', '12 lines', '16 lines', '24 lines', '30 lines']],
+  ['sonnet', 'poem', ['14 lines']],
+  ['haiku sequence', 'poem', ['3 haiku', '5 haiku', '7 haiku']],
+  ['villanelle', 'poem', ['19 lines']],
+  ['prose poem', 'poem', ['one paragraph', '150 words', '250 words']],
+  ['ballad', 'poem', ['4 stanzas', '6 stanzas', '8 stanzas']],
+  ['song lyrics', 'poem', ['2 verses + chorus', '3 verses + chorus + bridge', '1 verse + chorus']],
+  ['spoken word piece', 'poem', ['two minutes aloud', '40 lines', '3 minutes aloud']],
+  ['limerick set', 'poem', ['3 limericks', '5 limericks']],
+  ['letter', 'odd', ['one page', '400 words', '700 words']],
+  ['diary entries', 'odd', ['3 entries', '5 entries', '7 entries, one a day']],
+  ['story in text messages', 'odd', ['30 messages', '50 messages', '80 messages']],
+  ['story told as a list', 'odd', ['10 items', '20 items', '13 items']],
+  ['fake encyclopedia entry', 'odd', ['300 words', '500 words']],
+  ['instruction manual that tells a story', 'odd', ['10 steps', '15 steps', '400 words']],
+  ['voicemail transcript', 'odd', ['3 voicemails', '5 voicemails', '200 words']],
+  ['fable with a moral', 'odd', ['300 words', '500 words', '700 words']],
+  ['review of something that doesn’t exist', 'odd', ['250 words', '500 words']],
+  ['obituary for an object', 'odd', ['200 words', '400 words']],
+];
+const GENRES = ['literary', 'horror', 'cosmic horror', 'folk horror', 'science fiction', 'cyberpunk', 'solarpunk', 'space opera',
+  'fantasy', 'urban fantasy', 'fairy tale retold', 'magical realism', 'crime', 'noir', 'cosy mystery', 'thriller', 'romance',
+  'romantic comedy', 'comedy', 'absurdist', 'satire', 'tragedy', 'western', 'weird western', 'historical', 'alternate history',
+  'post-apocalyptic', 'dystopian', 'ghost story', 'gothic', 'coming of age', 'slice of life', 'heist', 'survival', 'mythic',
+  'surreal', 'children’s bedtime story', 'nature writing', 'sports drama', 'workplace drama'];
+const POV = ['first person, past tense', 'first person, present tense', 'second person (“you”)', 'third person close, past tense',
+  'third person, present tense', 'omniscient narrator', 'first person plural (“we”)', 'an unreliable narrator',
+  'told by a minor character watching', 'told by an object in the room', 'told in reverse order', 'two alternating narrators'];
+const PLACES = ['a 24-hour laundrette', 'a lighthouse with no light', 'the last train of the night', 'a hospital waiting room',
+  'a flooded village', 'a motorway service station', 'a generation ship', 'a wedding reception', 'a museum after closing',
+  'a desert motel', 'an allotment', 'a submarine', 'a school reunion', 'a ferry in fog', 'a lift stuck between floors',
+  'a mountain hut in a storm', 'a karaoke bar', 'a funeral home', 'an abandoned theme park', 'a lighthouse-keeper’s cottage',
+  'a hairdresser’s on a Saturday', 'a border crossing', 'a city where it never stops raining', 'a moon base canteen',
+  'a fishing boat', 'a recording studio', 'a garden centre', 'the back seat of a car', 'a skate park at dawn', 'an underground market'];
+const TIMES = ['in the present day', 'in 1987', 'in the 1920s', 'during a heatwave', 'on New Year’s Eve', 'during a power cut',
+  'in the year 2140', 'over one long night', 'across thirty years', 'in the last hour before dawn', 'on the first day of winter',
+  'during a total eclipse', 'the day after the world ended', 'in a medieval winter', 'in a single minute of real time'];
+const WHO = ['retired stunt double', 'night-shift nurse', 'failing magician', 'teenage beekeeper', 'lighthouse keeper', 'ghost',
+  'android', 'wedding photographer', 'debt collector', 'twin', 'disgraced chef', 'astronaut', 'grandmother', 'street cleaner',
+  'translator', 'taxidermist', 'pop star', 'cartographer', 'lifeguard', 'insomniac', 'getaway driver', 'children’s entertainer',
+  'priest', 'tattoo artist', 'deep-sea diver', 'forger', 'bus driver', 'witch', 'detective', 'climate scientist'];
+const WANTS = ['wants to be forgiven', 'wants to get home', 'wants revenge', 'wants to be remembered', 'wants one more day',
+  'wants to disappear', 'wants the truth', 'wants to win, just once', 'wants to protect a secret', 'wants to be someone else',
+  'wants to finish what a parent started', 'wants to be left alone', 'wants to fall in love', 'wants to undo a mistake'];
+const BUTS = ['but can’t tell the truth', 'but is running out of time', 'but has lost their memory', 'but is afraid of the dark',
+  'but nobody believes them', 'but owes money to the wrong people', 'but is being followed', 'but can only whisper',
+  'but has made a promise', 'but is falling in love with the enemy', 'but their body is failing', 'but is the villain'];
+const OBJECTS = ['a broken watch', 'a jar of teeth', 'an unsent letter', 'a key to nothing', 'a wedding dress', 'a stuffed fox',
+  'a cassette tape', 'a pair of red gloves', 'a winning lottery ticket', 'a map with one place scratched out', 'a jar of honey',
+  'a gun that was never fired', 'a polaroid of a stranger', 'a lighthouse lens', 'a single shoe', 'a fortune cookie fortune',
+  'a dead phone with one bar', 'a bird in a cage', 'a deck of cards with one missing', 'a birthday cake', 'a snow globe',
+  'a hospital bracelet', 'a ventriloquist’s dummy', 'a box of matches', 'a book with the last page torn out'];
+const FIRST = ['“Nobody ever counts the stairs on the way down.”', '“The dog knew first.”', '“It rained upwards that Tuesday.”',
+  '“I was paid to forget, and I almost did.”', '“The town had one rule, and I broke it on purpose.”', '“My sister sold the moon.”',
+  '“There were eleven of us when the lights went out.”', '“The letter arrived forty years late.”', '“Everything in the shop was half price, including the owner.”',
+  '“She married the ghost in the spring.”', '“We buried the radio, but it kept playing.”', '“This is the last thing I’ll ever write in pencil.”',
+  '“The sea took the church first.”', '“Nobody told me the robot was lonely.”', '“I can smell lies. You smell of them.”'];
+const CONSTRAINTS = ['no adjectives', 'every sentence under ten words', 'one single sentence', 'no dialogue at all',
+  'only dialogue', 'no letter “e” in the first paragraph', 'every paragraph starts with the same word', 'a colour in every line',
+  'include a recipe', 'include a list', 'no names for anyone', 'one character never speaks', 'nothing supernatural, but it should feel like it',
+  'the title must be the last line', 'use all five senses', 'the weather mirrors the mood', 'a rhyme in every stanza or paragraph',
+  'the setting changes every paragraph', 'tell it in exactly three scenes', 'include a phone call you only hear one side of'];
+const TONES = ['tender', 'menacing', 'deadpan', 'giddy', 'bittersweet', 'eerie', 'furious', 'hopeful', 'melancholy',
+  'feverish', 'playful', 'cold and clinical', 'dreamlike', 'nostalgic', 'tense', 'warm', 'unhinged', 'quiet'];
+const THEMES = ['grief', 'forgiveness', 'home', 'power', 'betrayal', 'memory', 'ambition', 'loneliness', 'class', 'faith',
+  'technology', 'family secrets', 'identity', 'freedom', 'guilt', 'time', 'obsession', 'kindness', 'what we owe each other', 'growing old'];
+const ENDINGS = ['ends with a question', 'ends where it began', 'ends mid-sentence', 'ends with a reveal that changes the start',
+  'ends happily, against the odds', 'ends with someone leaving', 'ends with a choice not shown', 'ends at a wedding or a funeral',
+  'ends with a single line of dialogue', 'ends in silence'];
+const WORDS = ['ember', 'harbour', 'velvet', 'quarrel', 'static', 'orchard', 'feral', 'lantern', 'brine', 'hollow', 'glitter',
+  'tide', 'rust', 'saint', 'vertigo', 'thimble', 'lullaby', 'gravel', 'neon', 'moth', 'cathedral', 'yolk', 'frost', 'pixel'];
+const TIMERS = ['10 minutes', '15 minutes', '20 minutes', '30 minutes', '45 minutes', '60 minutes'];
+const words3 = () => { const a = [...WORDS].sort(() => Math.random() - .5); return a.slice(0, 3).join(', '); };
+// the lines: core (always) then extras in this order of priority (Detail decides how many show)
+const LINES = [
+  { k:'form', t:'Form', core:true, g:st => { const f = pick(FORMS.filter(f => st.kind === 'any' || f[1] === st.kind)); return f[0]; } },
+  { k:'len', t:'Length', core:true, g:(st, P) => { const f = FORMS.find(f => f[0] === P.form) || FORMS[0]; return pick(f[2]); } },
+  { k:'genre', t:'Genre', core:true, g:() => pick(GENRES) },
+  { k:'who', t:'Character', g:() => { const w = pick(WHO); return `${/^[aeiou]/.test(w) ? 'an' : 'a'} ${w} who ${pick(WANTS)}, ${pick(BUTS)}`; } },
+  { k:'where', t:'Setting', g:() => `${pick(PLACES)}, ${pick(TIMES)}` },
+  { k:'obj', t:'Must include', g:() => pick(OBJECTS) },
+  { k:'pov', t:'Voice', g:() => pick(POV) },
+  { k:'tone', t:'Tone', g:() => pick(TONES) },
+  { k:'rule', t:'Constraint', g:() => pick(CONSTRAINTS) },
+  { k:'first', t:'First line', g:() => pick(FIRST) },
+  { k:'theme', t:'Theme', g:() => pick(THEMES) },
+  { k:'end', t:'It ends', g:() => pick(ENDINGS).replace(/^ends /, '') },
+  { k:'words', t:'Use words', g:() => words3() },
+  { k:'time', t:'Time limit', g:() => pick(TIMERS) },
+];
+const WPK = 'pixelmosher.wp';
+let st = { det:'4', kind:'any', locks:{}, cur:null };
+try { Object.assign(st, JSON.parse(localStorage.getItem(WPK) || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem(WPK, JSON.stringify(st)); } catch (e) {} };
+let hist = [];
+// which extras show: locked extras always, then fill up to Detail in random order
+function extras(P) {
+  const ex = LINES.filter(l => !l.core);
+  const lockd = ex.filter(l => st.locks[l.k] && P[l.k] != null).map(l => l.k);
+  const rest = ex.map(l => l.k).filter(k => !lockd.includes(k)).sort(() => Math.random() - .5);
+  return [...lockd, ...rest].slice(0, Math.max(+st.det, lockd.length));
+}
+function roll(only) {
+  const old = st.cur || { P:{}, show:[] }, P = { ...old.P };
+  const fresh = [];
+  for (const l of LINES) {
+    if (only ? l.k !== only : st.locks[l.k] && P[l.k] != null) continue;
+    P[l.k] = l.g(st, P); fresh.push(l.k);
+  }
+  // a new form needs a length that fits it (unless the length is locked and still fits)
+  if (fresh.includes('form') && !fresh.includes('len')) {
+    const f = FORMS.find(f => f[0] === P.form);
+    if (f && !f[2].includes(P.len)) { P.len = pick(f[2]); fresh.push('len'); }
+  }
+  let show = only ? old.show : extras(P);
+  if (only && !show.includes(only) && !LINES.find(l => l.k === only).core) show = [...show, only];
+  if (st.cur && !only) { hist.push(st.cur); if (hist.length > 30) hist.shift(); }
+  st.cur = { P, show }; save(); draw(fresh);
+}
+function draw(fresh = []) {
+  const c = $('wpcard'); c.innerHTML = '';
+  const { P, show } = st.cur;
+  const order = LINES.filter(l => l.core || show.includes(l.k));
+  for (const l of order) {
+    const row = document.createElement('div');
+    row.className = 'wpl' + (l.core ? ' core' : '') + (st.locks[l.k] ? ' locked' : '') + (fresh.includes(l.k) ? ' fresh' : '');
+    row.innerHTML = `<span class="k">${l.t}</span><span class="v"></span><button class="rr" title="Reroll this line">↻</button><button class="lk${st.locks[l.k] ? ' on' : ''}" title="Keep this line when you randomise">${st.locks[l.k] ? '🔒' : '🔓'}</button>`;
+    row.querySelector('.v').textContent = P[l.k];
+    row.querySelector('.rr').onclick = () => roll(l.k);
+    row.querySelector('.lk').onclick = () => { st.locks[l.k] = !st.locks[l.k]; save(); draw(); };
+    c.appendChild(row);
+  }
+  $('wpback').disabled = !hist.length;
+  const t = P.time && show.includes('time') ? parseInt(P.time) : 0;
+  if (!tmr) $('wptimer').textContent = t ? `⏱ ${t} min` : '⏱ Timer';
+}
+const asText = () => { const { P, show } = st.cur; return LINES.filter(l => l.core || show.includes(l.k)).map(l => `${l.t}: ${P[l.k]}`).join('\n'); };
+let tmr = null, tEnd = 0;
+function timerTick() {
+  const left = Math.max(0, tEnd - Date.now()), m = Math.floor(left / 60000), sec = Math.floor(left / 1000) % 60;
+  $('wptimer').textContent = `⏱ ${m}:${String(sec).padStart(2, '0')}`;
+  if (!left) { stopTimer(); $('wpmsg').textContent = '⏱ Time’s up. Pens down.'; if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
+}
+function stopTimer() { clearInterval(tmr); tmr = null; $('wptimer').classList.remove('on'); if (st.cur) draw(); }
+$('wptimer').onclick = () => {
+  if (tmr) { stopTimer(); $('wpmsg').textContent = 'timer stopped'; return; }
+  const { P, show } = st.cur, mins = P.time && show.includes('time') ? parseInt(P.time) : 15;
+  tEnd = Date.now() + mins * 60000; $('wptimer').classList.add('on'); $('wpmsg').textContent = `${mins} minutes, go.`;
+  tmr = setInterval(timerTick, 250); timerTick();
+};
+$('wprand').onclick = () => { $('wpmsg').textContent = ''; roll(); };
+$('wpback').onclick = () => { if (!hist.length) return; st.cur = hist.pop(); save(); draw(); };
+$('wpcopy').onclick = async () => {
+  try { await navigator.clipboard.writeText(asText()); $('wpmsg').textContent = 'copied'; }
+  catch (e) { $('wpmsg').textContent = 'couldn’t copy here'; }
+};
+$('wpdet').onchange = () => { st.det = $('wpdet').value; save(); if (st.cur) { st.cur.show = extras(st.cur.P); for (const k of st.cur.show) if (st.cur.P[k] == null) st.cur.P[k] = LINES.find(l => l.k === k).g(st, st.cur.P); save(); draw(); } };
+$('wpkind').onchange = () => { st.kind = $('wpkind').value; save(); if (st.cur && !st.locks.form) roll('form'); };
+$('wpgo').onclick = () => {
+  stopCams(); mode = null;
+  $('wpdet').value = st.det; $('wpkind').value = st.kind; $('wpmsg').textContent = '';
+  $('start').classList.add('hide'); $('wp').classList.remove('hide');
+  if (st.cur) draw(); else roll();
+};
+$('wpmenu').onclick = () => { $('wp').classList.add('hide'); $('start').classList.remove('hide'); $('msg').textContent = ''; };
+})();
 })();
 })();
 </script>
