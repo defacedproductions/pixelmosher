@@ -482,7 +482,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 97 · sound gate</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 98 · slit-scan node</p>
 </div>
 
 
@@ -677,7 +677,7 @@
     <button id="nmrst" title="Back to the start, fresh picture">⏮</button>
     <span id="nmtime">0:00</span>
     <label class="btnlike" title="Add videos, photos or sounds as nodes">＋ Clip<input type="file" id="nmadd" accept="video/*,image/*,audio/*" multiple hidden></label>
-    <select id="nmnew" title="Add a tone or an effect node"><option value="">＋ Node</option><option value="tone">∿ test tone</option><optgroup label="effects"><option value="sort">▤ pixel sort</option><option value="rgb">🌈 RGB split</option><option value="crunch">▦ video crunch</option><option value="bleed">≋ colour bleed</option><option value="tear">⚡ tear</option><option value="vhs">📼 VHS</option><option value="corrupt">▚ block corrupt</option></optgroup><option value="text">🔤 text</option><option value="gate">🚪 sound gate</option><optgroup label="controls (camera)"><option value="face">🙂 face expression</option><option value="hand">✋ hand</option></optgroup><optgroup label="looks"><option value="dx:gothic">Southern gothic</option><option value="dx:film">classic film</option><option value="dx:noir">noir</option><option value="dx:dream">dreamy</option><option value="dx:wetplate">wet plate</option><option value="dx:tintype">tintype</option><option value="dx:dag">daguerreotype</option><option value="dx:riso">risograph</option><option value="dx:xerox">photocopy zine</option><option value="dx:bleach">bleach bypass</option></optgroup></select>
+    <select id="nmnew" title="Add a tone or an effect node"><option value="">＋ Node</option><option value="tone">∿ test tone</option><optgroup label="effects"><option value="slit">⏳ slit-scan</option><option value="sort">▤ pixel sort</option><option value="rgb">🌈 RGB split</option><option value="crunch">▦ video crunch</option><option value="bleed">≋ colour bleed</option><option value="tear">⚡ tear</option><option value="vhs">📼 VHS</option><option value="corrupt">▚ block corrupt</option></optgroup><option value="text">🔤 text</option><option value="gate">🚪 sound gate</option><optgroup label="controls (camera)"><option value="face">🙂 face expression</option><option value="hand">✋ hand</option></optgroup><optgroup label="looks"><option value="dx:gothic">Southern gothic</option><option value="dx:film">classic film</option><option value="dx:noir">noir</option><option value="dx:dream">dreamy</option><option value="dx:wetplate">wet plate</option><option value="dx:tintype">tintype</option><option value="dx:dag">daguerreotype</option><option value="dx:riso">risograph</option><option value="dx:xerox">photocopy zine</option><option value="dx:bleach">bleach bypass</option></optgroup></select>
     <button id="nmrec" title="Render what the output shows, with its sound">● Render</button>
   </div>
   <div id="nmg"><div id="nmtip" hidden></div><div id="nmworld"><svg id="nmwires" width="1" height="1"></svg></div></div>
@@ -6477,7 +6477,7 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
   const FX = { 'dx:gothic':['🥀', 'Southern gothic'], 'dx:film':['🎞', 'classic film'], 'dx:noir':['🕶', 'noir'], 'dx:dream':['☁️', 'dreamy'],
     'dx:wetplate':['🧪', 'wet plate'], 'dx:tintype':['🟫', 'tintype'], 'dx:dag':['🪞', 'daguerreotype'], 'dx:riso':['🖨', 'risograph'],
     'dx:xerox':['📠', 'photocopy zine'], 'dx:bleach':['🧴', 'bleach bypass'],
-    text:['🔤', 'text'], sort:['▤', 'pixel sort'], rgb:['🌈', 'RGB split'], crunch:['▦', 'video crunch'], bleed:['≋', 'colour bleed'], tear:['⚡', 'tear'], vhs:['📼', 'VHS'], corrupt:['▚', 'block corrupt'] };
+    text:['🔤', 'text'], slit:['⏳', 'slit-scan'], sort:['▤', 'pixel sort'], rgb:['🌈', 'RGB split'], crunch:['▦', 'video crunch'], bleed:['≋', 'colour bleed'], tear:['⚡', 'tear'], vhs:['📼', 'VHS'], corrupt:['▚', 'block corrupt'] };
   let G = { nodes:[], links:[], pan:[20, 16] }, SRC = {}, RT = {}, sel = null, on = false, raf = 0, playing = false, stepN = 0, lastStep = 0;
   let master = null, nmDest = null, rec = null, recEnd = 0, t0 = 0, loaded = false, saveT = 0, nid = 1;
   const uid = () => Date.now().toString(36) + (nid++).toString(36);
@@ -6543,7 +6543,20 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
   const ALPHA = `#version 300 es
 precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uT; uniform float uA;
 void main(){ vec4 c = texture(uT, vUv); o = vec4(c.rgb, c.a * uA); }`;
-  let PT = null, PD = null, PM = null, PB = null, PS = null, PX = null, PMX = null, neutral = null;
+  const SLITS = `#version 300 es
+precision highp float; precision highp sampler2DArray;
+uniform sampler2DArray uR; uniform vec2 uRes; uniform float uHead, uN, uFill, uDepth, uBands; uniform int uDir; out vec4 o;
+void main(){
+  vec2 uv = gl_FragCoord.xy / uRes; float p;
+  float c = length((uv - .5) * vec2(uRes.x / uRes.y, 1.)) * 1.3;
+  if (uDir == 0) p = 1. - uv.y; else if (uDir == 1) p = uv.y; else if (uDir == 2) p = uv.x; else if (uDir == 3) p = 1. - uv.x;
+  else if (uDir == 4) p = c; else p = 1. - c;
+  p = clamp(p, 0., 1.);
+  if (uBands > 1.) p = floor(p * uBands) / (uBands - 1.);
+  float d = min(floor(clamp(p, 0., 1.) * uDepth * (uN - 1.) + .5), uFill - 1.);
+  o = vec4(texture(uR, vec3(uv, mod(uHead - d + uN, uN))).rgb, 1.);
+}`;
+  let PSL = null, PT = null, PD = null, PM = null, PB = null, PS = null, PX = null, PMX = null, neutral = null;
   function gprog(fs) {
     const gl = g2, p = gl.createProgram();
     for (const [t, src] of [[gl.VERTEX_SHADER, NVS], [gl.FRAGMENT_SHADER, fs]]) {
@@ -6558,7 +6571,7 @@ void main(){ vec4 c = texture(uT, vUv); o = vec4(c.rgb, c.a * uA); }`;
   function glInit() {
     if (PM) return;
     if (!g2) throw new Error('this browser has no WebGL2');
-    PM = gprog(FS_MOSH); PB = gprog(BLIT); PD = gprog(window.DX_FS); PT = gprog(ALPHA); PS = gprog(FS_SHOW); PX = gprog(FS_SORT); PMX = gprog(MIXS);
+    PM = gprog(FS_MOSH); PB = gprog(BLIT); PD = gprog(window.DX_FS); PT = gprog(ALPHA); PSL = gprog(SLITS); PS = gprog(FS_SHOW); PX = gprog(FS_SORT); PMX = gprog(MIXS);
     const vb = g2.createBuffer(); g2.bindBuffer(g2.ARRAY_BUFFER, vb);
     g2.bufferData(g2.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g2.STATIC_DRAW);
     g2.enableVertexAttribArray(0); g2.vertexAttribPointer(0, 2, g2.FLOAT, false, 0, 0);
@@ -6604,7 +6617,7 @@ void main(){ vec4 c = texture(uT, vUv); o = vec4(c.rgb, c.a * uA); }`;
     if (r.el) { r.el.pause(); r.el.removeAttribute('src'); r.el.load(); r.el.remove(); }
     if (r.au) { stopBuf(r.au); try { r.au.bus.disconnect(); } catch (e) {} if (r.au.oscs) r.au.oscs.forEach(o => { try { o.stop(); } catch (e) {} }); }
     for (const f of r.fb || []) { g2.deleteTexture(f.t); g2.deleteFramebuffer(f.f); }
-    for (const t of [r.raw, r.flowT, r.aflowT]) t && g2.deleteTexture(t);
+    for (const t of [r.raw, r.flowT, r.aflowT, r.ring]) t && g2.deleteTexture(t);
     delete RT[id];
   }
   const srcEl = r => r.el || r.img;
@@ -6915,10 +6928,38 @@ void main(){ vec4 c = texture(uT, vUv); o = vec4(c.rgb, c.a * uA); }`;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     r.out = f;
   }
+  // ---- slit-scan node: a ring of recent frames; each part of the picture shows a different moment
+  const SDIR = { down:0, up:1, right:2, left:3, out:4, in:5 };
+  function slitStep(n, r, now, it) {
+    const gl = g2, N = Math.max(4, Math.min(90, Math.round((n.p.secs ?? 2) * (G.fps || 30)))), sc = Math.min(1, 400 * Math.sqrt(30 / N) / Math.max(it.W, it.H));
+    const w = Math.max(16, Math.round(it.W * sc)), h = Math.max(16, Math.round(it.H * sc));
+    if (!r.ring || r.rN !== N || r.rw !== w || r.rh !== h) {
+      if (r.ring) gl.deleteTexture(r.ring);
+      r.ring = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, r.ring);
+      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, w, h, N);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
+      r.rf = r.rf || gl.createFramebuffer(); r.rN = N; r.rw = w; r.rh = h; r.head = -1; r.fill = 0;
+    }
+    if (!r.fb || r.W !== it.W || r.H !== it.H) { for (const f of r.fb || []) { gl.deleteTexture(f.t); gl.deleteFramebuffer(f.f); } r.W = it.W; r.H = it.H; r.fb = [mkFB(r.W, r.H)]; }
+    if (playing || r.fill === 0) {                       // this moment into the ring
+      r.head = (r.head + 1) % N; r.fill = Math.min(N, r.fill + 1);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, r.rf); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, r.ring, 0, r.head);
+      gl.viewport(0, 0, w, h); gl.useProgram(PB.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, it.t); gl.uniform1i(PB.u.uT, 0); gl.uniform1i(PB.u.uFbo, it.fbo ? 1 : 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    const u = PSL.u; gl.bindFramebuffer(gl.FRAMEBUFFER, r.fb[0].f); gl.viewport(0, 0, r.W, r.H); gl.useProgram(PSL.p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, r.ring); gl.uniform1i(u.uR, 0);
+    gl.uniform2f(u.uRes, r.W, r.H); gl.uniform1f(u.uHead, r.head); gl.uniform1f(u.uN, N); gl.uniform1f(u.uFill, r.fill);
+    gl.uniform1f(u.uDepth, c01(fxAmount(n))); const sl = n.p.slit ?? 0; gl.uniform1f(u.uBands, sl > 0.01 ? Math.round(1 / (sl * sl * 0.25)) : 0);
+    gl.uniform1i(u.uDir, SDIR[n.p.dir || 'down'] ?? 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    r.out = r.fb[0];
+  }
   function fxStep(n, r, now) {
     const gl = g2, l = linksTo(n.id, 'v').slice(-1)[0], src = l && node(l.from), it = src && outTex(src);
     if (n.p.fx === 'text') return textStep(n, r, now, it);
     if (!it) { r.out = null; return; }
+    if (n.p.fx === 'slit') return slitStep(n, r, now, it);
     if (!r.fb || r.W !== it.W || r.H !== it.H) { for (const f of r.fb || []) { gl.deleteTexture(f.t); gl.deleteFramebuffer(f.f); } r.W = it.W; r.H = it.H; r.fb = [mkFB(r.W, r.H), mkFB(r.W, r.H)]; r.cur = 0; r.fresh = true; }
     const amt = fxAmount(n), fx = n.p.fx;
     const blitTo = (f, t, fbo) => { gl.bindFramebuffer(gl.FRAMEBUFFER, f.f); gl.viewport(0, 0, r.W, r.H); gl.useProgram(PB.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(PB.u.uT, 0); gl.uniform1i(PB.u.uFbo, fbo ? 1 : 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
@@ -7324,10 +7365,12 @@ void main(){ vec4 c = texture(uT, vUv); o = vec4(c.rgb, c.a * uA); }`;
         <button data-b="outline" class="${n.p.outline ? 'on' : ''}">outline</button><button data-b="box" class="${n.p.box ? 'on' : ''}">box</button></div>`;
       h += `<div class="sliders">` + slider('amount', n.p.fx === 'text' ? (wired ? 'max opacity' : 'opacity') : wired ? 'max' : 'amount', n.p.amount ?? 0.6, 0, 1, 0.01, v => Math.round(v * 100) + '%');
       if (n.p.fx === 'text') h += slider('size', 'size', n.p.size ?? 0.12, 0.03, 0.4, 0.005, v => Math.round(v * 100));
+      if (n.p.fx === 'slit') h += slider('secs', 'time', n.p.secs ?? 2, 0.5, 3, 0.1, v => (+v).toFixed(1) + ' s') + slider('slit', 'slit', n.p.slit ?? 0, 0, 1, 0.01, v => +v < 0.01 ? 'smooth' : Math.round(1 / (v * v * 0.25)) + ' bands');
       if (n.p.fx === 'sort') h += slider('persist', 'persist', n.p.persist ?? 0.6, 0, 1, 0.01, v => Math.round(v * 100) + '%');
-      h += `</div><div class="row"><button id="nmdel">🗑 Delete node</button></div><p class="note">Wire a picture into its picture in (a clip's or another effect's video out). ${wired ? 'Its amount follows what is wired into its amount in, up to the slider.' : 'Wire a sound or video into its amount in to make the effect follow loudness or motion.'}${n.p.fx === 'sort' ? ' Persist keeps sorted streaks from frame to frame.' : ''}</p>`;
+      h += `</div><div class="row">${n.p.fx === 'slit' ? `<select id="nmsdir">${[['down', 'top → bottom'], ['up', 'bottom → top'], ['right', 'left → right'], ['left', 'right → left'], ['out', 'centre → out'], ['in', 'edges → in']].map(([k, v]) => `<option value="${k}"${k === (n.p.dir || 'down') ? ' selected' : ''}>${v}</option>`).join('')}</select>` : ''}<button id="nmdel">🗑 Delete node</button></div><p class="note">Wire a picture into its picture in (a clip's or another effect's video out). ${wired ? 'Its amount follows what is wired into its amount in, up to the slider.' : 'Wire a sound or video into its amount in to make the effect follow loudness or motion.'}${n.p.fx === 'sort' ? ' Persist keeps sorted streaks from frame to frame.' : ''}</p>`;
       box.innerHTML = h;
-      box.querySelectorAll('input[type=range]').forEach(el => { fillRange(el); el.oninput = () => { n.p[el.dataset.k] = +el.value; el.nextElementSibling.textContent = Math.round(el.value * 100) + (el.dataset.k === 'size' ? '' : '%'); fillRange(el); save(); }; });
+      box.querySelectorAll('input[type=range]').forEach(el => { fillRange(el); el.oninput = () => { n.p[el.dataset.k] = +el.value; el.nextElementSibling.textContent = el.dataset.k === 'secs' ? (+el.value).toFixed(1) + ' s' : el.dataset.k === 'slit' ? (+el.value < 0.01 ? 'smooth' : Math.round(1 / (el.value * el.value * 0.25)) + ' bands') : Math.round(el.value * 100) + (el.dataset.k === 'size' ? '' : '%'); fillRange(el); save(); }; });
+      if ($('nmsdir')) $('nmsdir').onchange = () => { n.p.dir = $('nmsdir').value; save(); };
       if ($('nmtxt')) { $('nmtxt').oninput = () => { n.p.text = $('nmtxt').value; save(); nameText(n); };
         box.querySelectorAll('[data-t]').forEach(el => { el.oninput = el.onchange = () => { n.p[el.dataset.t] = el.value; rt(n).tt0 = 0; save(); }; });
         box.querySelectorAll('[data-b]').forEach(el => { el.onclick = () => { n.p[el.dataset.b] = !n.p[el.dataset.b]; el.classList.toggle('on', n.p[el.dataset.b]); save(); }; }); }
@@ -7481,7 +7524,7 @@ void main(){ vec4 c = texture(uT, vUv); o = vec4(c.rgb, c.a * uA); }`;
   $('nmnew').onchange = () => {
     const v = $('nmnew').value; $('nmnew').value = ''; if (!v) return;
     const selN = sel && sel.n && node(sel.n);
-    const [x, y] = spot(), n = v === 'gate' ? { id:uid(), type:'gate', x, y, p:{ th:0.3, fade:0.03, hold:0.15, mode:'hold' } } : v === 'face' || v === 'hand' ? { id:uid(), type:v, x, y, p:{ band:CDEF[v], sens:1 } } : v === 'tone' ? { id:uid(), type:'tone', x, y, p:{ tone:'bass' } } : { id:uid(), type:'fx', x, y, p:{ fx:v, amount:v.startsWith('dx:') || v === 'text' ? 1 : 0.6, ...(v === 'text' ? { text:'your text', outline:true } : {}) } };
+    const [x, y] = spot(), n = v === 'gate' ? { id:uid(), type:'gate', x, y, p:{ th:0.3, fade:0.03, hold:0.15, mode:'hold' } } : v === 'face' || v === 'hand' ? { id:uid(), type:v, x, y, p:{ band:CDEF[v], sens:1 } } : v === 'tone' ? { id:uid(), type:'tone', x, y, p:{ tone:'bass' } } : { id:uid(), type:'fx', x, y, p:{ fx:v, amount:v.startsWith('dx:') || v === 'text' || v === 'slit' ? 1 : 0.6, ...(v === 'text' ? { text:'your text', outline:true } : {}) } };
     G.nodes.push(n); sel = { n:n.id }; if (playing && v === 'tone') nodeAudio(n);
     after();
     if (isGate(n)) {

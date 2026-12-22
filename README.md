@@ -95,6 +95,12 @@ the smears are chunkier. Renders are recorded at the same rate (60 records at 30
 a clip, a moshed clip or another effect), a **video out**, and an **amount in**: wire a sound into it and the effect follows
 the loudness, or a video and it follows the motion (the slider is then the maximum). Effects chain in any order and their
 output can mosh other clips too. Pixel sort keeps its streaks between frames (**persist**).
+**⏳ Slit-scan** (**＋ Node → slit-scan**) keeps the last few seconds of its picture in and shows a different moment in each
+part of the frame: **time** (0.5–3 s) is how far back it reaches, **slit** goes from smooth to a few hard bands, and the
+direction runs top → bottom, bottom → top, left → right, right → left, centre → out or edges → in. **amount** is how much of
+the time span is used (0 = no delay), and the amount in lets a sound, face or hand stretch time. It keeps fewer, smaller
+frames for long spans so it stays light on the phone.
+
 **🔤 Text** (**＋ Node → text**) lays any words you type over its **picture in** (or on black if nothing is wired). Pick the
 font (sans, serif, mono, impact, hand, typewriter), position, colour, size, an outline or a box behind it, and an
 animation: still, typewriter, scroll, bounce, shake or flicker. **opacity** sets how strong it is, and its **amount in**
