@@ -95,6 +95,10 @@ the smears are chunkier. Renders are recorded at the same rate (60 records at 30
 a clip, a moshed clip or another effect), a **video out**, and an **amount in**: wire a sound into it and the effect follows
 the loudness, or a video and it follows the motion (the slider is then the maximum). Effects chain in any order and their
 output can mosh other clips too. Pixel sort keeps its streaks between frames (**persist**).
+The **looks** from Double exposure are effect nodes too (**＋ Node → looks**): Southern gothic, classic film, noir, dreamy,
+wet plate, tintype, daguerreotype, risograph, photocopy zine and bleach bypass, each with its tone, contrast, grain,
+vignette and plate marks. **amount** blends from the original picture (0) to the full look (100%), and the amount in
+works the same way (a look that comes and goes with the bass, say).
 **● Render** records the Output for the length of its picture's clip. The graph and its files are kept on the device.
 The first clip you add is wired to the Output for you.
 Clips play their pictures muted and their sound from a decoded copy kept in step (iPhones only let one video with sound play at a time, which froze clips). If nothing is wired into the Output's **sound**, it's silent (the hint says so). While node mosh is open it asks the

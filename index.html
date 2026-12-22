@@ -464,7 +464,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 91 · clean node sound</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 92 · look nodes</p>
 </div>
 
 
@@ -659,7 +659,7 @@
     <button id="nmrst" title="Back to the start, fresh picture">⏮</button>
     <span id="nmtime">0:00</span>
     <label class="btnlike" title="Add videos, photos or sounds as nodes">＋ Clip<input type="file" id="nmadd" accept="video/*,image/*,audio/*" multiple hidden></label>
-    <select id="nmnew" title="Add a tone or an effect node"><option value="">＋ Node</option><option value="tone">∿ test tone</option><optgroup label="effects"><option value="sort">▤ pixel sort</option><option value="rgb">🌈 RGB split</option><option value="crunch">▦ video crunch</option><option value="bleed">≋ colour bleed</option><option value="tear">⚡ tear</option><option value="vhs">📼 VHS</option><option value="corrupt">▚ block corrupt</option></optgroup></select>
+    <select id="nmnew" title="Add a tone or an effect node"><option value="">＋ Node</option><option value="tone">∿ test tone</option><optgroup label="effects"><option value="sort">▤ pixel sort</option><option value="rgb">🌈 RGB split</option><option value="crunch">▦ video crunch</option><option value="bleed">≋ colour bleed</option><option value="tear">⚡ tear</option><option value="vhs">📼 VHS</option><option value="corrupt">▚ block corrupt</option></optgroup><optgroup label="looks"><option value="dx:gothic">Southern gothic</option><option value="dx:film">classic film</option><option value="dx:noir">noir</option><option value="dx:dream">dreamy</option><option value="dx:wetplate">wet plate</option><option value="dx:tintype">tintype</option><option value="dx:dag">daguerreotype</option><option value="dx:riso">risograph</option><option value="dx:xerox">photocopy zine</option><option value="dx:bleach">bleach bypass</option></optgroup></select>
     <button id="nmrec" title="Render what the output shows, with its sound">● Render</button>
   </div>
   <div id="nmg"><div id="nmworld"><svg id="nmwires" width="1" height="1"></svg></div></div>
@@ -3410,7 +3410,7 @@ const DX_MODES = ['source-over','screen','lighter','lighten','multiply','darken'
 const DX_FS = `#version 300 es
 precision highp float;
 uniform sampler2D uA, uB, uC; uniform vec2 uRes; uniform vec4 uTA, uTB, uTC;
-uniform int uMode, uMode3, uN, uTone; uniform float uMix, uMix3, uCon, uGrain, uSeed, uCell, uVig, uPlate, uPSeed;
+uniform int uMode, uMode3, uN, uTone; uniform float uMix, uMix3, uCon, uGrain, uSeed, uCell, uVig, uPlate, uPSeed, uKeep;
 out vec4 o;
 vec3 tex(sampler2D t, vec4 m, vec2 uv) {              // m: scale.xy, mirror (cover fit)
   vec2 p = (uv - .5) * m.xy + .5; if (m.z > .5) p.x = 1. - p.x;
@@ -3552,6 +3552,7 @@ void main() {
     float n = fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453) - .5;
     c = clamp(c + n * uGrain * .45 * (1.1 - abs(lum(c) - .5)), 0., 1.);
   }
+  if (uKeep > 0.) c = mix(c, comp(uv), uKeep);        // node mosh: part look, part original
   o = vec4(c, 1.);
 }`;
 let dxSeed = null;   // fixed grain pattern while saving
@@ -3734,6 +3735,7 @@ const DX_LOOKS = {
   xerox:    { blend:'darken', mix:1, blend3:'multiply', tone:10, con:1.3, grain:.2, vig:.15, plate:0 },
   bleach:   { blend:'overlay', mix:1, blend3:'soft-light', tone:6, con:1.25, grain:.25, vig:.3, plate:0 },
 };
+window.DX_FS = DX_FS; window.DX_LOOKS = DX_LOOKS;   // node mosh uses the looks as effect nodes
 const DX_TIPS = {
   gothic: 'Southern gothic · shot 1: a side profile lit from one side against black · shot 2: pylons, chimneys or bare trees against a bright sky',
   film: 'classic film · two shots, screen, black & white',
@@ -6424,7 +6426,10 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
   const NW = 156, NWO = 124, HEAD = 28, ROW = 24, MW_ = 192, MH_ = 144, BLK = 8, GW_ = MW_ / BLK, GH_ = MH_ / BLK, RANGE = 6;
   const PORTS = { fx:{ in:['v', 'a'], out:['v'] }, video:{ in:['v', 'a'], out:['v', 'a'] }, image:{ in:['v'], out:['v'] }, audio:{ in:['a'], out:['a'] }, tone:{ in:['a'], out:['a'] }, out:{ in:['v', 'a'], out:[] } };
   const ICON = { video:'🎞', image:'🖼', audio:'🎵', tone:'∿', out:'📺' };
-  const FX = { sort:['▤', 'pixel sort'], rgb:['🌈', 'RGB split'], crunch:['▦', 'video crunch'], bleed:['≋', 'colour bleed'], tear:['⚡', 'tear'], vhs:['📼', 'VHS'], corrupt:['▚', 'block corrupt'] };
+  const FX = { 'dx:gothic':['🥀', 'Southern gothic'], 'dx:film':['🎞', 'classic film'], 'dx:noir':['🕶', 'noir'], 'dx:dream':['☁️', 'dreamy'],
+    'dx:wetplate':['🧪', 'wet plate'], 'dx:tintype':['🟫', 'tintype'], 'dx:dag':['🪞', 'daguerreotype'], 'dx:riso':['🖨', 'risograph'],
+    'dx:xerox':['📠', 'photocopy zine'], 'dx:bleach':['🧴', 'bleach bypass'],
+    sort:['▤', 'pixel sort'], rgb:['🌈', 'RGB split'], crunch:['▦', 'video crunch'], bleed:['≋', 'colour bleed'], tear:['⚡', 'tear'], vhs:['📼', 'VHS'], corrupt:['▚', 'block corrupt'] };
   let G = { nodes:[], links:[], pan:[20, 16] }, SRC = {}, RT = {}, sel = null, on = false, raf = 0, playing = false, stepN = 0, lastStep = 0;
   let master = null, nmDest = null, rec = null, recEnd = 0, t0 = 0, loaded = false, saveT = 0, nid = 1;
   const uid = () => Date.now().toString(36) + (nid++).toString(36);
@@ -6487,7 +6492,7 @@ void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv)
   const MIXS = `#version 300 es
 precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uA, uB; uniform bool uBFbo; uniform float uK;
 void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, vec2(vUv.x, 1. - vUv.y)).rgb, texture(uB, b).rgb, uK), 1.); }`;
-  let PM = null, PB = null, PS = null, PX = null, PMX = null, neutral = null;
+  let PD = null, PM = null, PB = null, PS = null, PX = null, PMX = null, neutral = null;
   function gprog(fs) {
     const gl = g2, p = gl.createProgram();
     for (const [t, src] of [[gl.VERTEX_SHADER, NVS], [gl.FRAGMENT_SHADER, fs]]) {
@@ -6502,7 +6507,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
   function glInit() {
     if (PM) return;
     if (!g2) throw new Error('this browser has no WebGL2');
-    PM = gprog(FS_MOSH); PB = gprog(BLIT); PS = gprog(FS_SHOW); PX = gprog(FS_SORT); PMX = gprog(MIXS);
+    PM = gprog(FS_MOSH); PB = gprog(BLIT); PD = gprog(window.DX_FS); PS = gprog(FS_SHOW); PX = gprog(FS_SORT); PMX = gprog(MIXS);
     const vb = g2.createBuffer(); g2.bindBuffer(g2.ARRAY_BUFFER, vb);
     g2.bufferData(g2.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g2.STATIC_DRAW);
     g2.enableVertexAttribArray(0); g2.vertexAttribPointer(0, 2, g2.FLOAT, false, 0, 0);
@@ -6722,7 +6727,20 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     if (!r.fb || r.W !== it.W || r.H !== it.H) { for (const f of r.fb || []) { gl.deleteTexture(f.t); gl.deleteFramebuffer(f.f); } r.W = it.W; r.H = it.H; r.fb = [mkFB(r.W, r.H), mkFB(r.W, r.H)]; r.cur = 0; r.fresh = true; }
     const amt = fxAmount(n), fx = n.p.fx;
     const blitTo = (f, t, fbo) => { gl.bindFramebuffer(gl.FRAMEBUFFER, f.f); gl.viewport(0, 0, r.W, r.H); gl.useProgram(PB.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(PB.u.uT, 0); gl.uniform1i(PB.u.uFbo, fbo ? 1 : 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
-    if (fx === 'sort') {
+    if (fx.startsWith('dx:')) {                          // a double exposure look, on one picture
+      const L = window.DX_LOOKS[fx.slice(3)], u = PD.u;
+      blitTo(r.fb[0], it.t, it.fbo);
+      gl.useProgram(PD.p); gl.bindFramebuffer(gl.FRAMEBUFFER, r.fb[1].f); gl.viewport(0, 0, r.W, r.H);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, r.fb[0].t);
+      for (const k of ['uA', 'uB', 'uC']) gl.uniform1i(u[k], 0);
+      for (const k of ['uTA', 'uTB', 'uTC']) gl.uniform4f(u[k], 1, 1, 0, 0);
+      gl.uniform2f(u.uRes, r.W, r.H); gl.uniform1i(u.uN, 1); gl.uniform1i(u.uMode, 0); gl.uniform1i(u.uMode3, 0);
+      gl.uniform1f(u.uMix, 0); gl.uniform1f(u.uMix3, 0); gl.uniform1i(u.uTone, L.tone); gl.uniform1f(u.uCon, L.con);
+      gl.uniform1f(u.uGrain, L.grain); gl.uniform1f(u.uSeed, Math.floor(Math.random() * 997)); gl.uniform1f(u.uCell, Math.max(1, Math.round(Math.max(r.W, r.H) / 900)));
+      gl.uniform1f(u.uVig, L.vig); gl.uniform1f(u.uPlate, L.plate); gl.uniform1f(u.uPSeed, r.pseed ?? (r.pseed = Math.random() * 50));
+      gl.uniform1f(u.uKeep, 1 - c01(amt));
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); r.out = r.fb[1];
+    } else if (fx === 'sort') {
       // fold the new picture into what has already been sorted (persist keeps the streaks), then sort some more
       const a = r.fb[r.cur], b = r.fb[r.cur ^ 1], k = r.fresh ? 1 : 1 - (n.p.persist ?? 0.6) * 0.97;
       gl.bindFramebuffer(gl.FRAMEBUFFER, b.f); gl.viewport(0, 0, r.W, r.H); gl.useProgram(PMX.p);
@@ -7145,7 +7163,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
   };
   $('nmnew').onchange = () => {
     const v = $('nmnew').value; $('nmnew').value = ''; if (!v) return;
-    const [x, y] = spot(), n = v === 'tone' ? { id:uid(), type:'tone', x, y, p:{ tone:'bass' } } : { id:uid(), type:'fx', x, y, p:{ fx:v, amount:0.6 } };
+    const [x, y] = spot(), n = v === 'tone' ? { id:uid(), type:'tone', x, y, p:{ tone:'bass' } } : { id:uid(), type:'fx', x, y, p:{ fx:v, amount:v.startsWith('dx:') ? 1 : 0.6 } };
     G.nodes.push(n); sel = { n:n.id }; if (playing && v === 'tone') nodeAudio(n);
     after();
     if (n.type === 'fx') hint('Wire a picture into the ' + FX[v][1] + '\'s picture in, and its video out on to the Output or further.');
