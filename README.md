@@ -95,6 +95,13 @@ the smears are chunkier. Renders are recorded at the same rate (60 records at 30
 a clip, a moshed clip or another effect), a **video out**, and an **amount in**: wire a sound into it and the effect follows
 the loudness, or a video and it follows the motion (the slider is then the maximum). Effects chain in any order and their
 output can mosh other clips too. Pixel sort keeps its streaks between frames (**persist**).
+**🔤 Text** (**＋ Node → text**) lays any words you type over its **picture in** (or on black if nothing is wired). Pick the
+font (sans, serif, mono, impact, hand, typewriter), position, colour, size, an outline or a box behind it, and an
+animation: still, typewriter, scroll, bounce, shake or flicker. **opacity** sets how strong it is, and its **amount in**
+fades it in and out (the words appear when you smile, or on the beat). Its video out is a picture like any other: put it
+through effects and looks, or wire a moving text into a clip's video in so the words mosh the clip. Added while you're
+looking at something, it's wired over that picture for you.
+
 **Control nodes** (**＋ Node → controls**) read you through the front camera (nothing is recorded):
 **🙂 Face** reads smile, mouth open, brows up, brows down, eyes shut, eyes wide, pucker, cheek puff, sad mouth, look
 left, look right, head tilt or face near; **✋ Hand** reads pinch, open hand, fist, hand height, left ↔ right, hand near,

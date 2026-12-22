@@ -479,7 +479,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 95 · face + hand nodes</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 96 · text node</p>
 </div>
 
 
@@ -674,7 +674,7 @@
     <button id="nmrst" title="Back to the start, fresh picture">⏮</button>
     <span id="nmtime">0:00</span>
     <label class="btnlike" title="Add videos, photos or sounds as nodes">＋ Clip<input type="file" id="nmadd" accept="video/*,image/*,audio/*" multiple hidden></label>
-    <select id="nmnew" title="Add a tone or an effect node"><option value="">＋ Node</option><option value="tone">∿ test tone</option><optgroup label="effects"><option value="sort">▤ pixel sort</option><option value="rgb">🌈 RGB split</option><option value="crunch">▦ video crunch</option><option value="bleed">≋ colour bleed</option><option value="tear">⚡ tear</option><option value="vhs">📼 VHS</option><option value="corrupt">▚ block corrupt</option></optgroup><optgroup label="controls (camera)"><option value="face">🙂 face expression</option><option value="hand">✋ hand</option></optgroup><optgroup label="looks"><option value="dx:gothic">Southern gothic</option><option value="dx:film">classic film</option><option value="dx:noir">noir</option><option value="dx:dream">dreamy</option><option value="dx:wetplate">wet plate</option><option value="dx:tintype">tintype</option><option value="dx:dag">daguerreotype</option><option value="dx:riso">risograph</option><option value="dx:xerox">photocopy zine</option><option value="dx:bleach">bleach bypass</option></optgroup></select>
+    <select id="nmnew" title="Add a tone or an effect node"><option value="">＋ Node</option><option value="tone">∿ test tone</option><optgroup label="effects"><option value="sort">▤ pixel sort</option><option value="rgb">🌈 RGB split</option><option value="crunch">▦ video crunch</option><option value="bleed">≋ colour bleed</option><option value="tear">⚡ tear</option><option value="vhs">📼 VHS</option><option value="corrupt">▚ block corrupt</option></optgroup><option value="text">🔤 text</option><optgroup label="controls (camera)"><option value="face">🙂 face expression</option><option value="hand">✋ hand</option></optgroup><optgroup label="looks"><option value="dx:gothic">Southern gothic</option><option value="dx:film">classic film</option><option value="dx:noir">noir</option><option value="dx:dream">dreamy</option><option value="dx:wetplate">wet plate</option><option value="dx:tintype">tintype</option><option value="dx:dag">daguerreotype</option><option value="dx:riso">risograph</option><option value="dx:xerox">photocopy zine</option><option value="dx:bleach">bleach bypass</option></optgroup></select>
     <button id="nmrec" title="Render what the output shows, with its sound">● Render</button>
   </div>
   <div id="nmg"><div id="nmtip" hidden></div><div id="nmworld"><svg id="nmwires" width="1" height="1"></svg></div></div>
@@ -5292,7 +5292,6 @@ function toolCam(facing) {
   function grab() {                                    // the newest camera frame into the next ring slot
     head = (head + 1) % N; filled = Math.min(filled + 1, N);
     gl.bindTexture(gl.TEXTURE_2D, vtex);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sv);
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, ring, 0, head);
@@ -6475,7 +6474,7 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
   const FX = { 'dx:gothic':['🥀', 'Southern gothic'], 'dx:film':['🎞', 'classic film'], 'dx:noir':['🕶', 'noir'], 'dx:dream':['☁️', 'dreamy'],
     'dx:wetplate':['🧪', 'wet plate'], 'dx:tintype':['🟫', 'tintype'], 'dx:dag':['🪞', 'daguerreotype'], 'dx:riso':['🖨', 'risograph'],
     'dx:xerox':['📠', 'photocopy zine'], 'dx:bleach':['🧴', 'bleach bypass'],
-    sort:['▤', 'pixel sort'], rgb:['🌈', 'RGB split'], crunch:['▦', 'video crunch'], bleed:['≋', 'colour bleed'], tear:['⚡', 'tear'], vhs:['📼', 'VHS'], corrupt:['▚', 'block corrupt'] };
+    text:['🔤', 'text'], sort:['▤', 'pixel sort'], rgb:['🌈', 'RGB split'], crunch:['▦', 'video crunch'], bleed:['≋', 'colour bleed'], tear:['⚡', 'tear'], vhs:['📼', 'VHS'], corrupt:['▚', 'block corrupt'] };
   let G = { nodes:[], links:[], pan:[20, 16] }, SRC = {}, RT = {}, sel = null, on = false, raf = 0, playing = false, stepN = 0, lastStep = 0;
   let master = null, nmDest = null, rec = null, recEnd = 0, t0 = 0, loaded = false, saveT = 0, nid = 1;
   const uid = () => Date.now().toString(36) + (nid++).toString(36);
@@ -6538,7 +6537,10 @@ void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv)
   const MIXS = `#version 300 es
 precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uA, uB; uniform bool uBFbo; uniform float uK;
 void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, vec2(vUv.x, 1. - vUv.y)).rgb, texture(uB, b).rgb, uK), 1.); }`;
-  let PD = null, PM = null, PB = null, PS = null, PX = null, PMX = null, neutral = null;
+  const ALPHA = `#version 300 es
+precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uT; uniform float uA;
+void main(){ vec4 c = texture(uT, vUv); o = vec4(c.rgb, c.a * uA); }`;
+  let PT = null, PD = null, PM = null, PB = null, PS = null, PX = null, PMX = null, neutral = null;
   function gprog(fs) {
     const gl = g2, p = gl.createProgram();
     for (const [t, src] of [[gl.VERTEX_SHADER, NVS], [gl.FRAGMENT_SHADER, fs]]) {
@@ -6553,7 +6555,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
   function glInit() {
     if (PM) return;
     if (!g2) throw new Error('this browser has no WebGL2');
-    PM = gprog(FS_MOSH); PB = gprog(BLIT); PD = gprog(window.DX_FS); PS = gprog(FS_SHOW); PX = gprog(FS_SORT); PMX = gprog(MIXS);
+    PM = gprog(FS_MOSH); PB = gprog(BLIT); PD = gprog(window.DX_FS); PT = gprog(ALPHA); PS = gprog(FS_SHOW); PX = gprog(FS_SORT); PMX = gprog(MIXS);
     const vb = g2.createBuffer(); g2.bindBuffer(g2.ARRAY_BUFFER, vb);
     g2.bufferData(g2.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g2.STATIC_DRAW);
     g2.enableVertexAttribArray(0); g2.vertexAttribPointer(0, 2, g2.FLOAT, false, 0, 0);
@@ -6859,8 +6861,59 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     if (ls.length) { let m = 0; for (const l of ls) { const d = node(l.from); if (d) m += l.fp === 'a' ? level(d) : motionOf(d, (d === n || !isMoshed(d)) && !isFx(d) ? 'raw' : 'out').mag; } a *= c01(m * 1.5); }
     return a;
   }
+  // ---- text node: words drawn on a canvas, laid over its picture in (or black)
+  const FONTS = { sans:'800 {s}px system-ui, -apple-system, sans-serif', serif:'700 {s}px Georgia, "Times New Roman", serif', mono:'700 {s}px "Courier New", ui-monospace, monospace',
+    impact:'900 {s}px Impact, "Arial Black", "Helvetica Neue", sans-serif', hand:'700 {s}px "Bradley Hand", "Marker Felt", "Comic Sans MS", cursive', typewriter:'400 {s}px "American Typewriter", "Courier New", monospace' };
+  function drawText(n, r, W, H, now) {
+    const P_ = n.p, c = r.tc || (r.tc = document.createElement('canvas')), x = c.getContext('2d');
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    x.clearRect(0, 0, W, H);
+    const txt = (P_.text ?? 'your text').toString(), t = (now - (r.tt0 || (r.tt0 = now))) / 1000, anim = P_.anim || 'none';
+    const size = Math.round(Math.min(W, H) * (P_.size ?? 0.12));
+    x.font = (FONTS[P_.font] || FONTS.sans).replace('{s}', size); x.textAlign = 'center'; x.textBaseline = 'middle';
+    // wrap to the width
+    const lines = [];
+    for (const para of txt.split('\n')) { let line = ''; for (const w of para.split(' ')) { const tr = line ? line + ' ' + w : w; if (x.measureText(tr).width > W * 0.9 && line) { lines.push(line); line = w; } else line = tr; } lines.push(line); }
+    let shown = lines;
+    if (anim === 'type') {                               // typewriter: letters appear, hold, start again
+      const all = lines.join('\n'), k = Math.floor((t * 12) % (all.length + 24)); shown = all.slice(0, Math.min(all.length, k)).split('\n');
+    }
+    const lh = size * 1.15, bh = lh * shown.length, pos = P_.pos || 'middle';
+    let cy = pos === 'top' ? H * 0.1 + bh / 2 : pos === 'bottom' ? H * 0.9 - bh / 2 : H / 2, cx = W / 2;
+    if (anim === 'bounce') cy += Math.sin(t * 3) * H * 0.06;
+    if (anim === 'shake') { cx += (Math.random() - 0.5) * size * 0.25; cy += (Math.random() - 0.5) * size * 0.25; }
+    if (anim === 'scroll') { const tw = Math.max(...lines.map(l => x.measureText(l).width)); cx = W + tw / 2 - ((t * W * 0.25) % (W + tw)); }
+    if (anim === 'flicker' && Math.random() < 0.18) return c;
+    if (P_.box) {
+      const bw = Math.max(...shown.map(l => x.measureText(l).width)) + size * 0.6;
+      x.fillStyle = P_.boxc || 'rgba(0,0,0,.75)'; x.fillRect(cx - bw / 2, cy - bh / 2 - size * 0.15, bw, bh + size * 0.3);
+    }
+    x.fillStyle = P_.col || '#ffffff'; x.lineJoin = 'round';
+    shown.forEach((l, i) => {
+      const y = cy - bh / 2 + lh * (i + 0.5);
+      if (P_.outline) { x.lineWidth = Math.max(2, size * 0.12); x.strokeStyle = P_.col === '#000000' ? '#fff' : '#000'; x.strokeText(l, cx, y); }
+      x.fillText(l, cx, y);
+    });
+    return c;
+  }
+  function textStep(n, r, now, it) {
+    const gl = g2, W = it ? it.W : 720, H = it ? it.H : 1280;
+    if (!r.fb || r.W !== W || r.H !== H) { for (const f of r.fb || []) { gl.deleteTexture(f.t); gl.deleteFramebuffer(f.f); } r.W = W; r.H = H; r.fb = [mkFB(W, H), mkFB(W, H)]; r.cur = 0; }
+    const f = r.fb[0];
+    if (it) { gl.bindFramebuffer(gl.FRAMEBUFFER, f.f); gl.viewport(0, 0, W, H); gl.useProgram(PB.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, it.t); gl.uniform1i(PB.u.uT, 0); gl.uniform1i(PB.u.uFbo, it.fbo ? 1 : 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    else { gl.bindFramebuffer(gl.FRAMEBUFFER, f.f); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+    const c = drawText(n, r, W, H, now);
+    r.tex = r.tex || gtex(gl.LINEAR); gl.bindTexture(gl.TEXTURE_2D, r.tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.useProgram(PT.p); gl.uniform1i(PT.u.uT, 0); gl.uniform1f(PT.u.uA, c01(fxAmount(n)));
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    r.out = f;
+  }
   function fxStep(n, r, now) {
     const gl = g2, l = linksTo(n.id, 'v').slice(-1)[0], src = l && node(l.from), it = src && outTex(src);
+    if (n.p.fx === 'text') return textStep(n, r, now, it);
     if (!it) { r.out = null; return; }
     if (!r.fb || r.W !== it.W || r.H !== it.H) { for (const f of r.fb || []) { gl.deleteTexture(f.t); gl.deleteFramebuffer(f.f); } r.W = it.W; r.H = it.H; r.fb = [mkFB(r.W, r.H), mkFB(r.W, r.H)]; r.cur = 0; r.fresh = true; }
     const amt = fxAmount(n), fx = n.p.fx;
@@ -7141,7 +7194,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
       const s = n.src && SRC[n.src];
       if (isFx(n)) el.querySelector('.nh').style.background = 'linear-gradient(90deg,#4b2a7a,#2a1d40)';
       if (n.type !== 'out') {
-        el.querySelector('.nh span').textContent = isCtrl(n) ? (n.type === 'face' ? '🙂 Face' : '✋ Hand') : isFx(n) ? FX[n.p.fx].join(' ') : `${ICON[k]} ${n.type === 'tone' ? 'Tone · ' + (n.p.tone || 'bass') : s ? s.name : '?'}`;
+        el.querySelector('.nh span').textContent = isFx(n) && n.p.fx === 'text' ? '🔤 ' + ((n.p.text ?? 'your text').split('\n')[0].slice(0, 18) || 'text') : isCtrl(n) ? (n.type === 'face' ? '🙂 Face' : '✋ Hand') : isFx(n) ? FX[n.p.fx].join(' ') : `${ICON[k]} ${n.type === 'tone' ? 'Tone · ' + (n.p.tone || 'bass') : s ? s.name : '?'}`;
         el.querySelector('.nh').style.backgroundImage = s && s.thumb ? `url(${s.thumb})` : '';
       }
     }
@@ -7170,7 +7223,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     wires.innerHTML = svg;
     inspector();
   }
-  const nm = id => { const n = node(id); return !n ? '?' : n.type === 'face' ? 'your face' : n.type === 'hand' ? 'your hand' : n.type === 'out' ? 'Output' : n.type === 'tone' ? 'the tone' : isFx(n) ? 'the ' + FX[n.p.fx][1] : SRC[n.src] ? SRC[n.src].name : '?'; };
+  const nm = id => { const n = node(id); return !n ? '?' : isFx(n) && n.p.fx === 'text' ? `the text “${(n.p.text ?? 'your text').replace(/\s+/g, ' ').slice(0, 24)}”` : n.type === 'face' ? 'your face' : n.type === 'hand' ? 'your hand' : n.type === 'out' ? 'Output' : n.type === 'tone' ? 'the tone' : isFx(n) ? 'the ' + FX[n.p.fx][1] : SRC[n.src] ? SRC[n.src].name : '?'; };
   function meaning(l) {
     const A = nm(l.from), B = nm(l.to);
     if (l.to === 'out') return l.tp === 'v' ? `you see ${A}` : `you hear ${A}`;
@@ -7208,11 +7261,22 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     }
     if (isFx(n)) {
       const wired = linksTo(n.id, 'a').length;
-      let h = `<h3>${FX[n.p.fx].join(' ')}</h3><div class="sliders">` + slider('amount', wired ? 'max' : 'amount', n.p.amount ?? 0.6, 0, 1, 0.01, v => Math.round(v * 100) + '%');
+      let h = `<h3>${FX[n.p.fx].join(' ')}</h3>`;
+      if (n.p.fx === 'text') h += `<textarea id="nmtxt" rows="2" placeholder="type anything" style="width:100%;box-sizing:border-box;font-size:16px;background:#15151b;color:#eee;border:1px solid #333;border-radius:10px;padding:8px">${(n.p.text ?? 'your text').replace(/</g, '&lt;')}</textarea>
+        <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><select data-t="font">${Object.keys(FONTS).map(f => `<option${f === (n.p.font || 'sans') ? ' selected' : ''}>${f}</option>`).join('')}</select>
+        <select data-t="pos">${['top', 'middle', 'bottom'].map(f => `<option${f === (n.p.pos || 'middle') ? ' selected' : ''}>${f}</option>`).join('')}</select>
+        <select data-t="anim">${[['none', 'still'], ['type', 'typewriter'], ['scroll', 'scroll'], ['bounce', 'bounce'], ['shake', 'shake'], ['flicker', 'flicker']].map(([k, v]) => `<option value="${k}"${k === (n.p.anim || 'none') ? ' selected' : ''}>${v}</option>`).join('')}</select>
+        <input type="color" data-t="col" value="${n.p.col || '#ffffff'}" style="width:42px;height:34px;padding:0;border:none;background:none">
+        <button data-b="outline" class="${n.p.outline ? 'on' : ''}">outline</button><button data-b="box" class="${n.p.box ? 'on' : ''}">box</button></div>`;
+      h += `<div class="sliders">` + slider('amount', n.p.fx === 'text' ? (wired ? 'max opacity' : 'opacity') : wired ? 'max' : 'amount', n.p.amount ?? 0.6, 0, 1, 0.01, v => Math.round(v * 100) + '%');
+      if (n.p.fx === 'text') h += slider('size', 'size', n.p.size ?? 0.12, 0.03, 0.4, 0.005, v => Math.round(v * 100));
       if (n.p.fx === 'sort') h += slider('persist', 'persist', n.p.persist ?? 0.6, 0, 1, 0.01, v => Math.round(v * 100) + '%');
       h += `</div><div class="row"><button id="nmdel">🗑 Delete node</button></div><p class="note">Wire a picture into its picture in (a clip's or another effect's video out). ${wired ? 'Its amount follows what is wired into its amount in, up to the slider.' : 'Wire a sound or video into its amount in to make the effect follow loudness or motion.'}${n.p.fx === 'sort' ? ' Persist keeps sorted streaks from frame to frame.' : ''}</p>`;
       box.innerHTML = h;
-      box.querySelectorAll('input[type=range]').forEach(el => { fillRange(el); el.oninput = () => { n.p[el.dataset.k] = +el.value; el.nextElementSibling.textContent = Math.round(el.value * 100) + '%'; fillRange(el); save(); }; });
+      box.querySelectorAll('input[type=range]').forEach(el => { fillRange(el); el.oninput = () => { n.p[el.dataset.k] = +el.value; el.nextElementSibling.textContent = Math.round(el.value * 100) + (el.dataset.k === 'size' ? '' : '%'); fillRange(el); save(); }; });
+      if ($('nmtxt')) { $('nmtxt').oninput = () => { n.p.text = $('nmtxt').value; save(); nameText(n); };
+        box.querySelectorAll('[data-t]').forEach(el => { el.oninput = el.onchange = () => { n.p[el.dataset.t] = el.value; rt(n).tt0 = 0; save(); }; });
+        box.querySelectorAll('[data-b]').forEach(el => { el.onclick = () => { n.p[el.dataset.b] = !n.p[el.dataset.b]; el.classList.toggle('on', n.p[el.dataset.b]); save(); }; }); }
       $('nmdel').onclick = () => { G.nodes = G.nodes.filter(x => x !== n); G.links = G.links.filter(l => l.from !== n.id && l.to !== n.id); dropRT(n.id); sel = null; after(); };
       return;
     }
@@ -7238,6 +7302,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     if ($('nmhold')) $('nmhold').onclick = () => { n.p.hold = !n.p.hold; rt(n).key = true; save(); inspector(); };
     $('nmdel').onclick = () => { G.nodes = G.nodes.filter(x => x !== n); G.links = G.links.filter(l => l.from !== n.id && l.to !== n.id); dropRT(n.id); sel = null; after(); };
   }
+  function nameText(n) { const el = world.querySelector(`.nnode[data-id="${n.id}"] .nh span`); if (el) el.textContent = '🔤 ' + ((n.p.text || '').split('\n')[0].slice(0, 18) || 'text'); }
   function after() { draw(); rewire(); save(); hintNow(); }
   function hintNow() {
     if (performance.now() - hintAt < 4000) return;          // a refusal message stays up for a moment
@@ -7359,11 +7424,12 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
   };
   $('nmnew').onchange = () => {
     const v = $('nmnew').value; $('nmnew').value = ''; if (!v) return;
-    const [x, y] = spot(), n = v === 'face' || v === 'hand' ? { id:uid(), type:v, x, y, p:{ band:CDEF[v], sens:1 } } : v === 'tone' ? { id:uid(), type:'tone', x, y, p:{ tone:'bass' } } : { id:uid(), type:'fx', x, y, p:{ fx:v, amount:v.startsWith('dx:') ? 1 : 0.6 } };
+    const [x, y] = spot(), n = v === 'face' || v === 'hand' ? { id:uid(), type:v, x, y, p:{ band:CDEF[v], sens:1 } } : v === 'tone' ? { id:uid(), type:'tone', x, y, p:{ tone:'bass' } } : { id:uid(), type:'fx', x, y, p:{ fx:v, amount:v.startsWith('dx:') || v === 'text' ? 1 : 0.6, ...(v === 'text' ? { text:'your text', outline:true } : {}) } };
     G.nodes.push(n); sel = { n:n.id }; if (playing && v === 'tone') nodeAudio(n);
     after();
     if (isCtrl(n)) { camUp(); hint('Wire its control out into an effect\'s amount in, or a clip\'s sound in or video in.'); }
-    if (n.type === 'fx') hint('Wire a picture into the ' + FX[v][1] + '\'s picture in, and its video out on to the Output or further.');
+    if (n.p.fx === 'text') { const l = linksTo('out', 'v')[0]; if (l) { connect(l.from, 'v', n.id, 'v'); connect(n.id, 'v', 'out', 'v'); after(); } hint('Type in the box below. The text is laid over what you were seeing; tap a wire to change that.'); }
+    else if (n.type === 'fx') hint('Wire a picture into the ' + FX[v][1] + '\'s picture in, and its video out on to the Output or further.');
   };
 
   // ---------- open / close ----------
