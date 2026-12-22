@@ -417,6 +417,13 @@
     background-size:cover; background-position:center; position:relative; overflow:hidden; white-space:nowrap; }
   .nh::before { content:''; position:absolute; inset:0; background:rgba(10,10,14,.62); }
   .nh span { position:relative; overflow:hidden; text-overflow:ellipsis; }
+  .nrow.meter { gap:6px; justify-content:flex-start; }
+  .nrow.meter .nmv { width:58px; flex:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .nrow.meter b { flex:1; height:7px; border-radius:4px; background:#2a2a33; overflow:hidden; }
+  .nrow.meter b i { display:block; height:100%; width:0; background:#3ddc84; transition:width .08s; }
+  .nnode.ctrl .nh { background:linear-gradient(90deg,#1d5c3c,#1b2a24) !important; }
+  .nnode.ctrl .port.out.a { background:#3ddc84; }
+  .nnode.ctrl .nrow.band select { max-width:104px; }
   .nrow.band { justify-content:flex-end; gap:5px; height:26px; white-space:nowrap; }
   .nrow.band select { font-size:10.5px; padding:2px 18px 2px 6px; width:auto; height:20px; background-position:right 4px center; }
   .nrow { position:relative; height:24px; display:flex; align-items:center; justify-content:space-between; padding:0 12px; font-size:10px; color:#9a9aa8; }
@@ -472,7 +479,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 94 · wires light up</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 95 · face + hand nodes</p>
 </div>
 
 
@@ -667,7 +674,7 @@
     <button id="nmrst" title="Back to the start, fresh picture">⏮</button>
     <span id="nmtime">0:00</span>
     <label class="btnlike" title="Add videos, photos or sounds as nodes">＋ Clip<input type="file" id="nmadd" accept="video/*,image/*,audio/*" multiple hidden></label>
-    <select id="nmnew" title="Add a tone or an effect node"><option value="">＋ Node</option><option value="tone">∿ test tone</option><optgroup label="effects"><option value="sort">▤ pixel sort</option><option value="rgb">🌈 RGB split</option><option value="crunch">▦ video crunch</option><option value="bleed">≋ colour bleed</option><option value="tear">⚡ tear</option><option value="vhs">📼 VHS</option><option value="corrupt">▚ block corrupt</option></optgroup><optgroup label="looks"><option value="dx:gothic">Southern gothic</option><option value="dx:film">classic film</option><option value="dx:noir">noir</option><option value="dx:dream">dreamy</option><option value="dx:wetplate">wet plate</option><option value="dx:tintype">tintype</option><option value="dx:dag">daguerreotype</option><option value="dx:riso">risograph</option><option value="dx:xerox">photocopy zine</option><option value="dx:bleach">bleach bypass</option></optgroup></select>
+    <select id="nmnew" title="Add a tone or an effect node"><option value="">＋ Node</option><option value="tone">∿ test tone</option><optgroup label="effects"><option value="sort">▤ pixel sort</option><option value="rgb">🌈 RGB split</option><option value="crunch">▦ video crunch</option><option value="bleed">≋ colour bleed</option><option value="tear">⚡ tear</option><option value="vhs">📼 VHS</option><option value="corrupt">▚ block corrupt</option></optgroup><optgroup label="controls (camera)"><option value="face">🙂 face expression</option><option value="hand">✋ hand</option></optgroup><optgroup label="looks"><option value="dx:gothic">Southern gothic</option><option value="dx:film">classic film</option><option value="dx:noir">noir</option><option value="dx:dream">dreamy</option><option value="dx:wetplate">wet plate</option><option value="dx:tintype">tintype</option><option value="dx:dag">daguerreotype</option><option value="dx:riso">risograph</option><option value="dx:xerox">photocopy zine</option><option value="dx:bleach">bleach bypass</option></optgroup></select>
     <button id="nmrec" title="Render what the output shows, with its sound">● Render</button>
   </div>
   <div id="nmg"><div id="nmtip" hidden></div><div id="nmworld"><svg id="nmwires" width="1" height="1"></svg></div></div>
@@ -6463,8 +6470,8 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
   const cvn = $('nmc'), g2 = cvn.getContext('webgl2', { preserveDrawingBuffer:true, antialias:false });
   const world = $('nmworld'), wires = $('nmwires'), graph = $('nmg');
   const NW = 156, NWO = 124, HEAD = 28, ROW = 24, MW_ = 192, MH_ = 144, BLK = 8, GW_ = MW_ / BLK, GH_ = MH_ / BLK, RANGE = 6;
-  const PORTS = { fx:{ in:['v', 'a'], out:['v'] }, video:{ in:['v', 'a'], out:['v', 'a'] }, image:{ in:['v'], out:['v'] }, audio:{ in:['a'], out:['a'] }, tone:{ in:['a'], out:['a'] }, out:{ in:['v', 'a'], out:[] } };
-  const ICON = { video:'🎞', image:'🖼', audio:'🎵', tone:'∿', out:'📺' };
+  const PORTS = { face:{ in:[], out:['a'] }, hand:{ in:[], out:['a'] }, fx:{ in:['v', 'a'], out:['v'] }, video:{ in:['v', 'a'], out:['v', 'a'] }, image:{ in:['v'], out:['v'] }, audio:{ in:['a'], out:['a'] }, tone:{ in:['a'], out:['a'] }, out:{ in:['v', 'a'], out:[] } };
+  const ICON = { video:'🎞', image:'🖼', audio:'🎵', tone:'∿', out:'📺', face:'🙂', hand:'✋' };
   const FX = { 'dx:gothic':['🥀', 'Southern gothic'], 'dx:film':['🎞', 'classic film'], 'dx:noir':['🕶', 'noir'], 'dx:dream':['☁️', 'dreamy'],
     'dx:wetplate':['🧪', 'wet plate'], 'dx:tintype':['🟫', 'tintype'], 'dx:dag':['🪞', 'daguerreotype'], 'dx:riso':['🖨', 'risograph'],
     'dx:xerox':['📠', 'photocopy zine'], 'dx:bleach':['🧴', 'bleach bypass'],
@@ -6664,8 +6671,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
   function pushOf(n, now) {
     const r = rt(n), a = r.au, f = new Uint8Array(GW_ * GH_ * 4);
     for (let k = 0; k < f.length; k += 4) { f[k] = f[k + 1] = 128; f[k + 3] = 255; }
-    if (!a || !a.an) return f;
-    if ((n.p.band || 'all') !== 'all') {                  // one part of the sound shoves the whole picture
+    if (isCtrl(n) || (a && a.an && (n.p.band || 'all') !== 'all')) {                  // one part of the sound shoves the whole picture
       const v = bandVal(n), t = now / 1000, beat = n.p.band === 'beats';
       for (let by = 0; by < GH_; by++) { const dir = Math.sin(by * 0.8 + t * 0.7) > 0 ? 1 : -1;
         for (let bx = 0; bx < GW_; bx++) { const k = (by * GW_ + bx) * 4;
@@ -6673,6 +6679,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
           f[k] = 128 + dx; f[k + 1] = 128 + dy; f[k + 2] = Math.min(255, v * 140); } }
       return f;
     }
+    if (!a || !a.an) return f;
     spec(a);
     const hz = actx.sampleRate / 2 / a.fb.length, t = now / 1000;
     let low = 0; for (let i = 1; i < 8; i++) low += a.fb[i]; low /= 7 * 255;
@@ -6688,11 +6695,103 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     }
     return f;
   }
+  // ---- face and hand nodes: the front camera, read by MediaPipe in workers; each node turns one thing into 0–1
+  const isCtrl = n => n && (n.type === 'face' || n.type === 'hand');
+  const wcol = (from, fp) => fp === 'v' ? '#ff2e88' : isCtrl(node(from)) ? '#3ddc84' : '#ffd23f';   // picture / control / sound
+  const avg = (bs, a, b) => ((bs[a] || 0) + (bs[b] || 0)) / 2;
+  const FACE = {
+    smile:['smile', (b) => avg(b, 'mouthSmileLeft', 'mouthSmileRight') * 1.25],
+    open:['mouth open', (b) => (b.jawOpen || 0) * 1.4],
+    browsup:['brows up', (b) => Math.max(b.browInnerUp || 0, avg(b, 'browOuterUpLeft', 'browOuterUpRight')) * 1.6],
+    browsdown:['brows down', (b) => avg(b, 'browDownLeft', 'browDownRight') * 2],
+    blink:['eyes shut', (b) => avg(b, 'eyeBlinkLeft', 'eyeBlinkRight') * 1.2],
+    wide:['eyes wide', (b) => avg(b, 'eyeWideLeft', 'eyeWideRight') * 2.2],
+    pucker:['pucker', (b) => (b.mouthPucker || 0) * 1.3],
+    puff:['cheek puff', (b) => (b.cheekPuff || 0) * 1.6],
+    sad:['sad mouth', (b) => avg(b, 'mouthFrownLeft', 'mouthFrownRight') * 2.2],
+    left:['look left', (b, l) => l.nose ? ((l.nose[0] - (l.rCheek[0] + l.lCheek[0]) / 2) / Math.max(0.01, l.lCheek[0] - l.rCheek[0])) * 3.5 : 0],
+    right:['look right', (b, l) => l.nose ? -((l.nose[0] - (l.rCheek[0] + l.lCheek[0]) / 2) / Math.max(0.01, l.lCheek[0] - l.rCheek[0])) * 3.5 : 0],
+    tilt:['head tilt', (b, l) => l.rEye ? Math.abs(Math.atan2(l.lEye[1] - l.rEye[1], l.lEye[0] - l.rEye[0])) * 2.5 : 0],
+    near:['face near', (b, l) => l.chin ? (Math.abs(l.chin[1] - l.top[1]) - 0.25) / 0.5 : 0],
+  };
+  const D2 = (L, a, b) => Math.hypot(L[a][0] - L[b][0], L[a][1] - L[b][1]);
+  const GEST = g => (h) => h.gesture === g ? Math.min(1, h.score * 1.3) : 0;
+  const HAND = {
+    pinch:['pinch', (h, L) => 1 - (D2(L, 4, 8) / (D2(L, 0, 9) || 0.1) - 0.15) / 0.75],
+    open:['open hand', (h, L) => ([8, 12, 16, 20].reduce((s, i) => s + D2(L, 0, i), 0) / 4 / (D2(L, 0, 9) || 0.1) - 1) / 0.9],
+    fist:['fist', (h, L) => 1 - ([8, 12, 16, 20].reduce((s, i) => s + D2(L, 0, i), 0) / 4 / (D2(L, 0, 9) || 0.1) - 0.9) / 0.8],
+    high:['hand height', (h, L) => (0.85 - L[9][1]) / 0.7],
+    side:['left ↔ right', (h, L) => (0.85 - L[9][0]) / 0.7],          // the camera sees you mirrored: your right is its left
+    near:['hand near', (h, L) => (D2(L, 0, 9) - 0.08) / 0.25],
+    up:['👍 thumbs up', GEST('Thumb_Up')], down:['👎 thumbs down', GEST('Thumb_Down')], peace:['✌️ victory', GEST('Victory')],
+    point:['☝️ pointing up', GEST('Pointing_Up')], rock:['🤟 love you', GEST('ILoveYou')], palm:['✋ open palm', GEST('Open_Palm')], cfist:['✊ fist (gesture)', GEST('Closed_Fist')],
+  };
+  const CTRLS = { face:FACE, hand:HAND }, CDEF = { face:'smile', hand:'pinch' };
+  const CAM = { stream:null, v:null, cv:document.createElement('canvas'), w:{}, st:{}, busy:{}, sent:{}, res:{}, at:{} };
+  const ctrlNeeds = () => new Set(G.nodes.filter(isCtrl).map(n => n.type));
+  async function camUp() {
+    const need = ctrlNeeds(); if (!need.size || !on) return;
+    for (const k of need) if (!CAM.w[k]) {
+      CAM.st[k] = 'loading';
+      try { CAM.w[k] = new Worker(k === 'face' ? 'vendor/face-worker.js' : 'vendor/hands-worker.js', { type:'module' }); }
+      catch (e) { CAM.st[k] = 'error'; continue; }
+      CAM.w[k].onmessage = e => { const d = e.data; if (d.ready) { CAM.st[k] = 'ready'; return; } CAM.busy[k] = false;
+        if (d.error) { if (!d.t) CAM.st[k] = 'error'; return; } CAM.res[k] = d; if (d.face || d.hand) CAM.at[k] = performance.now(); };
+      CAM.w[k].onerror = () => { CAM.st[k] = 'error'; };
+    }
+    if (CAM.stream || CAM.opening) return;                // one camera, even if asked twice at once
+    CAM.opening = true;
+    try {
+      CAM.stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'user', width:{ ideal:640 }, height:{ ideal:480 } }, audio:false });
+      if (!on) { camDown(); return; }
+      const v = CAM.v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.srcObject = CAM.stream;
+      document.body.appendChild(v); await v.play().catch(() => {});
+    } catch (e) { CAM.stream = null; hint('Face and hand nodes need the camera: ' + (e.name === 'NotAllowedError' ? 'allow it in the browser settings.' : e.message), true); }
+    finally { CAM.opening = false; }
+  }
+  function camDown() {
+    if (CAM.stream) CAM.stream.getTracks().forEach(t => t.stop()); CAM.stream = null;
+    if (CAM.v) { CAM.v.srcObject = null; CAM.v.remove(); CAM.v = null; }
+  }
+  function camSend(now) {                                 // a small frame to each tracker that's free, ~12 a second
+    const v = CAM.v; if (!v || !v.videoWidth) return;
+    for (const k of ctrlNeeds()) {
+      if (CAM.st[k] !== 'ready' || (CAM.busy[k] && now - CAM.sent[k] < 2500) || now - (CAM.sent[k] || 0) < 80) continue;
+      const sc = 320 / Math.max(v.videoWidth, v.videoHeight), w = Math.round(v.videoWidth * sc), h = Math.round(v.videoHeight * sc);
+      if (CAM.cv.width !== w || CAM.cv.height !== h) { CAM.cv.width = w; CAM.cv.height = h; }
+      CAM.cv.getContext('2d').drawImage(v, 0, 0, w, h);
+      CAM.busy[k] = true; CAM.sent[k] = now;
+      createImageBitmap(CAM.cv).then(b => CAM.w[k].postMessage({ bitmap:b, t:now }, [b])).catch(() => { CAM.busy[k] = false; });
+    }
+  }
+  function ctrlRaw(n) {
+    const k = n.type, r = CAM.res[k], fresh = r && performance.now() - (CAM.at[k] || 0) < 400;
+    if (!fresh) return 0;
+    const opt = CTRLS[k][n.p.band] || CTRLS[k][CDEF[k]];
+    try { return k === 'face' ? opt[1](r.bs || {}, r.lm || {}) : r.lm ? opt[1](r, r.lm) : 0; } catch (e) { return 0; }
+  }
+  function ctrlVal(n) {                                   // smoothed, scaled by sensitivity, optionally flipped
+    const r = rt(n), now = performance.now();
+    if (r.cvT && now - r.cvT < 12) return r.cv;
+    const dt = Math.min(0.2, (now - (r.cvT || now)) / 1000); r.cvT = now;
+    let v = c01(ctrlRaw(n) * (n.p.sens ?? 1)); if (n.p.inv) v = 1 - v;
+    const k = 1 - Math.exp(-dt * (v > (r.cv || 0) ? 18 : 7));
+    return r.cv = (r.cv || 0) + (v - (r.cv || 0)) * k;
+  }
+  function ctrlStatus(n) {
+    const k = n.type;
+    if (!CAM.stream) return 'no camera';
+    if (CAM.st[k] === 'loading' || !CAM.st[k]) return 'loading…';
+    if (CAM.st[k] === 'error') return 'tracker failed';
+    if (performance.now() - (CAM.at[k] || 0) > 400) return k === 'face' ? 'no face' : 'no hand';
+    return Math.round(ctrlVal(n) * 100) + '%';
+  }
   // which part of a node's sound drives what it's wired to
   const BANDS = { all:['loudness', 0, 0], sub:['sub', 25, 70], bass:['bass', 60, 250], mids:['mids', 250, 2000], treble:['treble', 2000, 8000], air:['air', 8000, 18000], beats:['beats', 40, 160] };
-  const bandName = n => (BANDS[n.p.band || 'all'] || BANDS.all)[0];
+  const bandName = n => isCtrl(n) ? (CTRLS[n.type][n.p.band] || CTRLS[n.type][CDEF[n.type]])[0] : (BANDS[n.p.band || 'all'] || BANDS.all)[0];
   function spec(a) { if (a.specStep !== stepN) { a.an.getByteFrequencyData(a.fb); a.specStep = stepN; } return a.fb; }
   function bandVal(n) {                                   // 0–1, self-levelling so quiet bands still move things
+    if (isCtrl(n)) return ctrlVal(n);
     const a = rt(n).au; if (!a || !a.an) return 0;
     if (a.bvStep === stepN) return a.bv; a.bvStep = stepN;
     const b = n.p.band || 'all';
@@ -6858,6 +6957,10 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     }
     else if (!playing && now - lastStep > 250) { lastStep = now; for (const n of order()) { if (isFx(n)) fxStep(n, rt(n), now); else uploadRaw(n, rt(n)); } }   // paused: keep the stills fresh
     if (!playing) show();
+    if (CAM.stream) { camSend(now);
+      for (const n of G.nodes) if (isCtrl(n)) { const el = world.querySelector(`.nnode[data-id="${n.id}"]`); if (!el) continue;
+        const st = ctrlStatus(n), v = /%$/.test(st) ? ctrlVal(n) : 0; el.querySelector('.nmv').textContent = st; el.querySelector('.nrow.meter i').style.width = (v * 100).toFixed(1) + '%'; } }
+    else if (G.nodes.some(isCtrl)) for (const el of world.querySelectorAll('.nnode.ctrl .nmv')) el.textContent = 'no camera';
     if (playing && now - (wd || 0) > 500) { wd = now; watchdog(now); syncBufs(); }
     const tm = clock();
     $('nmtime').textContent = rec ? `● ${Math.round(Math.min(1, (now - t0) / 1000 / recEnd) * 100)}%` : fmtS(tm);
@@ -7021,22 +7124,24 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
         if (el) el.remove();
         el = document.createElement('div'); el.className = 'nnode' + (n.type === 'out' ? ' out' : ''); el.dataset.id = n.id; el.dataset.k = k;
         let h = `<div class="nh"><span>${ICON[k] || ''} ${n.type === 'out' ? 'Output' : ''}</span></div>`;
+        if (isCtrl(n)) el.classList.add('ctrl');
         for (const p of ['v', 'a']) {
+          if (p === 'v' && isCtrl(n)) { h += `<div class="nrow meter"><span class="nmv"></span><b><i></i></b></div>`; continue; }
           const i = P.in.includes(p), o = P.out.includes(p);
-          h += `<div class="nrow">${i ? `<span class="port in ${p}" data-p="${p}"></span><span>${n.type === 'out' ? LBL.out[p] : isFx(n) ? LBL.fx[p] : LBL.in[p]}</span>` : '<span></span>'}${o ? `<span>${LBL.o[p]}</span><span class="port out ${p}" data-p="${p}"></span>` : ''}</div>`;
+          h += `<div class="nrow">${i ? `<span class="port in ${p}" data-p="${p}"></span><span>${n.type === 'out' ? LBL.out[p] : isFx(n) ? LBL.fx[p] : LBL.in[p]}</span>` : '<span></span>'}${o ? `<span>${isCtrl(n) ? 'control out' : LBL.o[p]}</span><span class="port out ${p}" data-p="${p}"></span>` : ''}</div>`;
         }
-        if (P.out.includes('a')) h += `<div class="nrow band"><span>moshes with</span><select data-band>${Object.entries(BANDS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></div>`;
+        if (P.out.includes('a')) h += `<div class="nrow band"><span>${isCtrl(n) ? 'reads' : 'moshes with'}</span><select data-band>${Object.entries(isCtrl(n) ? CTRLS[n.type] : BANDS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></div>`;
         el.innerHTML = h; world.appendChild(el);
         const bs = el.querySelector('select[data-band]');
         if (bs) bs.onchange = () => { const m = node(el.dataset.id); m.p.band = bs.value; save(); draw(); };
       }
       el.style.left = n.x + 'px'; el.style.top = n.y + 'px';
-      const bsel = el.querySelector('select[data-band]'); if (bsel && document.activeElement !== bsel) bsel.value = n.p.band || 'all';
+      const bsel = el.querySelector('select[data-band]'); if (bsel && document.activeElement !== bsel) bsel.value = n.p.band || (isCtrl(n) ? CDEF[n.type] : 'all');
       el.classList.toggle('sel', sel && sel.n === n.id);
       const s = n.src && SRC[n.src];
       if (isFx(n)) el.querySelector('.nh').style.background = 'linear-gradient(90deg,#4b2a7a,#2a1d40)';
       if (n.type !== 'out') {
-        el.querySelector('.nh span').textContent = isFx(n) ? FX[n.p.fx].join(' ') : `${ICON[k]} ${n.type === 'tone' ? 'Tone · ' + (n.p.tone || 'bass') : s ? s.name : '?'}`;
+        el.querySelector('.nh span').textContent = isCtrl(n) ? (n.type === 'face' ? '🙂 Face' : '✋ Hand') : isFx(n) ? FX[n.p.fx].join(' ') : `${ICON[k]} ${n.type === 'tone' ? 'Tone · ' + (n.p.tone || 'bass') : s ? s.name : '?'}`;
         el.querySelector('.nh').style.backgroundImage = s && s.thumb ? `url(${s.thumb})` : '';
       }
     }
@@ -7047,7 +7152,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
       const a = node(l.from), b = node(l.to); if (!a || !b) return;
       const [x1, y1] = portXY(a, 'out', l.fp), [x2, y2] = portXY(b, 'in', l.tp), dx = Math.max(40, Math.abs(x2 - x1) / 2);
       const d = a === b ? `M${x1},${y1} C${x1 + 50},${y1 - 70} ${x2 - 50},${y2 - 70} ${x2},${y2}` : `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`;
-      const col = l.fp === 'v' ? '#ff2e88' : '#ffd23f', on2 = sel && sel.l === i;
+      const col = wcol(l.from, l.fp), on2 = sel && sel.l === i;
       svg += `<path class="w${on2 ? ' sel' : ''}" d="${d}" stroke="${col}" ${l.fp !== l.tp ? 'stroke-dasharray="7 5"' : ''}/><path class="hit" data-l="${i}" d="${d}"/>`;
     });
     const nowT = performance.now();
@@ -7065,7 +7170,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     wires.innerHTML = svg;
     inspector();
   }
-  const nm = id => { const n = node(id); return !n ? '?' : n.type === 'out' ? 'Output' : n.type === 'tone' ? 'the tone' : isFx(n) ? 'the ' + FX[n.p.fx][1] : SRC[n.src] ? SRC[n.src].name : '?'; };
+  const nm = id => { const n = node(id); return !n ? '?' : n.type === 'face' ? 'your face' : n.type === 'hand' ? 'your hand' : n.type === 'out' ? 'Output' : n.type === 'tone' ? 'the tone' : isFx(n) ? 'the ' + FX[n.p.fx][1] : SRC[n.src] ? SRC[n.src].name : '?'; };
   function meaning(l) {
     const A = nm(l.from), B = nm(l.to);
     if (l.to === 'out') return l.tp === 'v' ? `you see ${A}` : `you hear ${A}`;
@@ -7087,9 +7192,18 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     }
     const n = sel && sel.n && node(sel.n);
     if (!n) {
-      const rs = G.links.map(l => `<li><i style="background:${l.fp === 'v' ? '#ff2e88' : '#ffd23f'}"></i>${meaning(l)}</li>`).join('');
+      const rs = G.links.map(l => `<li><i style="background:${wcol(l.from, l.fp)}"></i>${meaning(l)}</li>`).join('');
       box.innerHTML = `<h3>Routes</h3>${rs ? `<ul class="routes">${rs}</ul>` : ''}<p class="note">Drag from an output dot to an input dot to wire them. Pink = picture, yellow = sound; dashed wires cross from one to the other. Drag a wire off an input to unplug it. Tap a node or wire for its settings. <a href="#" id="nmclassic" style="color:var(--acc2)">Classic video mosh</a></p>`;
       $('nmclassic').onclick = e => { e.preventDefault(); exit(true); };
+      return;
+    }
+    if (isCtrl(n)) {
+      box.innerHTML = `<h3>${n.type === 'face' ? '🙂 Face' : '✋ Hand'} · ${bandName(n)}</h3><div class="sliders">${slider('sens', 'sensitivity', n.p.sens ?? 1, 0.3, 4, 0.01, v => (+v).toFixed(2) + '×')}</div>
+        <div class="row"><button id="nminv" class="${n.p.inv ? 'on' : ''}" title="High when you do it less">⇅ Flip</button><button id="nmdel">🗑 Delete node</button></div>
+        <p class="note">Uses the front camera (only to read your ${n.type}; it isn't recorded). Pick what it reads on the node, then wire its <b>control out</b> into an effect's <b>amount in</b>, a clip's <b>sound in</b> (glitches that sound) or <b>video in</b> (pushes those pixels). The green bar shows what it's reading: raise <b>sensitivity</b> if it barely moves.</p>`;
+      box.querySelectorAll('input[type=range]').forEach(el => { fillRange(el); el.oninput = () => { n.p.sens = +el.value; el.nextElementSibling.textContent = (+el.value).toFixed(2) + '×'; fillRange(el); save(); }; });
+      $('nminv').onclick = () => { n.p.inv = !n.p.inv; save(); inspector(); };
+      $('nmdel').onclick = () => { G.nodes = G.nodes.filter(x => x !== n); G.links = G.links.filter(l => l.from !== n.id && l.to !== n.id); dropRT(n.id); sel = null; after(); if (!ctrlNeeds().size) camDown(); };
       return;
     }
     if (isFx(n)) {
@@ -7210,7 +7324,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     if (wireDrag) {
       const ip = nearIn(e), [x1, y1] = wireDrag.from, [x2, y2] = wpt(e), dx = Math.max(40, Math.abs(x2 - x1) / 2);
       world.querySelectorAll('.port.hot').forEach(x => x.classList.remove('hot', 'no')); $('nmtip').hidden = true;
-      const col = wireDrag.fp === 'v' ? '#ff2e88' : '#ffd23f';
+      const col = wcol(wireDrag.src, wireDrag.fp);
       if (ip) {
         const to = ip.closest('.nnode').dataset.id, tp = ip.dataset.p;
         if (connect(wireDrag.src, wireDrag.fp, to, tp)) {
@@ -7245,9 +7359,10 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
   };
   $('nmnew').onchange = () => {
     const v = $('nmnew').value; $('nmnew').value = ''; if (!v) return;
-    const [x, y] = spot(), n = v === 'tone' ? { id:uid(), type:'tone', x, y, p:{ tone:'bass' } } : { id:uid(), type:'fx', x, y, p:{ fx:v, amount:v.startsWith('dx:') ? 1 : 0.6 } };
+    const [x, y] = spot(), n = v === 'face' || v === 'hand' ? { id:uid(), type:v, x, y, p:{ band:CDEF[v], sens:1 } } : v === 'tone' ? { id:uid(), type:'tone', x, y, p:{ tone:'bass' } } : { id:uid(), type:'fx', x, y, p:{ fx:v, amount:v.startsWith('dx:') ? 1 : 0.6 } };
     G.nodes.push(n); sel = { n:n.id }; if (playing && v === 'tone') nodeAudio(n);
     after();
+    if (isCtrl(n)) { camUp(); hint('Wire its control out into an effect\'s amount in, or a clip\'s sound in or video in.'); }
     if (n.type === 'fx') hint('Wire a picture into the ' + FX[v][1] + '\'s picture in, and its video out on to the Output or further.');
   };
 
@@ -7260,12 +7375,13 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     $('start').classList.add('hide'); $('nm').classList.remove('hide');
     if (!loaded) { loaded = true; await load(); }
     $('nmfps').value = G.fps || 30;
+    camUp();
     draw(); hintNow();
     cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
   }
   function exit(classic) {
     if (rec) rec.stop();
-    pause(); on = false; cancelAnimationFrame(raf);
+    pause(); on = false; cancelAnimationFrame(raf); camDown();
     try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) {}
     $('nm').classList.add('hide');
     if (classic) $('vsetup').classList.remove('hide'); else $('start').classList.remove('hide');
@@ -7274,7 +7390,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
   document.addEventListener('visibilitychange', () => { if (on && playing && !document.hidden) { if (actx) actx.resume(); startEls(); } });
   $('nmmenu').onclick = () => exit(false);
   $('vid').onclick = open;
-  window.__nm = { get videoSyncs() { return videoSyncs; }, get bufStarts() { return bufStarts; }, bandVal, get stalls() { return stalls; }, get master() { return master; }, get actx() { return actx; }, get stepN() { return stepN; }, get RT2() { return RT; }, get G() { return G; }, RT, SRC, connect, after, play, pause, restart, get playing() { return playing; }, motionOf, node, meaning };
+  window.__nm = { CAM, get videoSyncs() { return videoSyncs; }, get bufStarts() { return bufStarts; }, bandVal, get stalls() { return stalls; }, get master() { return master; }, get actx() { return actx; }, get stepN() { return stepN; }, get RT2() { return RT; }, get G() { return G; }, RT, SRC, connect, after, play, pause, restart, get playing() { return playing; }, motionOf, node, meaning };
 })();
 })();
 </script>

@@ -95,6 +95,15 @@ the smears are chunkier. Renders are recorded at the same rate (60 records at 30
 a clip, a moshed clip or another effect), a **video out**, and an **amount in**: wire a sound into it and the effect follows
 the loudness, or a video and it follows the motion (the slider is then the maximum). Effects chain in any order and their
 output can mosh other clips too. Pixel sort keeps its streaks between frames (**persist**).
+**Control nodes** (**＋ Node → controls**) read you through the front camera (nothing is recorded):
+**🙂 Face** reads smile, mouth open, brows up, brows down, eyes shut, eyes wide, pucker, cheek puff, sad mouth, look
+left, look right, head tilt or face near; **✋ Hand** reads pinch, open hand, fist, hand height, left ↔ right, hand near,
+or a gesture (thumbs up, thumbs down, victory, pointing up, love-you, open palm, fist). Pick what it reads on the node; a
+green bar shows the live value. Its green **control out** wires anywhere a sound out can: an effect's **amount in** (smile
+to turn up the RGB split), a clip's **sound in** (glitch a sound by opening your mouth) or **video in** (push the pixels with
+your hand). **sensitivity** scales it and **⇅ Flip** turns it upside down. Face tracking is MediaPipe's face landmarker
+(`vendor/mediapipe/face_landmarker.task`, Apache 2.0), run in `vendor/face-worker.js`.
+
 The **looks** from Double exposure are effect nodes too (**＋ Node → looks**): Southern gothic, classic film, noir, dreamy,
 wet plate, tintype, daguerreotype, risograph, photocopy zine and bleach bypass, each with its tone, contrast, grain,
 vignette and plate marks. **amount** blends from the original picture (0) to the full look (100%), and the amount in
