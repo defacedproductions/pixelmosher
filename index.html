@@ -464,7 +464,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 89 · sound bands</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 90 · iPhone video fix</p>
 </div>
 
 
@@ -6536,6 +6536,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     const k = kindN(n);
     if (k === 'video' || k === 'audio') {
       const el = document.createElement(k); el.src = SRC[n.src].url; el.loop = true; el.playsInline = true; el.setAttribute('playsinline', ''); el.preload = 'auto';
+      el.muted = true; el.setAttribute('muted', '');   // sound comes from a decoded copy (below), kept in step with the picture
       document.body.appendChild(el); r.el = el;
     }
     if (k === 'image') { const im = new Image(); im.src = SRC[n.src].url; r.img = im; }
@@ -6545,7 +6546,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
   function dropRT(id) {
     const r = RT[id]; if (!r) return;
     if (r.el) { r.el.pause(); r.el.removeAttribute('src'); r.el.load(); r.el.remove(); }
-    if (r.au) { try { r.au.bus.disconnect(); } catch (e) {} if (r.au.oscs) r.au.oscs.forEach(o => { try { o.stop(); } catch (e) {} }); }
+    if (r.au) { stopBuf(r.au); try { r.au.bus.disconnect(); } catch (e) {} if (r.au.oscs) r.au.oscs.forEach(o => { try { o.stop(); } catch (e) {} }); }
     for (const f of r.fb || []) { g2.deleteTexture(f.t); g2.deleteFramebuffer(f.f); }
     for (const t of [r.raw, r.flowT, r.aflowT]) t && g2.deleteTexture(t);
     delete RT[id];
@@ -6800,7 +6801,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     }
     else if (!playing && now - lastStep > 250) { lastStep = now; for (const n of order()) { if (isFx(n)) fxStep(n, rt(n), now); else uploadRaw(n, rt(n)); } }   // paused: keep the stills fresh
     if (!playing) show();
-    if (playing && now - (wd || 0) > 500) { wd = now; watchdog(now); }
+    if (playing && now - (wd || 0) > 500) { wd = now; watchdog(now); syncBufs(); }
     const tm = clock();
     $('nmtime').textContent = rec ? `● ${Math.round(Math.min(1, (now - t0) / 1000 / recEnd) * 100)}%` : fmtS(tm);
     if (rec && (now - t0) / 1000 >= recEnd) rec.stop();
@@ -6841,7 +6842,16 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
       const T = TONES[n.p.tone || 'bass'] || TONES.bass; src = ctx.createGain(); src.gain.value = T.gain; a.oscs = [];
       let into = src; if (T.lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = T.lp; f.connect(src); into = f; }
       for (const [hz, type, gn] of T.parts) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = hz; g.gain.value = gn; o.connect(g); g.connect(into); o.start(); a.oscs.push(o); }
-    } else { try { src = ctx.createMediaElementSource(r.el); } catch (e) { return null; } }
+    } else {
+      src = ctx.createGain();                             // the clip's sound, decoded and played by the audio engine
+      const S_ = SRC[n.src];
+      S_.dec = S_.dec || fetch(S_.url).then(x => x.arrayBuffer()).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)));
+      S_.dec.then(buf => { a.buf = buf; if (playing && RT[n.id] === r) startBuf(r); },
+        () => {                                           // the phone can't decode it: fall back to the element's own sound
+          if (r.el.audioTracks && !r.el.audioTracks.length) return;   // (Safari can tell) no sound in it: stay muted
+          try { r.el.muted = false; ctx.createMediaElementSource(r.el).connect(src); a.viaEl = true; } catch (e) {}
+        });
+    }
     a.vol = ctx.createGain(); a.vol.gain.value = 0;
     a.src = src;
     if (gP && window.AudioWorkletNode) { try { a.gl = new AudioWorkletNode(ctx, 'glitch', { outputChannelCount:[2] }); src.connect(a.gl); a.gl.connect(a.vol); } catch (e) { src.connect(a.vol); } }
@@ -6850,6 +6860,22 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     a.an = ctx.createAnalyser(); a.an.fftSize = 2048; a.fb = new Uint8Array(a.an.frequencyBinCount); a.td = new Float32Array(a.an.fftSize);
     a.bus.connect(a.an);
     return a;
+  }
+  function startBuf(r) {
+    const a = r.au; if (!a || !a.buf) return; stopBuf(a);
+    const b = actx.createBufferSource(); b.buffer = a.buf; b.loop = true;
+    const off = (r.el ? r.el.currentTime : 0) % a.buf.duration;
+    b.connect(a.src); b.start(0, off); a.bs = b; a.t0 = actx.currentTime - off;
+  }
+  function stopBuf(a) { if (a && a.bs) { try { a.bs.stop(); a.bs.disconnect(); } catch (e) {} a.bs = null; } }
+  function syncBufs() {                                   // keep each sound with its picture (and start any that were waiting)
+    for (const r of Object.values(RT)) {
+      const a = r.au; if (!a || !a.buf || !r.el) continue;
+      if (!a.bs) { if (!r.el.paused) startBuf(r); continue; }
+      const d = a.buf.duration, pos = (actx.currentTime - a.t0) % d, want = r.el.currentTime % d;
+      let off = Math.abs(pos - want); off = Math.min(off, d - off);
+      if (off > 0.15) startBuf(r);
+    }
   }
   function rewire() {                                     // which buses reach the Output's sound in
     if (!master) return;
@@ -6878,11 +6904,12 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     audioUp(); if (actx.state !== 'running') actx.resume();
     for (const n of G.nodes) { rt(n); nodeAudio(n); }
     playing = true; rewire(); startEls();
+    for (const r of Object.values(RT)) if (r.au && r.au.buf) startBuf(r);
     $('nmplay').textContent = '❚❚';
     workletReady().then(upgradeGlitch);                  // the glitch processor may still be loading the first time
   }
   function pause() {
-    playing = false; for (const r of Object.values(RT)) if (r.el) r.el.pause();
+    playing = false; for (const r of Object.values(RT)) { if (r.el) r.el.pause(); if (r.au) stopBuf(r.au); }
     rewire(); $('nmplay').textContent = '▶';
   }
   function restart(go) {
