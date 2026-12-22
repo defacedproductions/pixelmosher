@@ -464,7 +464,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 90 · iPhone video fix</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 91 · clean node sound</p>
 </div>
 
 
@@ -6854,34 +6854,44 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     }
     a.vol = ctx.createGain(); a.vol.gain.value = 0;
     a.src = src;
-    if (gP && window.AudioWorkletNode) { try { a.gl = new AudioWorkletNode(ctx, 'glitch', { outputChannelCount:[2] }); src.connect(a.gl); a.gl.connect(a.vol); } catch (e) { src.connect(a.vol); } }
-    else { src.connect(a.vol); a.noGl = true; }
+    src.connect(a.vol); a.viaGl = false;                  // rewire() puts the glitch processor in when it's needed
+    if (gP && window.AudioWorkletNode) { try { a.gl = new AudioWorkletNode(ctx, 'glitch', { outputChannelCount:[2] }); a.gl.connect(a.vol); } catch (e) {} }
+    else a.noGl = true;
     a.bus = ctx.createGain(); a.vol.connect(a.bus);
     a.an = ctx.createAnalyser(); a.an.fftSize = 2048; a.fb = new Uint8Array(a.an.frequencyBinCount); a.td = new Float32Array(a.an.fftSize);
     a.bus.connect(a.an);
     return a;
   }
+  let bufStarts = 0;
   function startBuf(r) {
+    bufStarts++;
     const a = r.au; if (!a || !a.buf) return; stopBuf(a);
     const b = actx.createBufferSource(); b.buffer = a.buf; b.loop = true;
+    if (r.el && isFinite(r.el.duration) && r.el.duration < a.buf.duration) b.loopEnd = r.el.duration;   // loop with the picture
     const off = (r.el ? r.el.currentTime : 0) % a.buf.duration;
     b.connect(a.src); b.start(0, off); a.bs = b; a.t0 = actx.currentTime - off;
   }
   function stopBuf(a) { if (a && a.bs) { try { a.bs.stop(); a.bs.disconnect(); } catch (e) {} a.bs = null; } }
-  function syncBufs() {                                   // keep each sound with its picture (and start any that were waiting)
+  // The sound runs undisturbed; if the picture drifts from it for a while, the picture is moved to the sound
+  // (a jump you don't notice in a mosh, instead of a click in the audio).
+  function syncBufs() {
     for (const r of Object.values(RT)) {
       const a = r.au; if (!a || !a.buf || !r.el) continue;
       if (!a.bs) { if (!r.el.paused) startBuf(r); continue; }
-      const d = a.buf.duration, pos = (actx.currentTime - a.t0) % d, want = r.el.currentTime % d;
+      const d = a.bs.loopEnd || a.buf.duration, pos = (actx.currentTime - a.t0) % d, want = r.el.currentTime % d;
       let off = Math.abs(pos - want); off = Math.min(off, d - off);
-      if (off > 0.15) startBuf(r);
+      a.drift = off > 0.25 ? (a.drift || 0) + 1 : 0;
+      if (a.drift >= 3 && !r.el.seeking) { r.el.currentTime = pos; a.drift = 0; videoSyncs++; }
     }
   }
+  let videoSyncs = 0;
   function rewire() {                                     // which buses reach the Output's sound in
     if (!master) return;
     const heard = new Set(linksTo('out', 'a').map(l => l.from));
     for (const n of G.nodes) {
       const a = RT[n.id] && RT[n.id].au; if (!a) continue;
+      const wantGl = !!a.gl && linksTo(n.id, 'a').length > 0;           // clean path unless its sound in is wired
+      if (wantGl !== !!a.viaGl && a.src) { try { a.src.disconnect(); } catch (e) {} a.src.connect(wantGl ? a.gl : a.vol); a.viaGl = wantGl; }
       const want = heard.has(n.id);
       if (want !== !!a.toMaster) { if (want) a.bus.connect(master); else try { a.bus.disconnect(master); } catch (e) {} a.toMaster = want; }
       a.vol.gain.setTargetAtTime(playing ? (n.p.vol ?? 1) : 0, actx.currentTime, 0.03);
@@ -6890,7 +6900,8 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
   function upgradeGlitch() {
     if (!gP) return;
     for (const r of Object.values(RT)) { const a = r.au; if (!a || !a.noGl) continue;
-      try { const g = new AudioWorkletNode(actx, 'glitch', { outputChannelCount:[2] }); a.src.disconnect(); a.src.connect(g); g.connect(a.vol); a.gl = g; a.noGl = false; } catch (e) {} }
+      try { const g = new AudioWorkletNode(actx, 'glitch', { outputChannelCount:[2] }); g.connect(a.vol); a.gl = g; a.noGl = false; } catch (e) {} }
+    rewire();
   }
   async function workletReady() { for (let i = 0; i < 40 && !gP && actx && actx.audioWorklet; i++) await sleep(50); }
 
@@ -7163,7 +7174,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
   document.addEventListener('visibilitychange', () => { if (on && playing && !document.hidden) { if (actx) actx.resume(); startEls(); } });
   $('nmmenu').onclick = () => exit(false);
   $('vid').onclick = open;
-  window.__nm = { bandVal, get stalls() { return stalls; }, get master() { return master; }, get actx() { return actx; }, get stepN() { return stepN; }, get RT2() { return RT; }, get G() { return G; }, RT, SRC, connect, after, play, pause, restart, get playing() { return playing; }, motionOf, node, meaning };
+  window.__nm = { get videoSyncs() { return videoSyncs; }, get bufStarts() { return bufStarts; }, bandVal, get stalls() { return stalls; }, get master() { return master; }, get actx() { return actx; }, get stepN() { return stepN; }, get RT2() { return RT; }, get G() { return G; }, RT, SRC, connect, after, play, pause, restart, get playing() { return playing; }, motionOf, node, meaning };
 })();
 })();
 </script>
