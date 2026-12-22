@@ -83,7 +83,7 @@ clip, so a quiet hi-hat still moves things, while a band with nothing in it stay
 band is used ("long's bass pushes clean's pixels"). Loudness keeps the original push (bass rows shove, beats shake).
 Several wires into one input add up. A moshed picture's video out carries the *moshed* picture, so chains work: clip 1
 moshes clip 2, and that moshes clip 3. Loops are refused. Pink wires carry pictures, yellow wires sound, dashed wires cross
-from one to the other. Drag from an output dot to an input dot to wire; drag a wire off its input to unplug it; drag nodes
+from one to the other. While you drag a wire, a label above your finger says which input it will land on (green) or why it can't (red), and it snaps to the nearest input within reach, so your thumb doesn't have to cover the dot exactly. A new wire glows and its two dots pulse; a refused one flashes red. Drag from an output dot to an input dot to wire; drag a wire off its input to unplug it; drag nodes
 to move them and the empty background to pan. Tap a wire to see what it does (and remove it); tap a node for its settings:
 **strength**, **bleed**, **push** (sound pushes), **glitch** (sound in), **volume**, **↺ Fresh picture**, **⏸ Hold picture**
 (mosh its first frame instead of the playing video). Clips loop; **▶** plays everything together, **⏮** starts again.

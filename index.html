@@ -425,7 +425,15 @@
   .port::before { content:''; position:absolute; inset:-11px; }
   .port.in { left:-8px; } .port.out { right:-8px; }
   .port.v { background:#ff2e88; } .port.a { background:#ffd23f; }
-  .port.hot { box-shadow:0 0 0 3px #fff; }
+  .port.hot { box-shadow:0 0 0 3px #fff, 0 0 14px 6px rgba(255,255,255,.7); transform:scale(1.5); }
+  .port.hot.no { box-shadow:0 0 0 3px #ff4d4d, 0 0 14px 6px rgba(255,60,60,.7); }
+  .port.pulse { animation:nmpulse .9s ease-out; }
+  @keyframes nmpulse { 0% { box-shadow:0 0 0 0 #fff, 0 0 0 0 rgba(255,255,255,.9); transform:scale(2); } 100% { box-shadow:0 0 0 2px transparent, 0 0 18px 14px rgba(255,255,255,0); transform:scale(1); } }
+  #nmtip { position:absolute; z-index:5; pointer-events:none; transform:translate(-50%, -100%); padding:5px 10px; border-radius:12px; font-size:12px; white-space:nowrap;
+    background:rgba(10,10,14,.92); border:1px solid #444; color:#ddd; }
+  #nmtip.ok { border-color:#3ddc84; color:#3ddc84; } #nmtip.no { border-color:#ff4d4d; color:#ff8080; }
+  #nmwires path.glow { fill:none; pointer-events:none; stroke-linecap:round; }
+  .port { transition:transform .12s; }
   #nmins { flex:0 0 auto; max-height:34vh; overflow:auto; padding:8px 12px 10px; border-top:1px solid var(--line); font-size:12.5px; color:#cfcfd8; }
   #nmins h3 { margin:0 0 6px; font-size:13px; font-weight:normal; color:#fff; }
   #nmins .routes { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:3px; }
@@ -464,7 +472,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 93 · editor iPhone fix</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 94 · wires light up</p>
 </div>
 
 
@@ -662,7 +670,7 @@
     <select id="nmnew" title="Add a tone or an effect node"><option value="">＋ Node</option><option value="tone">∿ test tone</option><optgroup label="effects"><option value="sort">▤ pixel sort</option><option value="rgb">🌈 RGB split</option><option value="crunch">▦ video crunch</option><option value="bleed">≋ colour bleed</option><option value="tear">⚡ tear</option><option value="vhs">📼 VHS</option><option value="corrupt">▚ block corrupt</option></optgroup><optgroup label="looks"><option value="dx:gothic">Southern gothic</option><option value="dx:film">classic film</option><option value="dx:noir">noir</option><option value="dx:dream">dreamy</option><option value="dx:wetplate">wet plate</option><option value="dx:tintype">tintype</option><option value="dx:dag">daguerreotype</option><option value="dx:riso">risograph</option><option value="dx:xerox">photocopy zine</option><option value="dx:bleach">bleach bypass</option></optgroup></select>
     <button id="nmrec" title="Render what the output shows, with its sound">● Render</button>
   </div>
-  <div id="nmg"><div id="nmworld"><svg id="nmwires" width="1" height="1"></svg></div></div>
+  <div id="nmg"><div id="nmtip" hidden></div><div id="nmworld"><svg id="nmwires" width="1" height="1"></svg></div></div>
   <div id="nmins"></div>
 </div>
 <div id="vsetup" class="screen hide">
@@ -7042,8 +7050,18 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
       const col = l.fp === 'v' ? '#ff2e88' : '#ffd23f', on2 = sel && sel.l === i;
       svg += `<path class="w${on2 ? ' sel' : ''}" d="${d}" stroke="${col}" ${l.fp !== l.tp ? 'stroke-dasharray="7 5"' : ''}/><path class="hit" data-l="${i}" d="${d}"/>`;
     });
-    if (wireDrag) { const [x1, y1] = wireDrag.from, [x2, y2] = wireDrag.to, dx = Math.max(40, Math.abs(x2 - x1) / 2);
-      svg += `<path class="w" d="M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}" stroke="#fff" stroke-dasharray="4 4"/>`; }
+    const nowT = performance.now();
+    for (const f of flashes) {                            // a just-made wire glows, a refused one flashes red
+      const k = 1 - (nowT - f.at) / 1100; if (k <= 0) continue;
+      let d = f.d;
+      if (f.l) { const l = G.links.find(x => x.from === f.l.from && x.fp === f.l.fp && x.to === f.l.to && x.tp === f.l.tp); const a = l && node(l.from), b = l && node(l.to); if (!a || !b) continue;
+        const [x1, y1] = portXY(a, 'out', l.fp), [x2, y2] = portXY(b, 'in', l.tp), dx = Math.max(40, Math.abs(x2 - x1) / 2);
+        d = a === b ? `M${x1},${y1} C${x1 + 50},${y1 - 70} ${x2 - 50},${y2 - 70} ${x2},${y2}` : `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`; }
+      svg += `<path class="glow" d="${d}" stroke="${f.col}" stroke-width="${4 + 14 * k}" opacity="${0.55 * k}"/><path class="glow" d="${d}" stroke="#fff" stroke-width="${2 + 2 * k}" opacity="${k}"/>`;
+    }
+    if (flashes.some(f => nowT - f.at < 1100)) { cancelAnimationFrame(flashRaf); flashRaf = requestAnimationFrame(draw); } else flashes = [];
+    if (wireDrag) { const [x1, y1] = wireDrag.from, [x2, y2] = wireDrag.to, dx = Math.max(40, Math.abs(x2 - x1) / 2), st = wireDrag.ok === true ? '#3ddc84' : wireDrag.ok === false ? '#ff4d4d' : '#fff';
+      svg += `<path class="w" d="M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}" stroke="${st}" ${wireDrag.ok ? '' : 'stroke-dasharray="4 4"'}/>`; }
     wires.innerHTML = svg;
     inspector();
   }
@@ -7120,20 +7138,41 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     if (fromId === toId) return true; if (seen.has(fromId)) return false; seen.add(fromId);
     return G.links.some(l => l.to === fromId && picDep(l) && reaches(l.from, toId, seen));
   }
+  function why(from, fp, to, tp) {                       // '' if this wire is allowed, else the reason
+    const a = node(from), b = node(to); if (!a || !b) return 'gone';
+    if (!PORTS[kindN(a)].out.includes(fp) || !(PORTS[kindN(b)] || PORTS.out).in.includes(tp)) return 'not here';
+    if (G.links.some(l => l.from === from && l.fp === fp && l.to === to && l.tp === tp)) return 'already wired';
+    if (isFx(b) && tp === 'v' && fp === 'a') return 'An effect\'s picture in takes a picture: wire a sound into its amount in instead.';
+    if (isFx(b) && from === to) return 'An effect can\'t feed itself.';
+    if (picDep({ from, fp, to, tp }) && reaches(from, to)) return 'That would make a loop: a picture can\'t feed something that feeds it.';
+    return '';
+  }
   function connect(from, fp, to, tp) {
-    const a = node(from), b = node(to); if (!a || !b) return false;
-    if (!PORTS[kindN(a)].out.includes(fp) || !(PORTS[kindN(b)] || PORTS.out).in.includes(tp)) return false;
-    if (G.links.some(l => l.from === from && l.fp === fp && l.to === to && l.tp === tp)) return false;
-    if (isFx(b) && tp === 'v' && fp === 'a') { hint('An effect\'s picture in takes a picture: wire a sound into its amount in instead.', true); return false; }
-    if (isFx(b) && from === to) { hint('An effect can\'t feed itself.', true); return false; }
-    if (picDep({ from, fp, to, tp }) && reaches(from, to)) { hint('That would make a loop: a picture can\'t feed something that feeds it.', true); return false; }
+    const w = why(from, fp, to, tp), b = node(to);
+    if (w) { if (w.length > 15) hint(w, true); return false; }
     if (isFx(b) && tp === 'v') G.links = G.links.filter(l => !(l.to === to && l.tp === 'v'));
     if (to === 'out' && tp === 'v') G.links = G.links.filter(l => !(l.to === 'out' && l.tp === 'v'));
     G.links.push({ from, fp, to, tp });
     if (tp === 'v' && to !== 'out') rt(b).key = true;
     return true;
   }
-  let wireDrag = null, nodeDrag = null, panDrag = null;
+  let wireDrag = null, nodeDrag = null, panDrag = null, flashes = [], flashRaf = 0;
+  // the input nearest the finger (within reach), so a thumb doesn't have to land exactly on a dot
+  function nearIn(e) {
+    let best = null, bd = 38;
+    world.querySelectorAll('.port.in').forEach(p => { const r = p.getBoundingClientRect(), d = Math.hypot(r.x + r.width / 2 - e.clientX, r.y + r.height / 2 - e.clientY); if (d < bd) { bd = d; best = p; } });
+    return best;
+  }
+  const PN = { v:'video in', a:'sound in' };
+  function tipAt(e, ip) {
+    const tip = $('nmtip'), r = graph.getBoundingClientRect();
+    tip.hidden = false; tip.style.left = (e.clientX - r.left) + 'px'; tip.style.top = (e.clientY - r.top - 46) + 'px';
+    if (!ip) { tip.className = ''; tip.textContent = 'drop on an input'; wireDrag.ok = null; return; }
+    const to = ip.closest('.nnode').dataset.id, n = node(to), w = why(wireDrag.src, wireDrag.fp, to, ip.dataset.p);
+    const pname = n.type === 'out' ? (ip.dataset.p === 'v' ? 'picture' : 'sound') : isFx(n) ? (ip.dataset.p === 'v' ? 'picture in' : 'amount in') : PN[ip.dataset.p];
+    wireDrag.ok = !w; tip.className = w ? 'no' : 'ok'; ip.classList.toggle('no', !!w);
+    tip.textContent = (w ? '✕ ' : '→ ') + nm(to) + ' · ' + pname + (w === 'already wired' ? ' (already)' : '');
+  }
   const wpt = e => { const r = graph.getBoundingClientRect(); return [e.clientX - r.left - G.pan[0], e.clientY - r.top - G.pan[1]]; };
   graph.addEventListener('pointerdown', e => {
     const t = e.target, port = t.closest('.port'), nel = t.closest('.nnode'), hit = t.closest('path.hit');
@@ -7153,9 +7192,12 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
   });
   graph.addEventListener('pointermove', e => {
     if (wireDrag) {
-      wireDrag.to = wpt(e); draw();
-      world.querySelectorAll('.port.hot').forEach(p => p.classList.remove('hot'));
-      const p = document.elementFromPoint(e.clientX, e.clientY); const ip = p && p.closest && p.closest('.port.in'); if (ip) ip.classList.add('hot');
+      world.querySelectorAll('.port.hot').forEach(p => p.classList.remove('hot', 'no'));
+      const ip = nearIn(e); if (ip) ip.classList.add('hot');
+      tipAt(e, ip);
+      if (ip && wireDrag.ok) { const n = node(ip.closest('.nnode').dataset.id); wireDrag.to = portXY(n, 'in', ip.dataset.p); }   // snap to it
+      else wireDrag.to = wpt(e);
+      draw();
     } else if (nodeDrag) {
       if (Math.abs(e.clientX - nodeDrag.x0) + Math.abs(e.clientY - nodeDrag.y0) > 5) nodeDrag.moved = true;
       if (nodeDrag.moved) { const [x, y] = wpt(e); nodeDrag.n.x = Math.round(x - nodeDrag.dx); nodeDrag.n.y = Math.round(y - nodeDrag.dy); draw(); }
@@ -7166,9 +7208,18 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
   });
   const up = e => {
     if (wireDrag) {
-      const p = document.elementFromPoint(e.clientX, e.clientY), ip = p && p.closest && p.closest('.port.in');
-      world.querySelectorAll('.port.hot').forEach(x => x.classList.remove('hot'));
-      if (ip) { const to = ip.closest('.nnode').dataset.id; if (connect(wireDrag.src, wireDrag.fp, to, ip.dataset.p)) sel = { l:G.links.length - 1 }; }
+      const ip = nearIn(e), [x1, y1] = wireDrag.from, [x2, y2] = wpt(e), dx = Math.max(40, Math.abs(x2 - x1) / 2);
+      world.querySelectorAll('.port.hot').forEach(x => x.classList.remove('hot', 'no')); $('nmtip').hidden = true;
+      const col = wireDrag.fp === 'v' ? '#ff2e88' : '#ffd23f';
+      if (ip) {
+        const to = ip.closest('.nnode').dataset.id, tp = ip.dataset.p;
+        if (connect(wireDrag.src, wireDrag.fp, to, tp)) {
+          sel = { l:G.links.length - 1 };
+          flashes.push({ at:performance.now(), col, l:{ from:wireDrag.src, fp:wireDrag.fp, to, tp } });
+          const src = world.querySelector(`.nnode[data-id="${wireDrag.src}"] .port.out.${wireDrag.fp}`);
+          for (const pt of [src, ip]) if (pt) { pt.classList.remove('pulse'); void pt.offsetWidth; pt.classList.add('pulse'); }
+        } else flashes.push({ at:performance.now(), col:'#ff4d4d', d:`M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}` });
+      } else if (!wireDrag.was) flashes.push({ at:performance.now(), col:'#888', d:`M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}` });
       wireDrag = null; after(); return;
     }
     if (nodeDrag) { if (!nodeDrag.moved) sel = { n:nodeDrag.n.id }; nodeDrag = null; draw(); save(); return; }
