@@ -278,6 +278,9 @@ tools, then add them here).
   timeline (pictures on V1, sounds on A1). Cassette mangler and Room tone also have a **🎬** button that sends the
   sound straight over without saving a file.
 
+Videos play their pictures muted and their sound from a decoded copy scheduled on the audio clock (an iPhone pauses a
+video when another with sound starts); the timeline follows the sound, and the pictures follow the timeline.
+
 ## Writing prompts
 
 **Writing prompts** on the start screen: press **🎲 Randomise** for a writing brief.

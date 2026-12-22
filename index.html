@@ -464,7 +464,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 92 · look nodes</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 93 · editor iPhone fix</p>
 </div>
 
 
@@ -6061,6 +6061,7 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
   const VIS = ['V1', 'V2'], AUD = ['A1', 'A2'];
   let P = { asp:'9:16', clips:[], zoom:0.4 }, SRC = {}, M = {}, sel = null, t = 0, playing = false, last = 0, on = false, raf = 0;
   let master = null, lim = null, dest = null, rec = null, progScroll = false, saveT = 0, seekT = -1, nid = 1;
+  let srcs = [], schedV = -1, editV = 0, ctx0 = 0, t0 = 0;   // scheduled sounds
   const msg = s => $('nlemsg').textContent = s;
   const pps = () => 12 * Math.pow(25, P.zoom);                 // pixels per second
   const pad = () => sc.clientWidth / 2;
@@ -6082,6 +6083,7 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
   }
   const idb = async (store, mode, fn) => { const d = await db(); return new Promise((res, rej) => { const tx = d.transaction(store, mode), q = fn(tx.objectStore(store)); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }); };
   function save() {
+    editV++;                                              // playing sound follows edits
     clearTimeout(saveT);
     saveT = setTimeout(async () => {
       try {
@@ -6149,14 +6151,39 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
     const s = SRC[c.src];
     if (s.kind === 'image') return M[c.id] = { img:s.img };
     const el = document.createElement(s.kind === 'audio' ? 'audio' : 'video');
-    el.playsInline = true; el.setAttribute('playsinline', ''); el.preload = 'auto'; el.src = s.url; el.crossOrigin = 'anonymous';
-    document.body.appendChild(el);
+    el.playsInline = true; el.setAttribute('playsinline', ''); el.preload = 'auto'; el.src = s.url;
+    el.muted = true; el.setAttribute('muted', '');          // iPhones only play one video with sound at a time: the sound is
+    document.body.appendChild(el);                          // decoded and played by the audio engine instead (below)
     m = M[c.id] = { el, g:null };
-    try { audio(); const ctx = toyCtx(), n = ctx.createMediaElementSource(el); m.g = ctx.createGain(); m.g.gain.value = 0; n.connect(m.g); m.g.connect(master); }
-    catch (e) { el.muted = true; }
+    try {
+      audio(); const ctx = toyCtx(); m.g = ctx.createGain(); m.g.gain.value = 0; m.g.connect(master);
+      decoded(s).then(() => { if (playing) schedule(); }, () => {
+        if (el.audioTracks && !el.audioTracks.length) return;    // no sound in it anyway
+        try { el.muted = false; ctx.createMediaElementSource(el).connect(m.g); m.viaEl = true; } catch (e) {}
+      });
+    } catch (e) {}
     return m;
   }
-  function dropMedia(id) { const m = M[id]; if (m && m.el) { m.el.pause(); m.el.removeAttribute('src'); m.el.load(); m.el.remove(); if (m.g) m.g.disconnect(); } delete M[id]; }
+  // ---- sound: every clip's audio decoded once, then scheduled on the audio clock from the moment you press play
+  function decoded(s) {
+    return s.dec || (s.dec = fetch(s.url).then(x => x.arrayBuffer()).then(b => new Promise((ok, no) => toyCtx().decodeAudioData(b, ok, no))).then(buf => (s.buf = buf)));
+  }
+  function unschedule() { for (const n of srcs) { try { n.stop(); n.disconnect(); } catch (e) {} } srcs = []; }
+  function schedule() {
+    unschedule(); schedV = editV;
+    const ctx = toyCtx(), now = ctx.currentTime;
+    for (const c of P.clips) {
+      const s = SRC[c.src]; if (!s || !s.buf || cend(c) <= t) continue;
+      const m = media(c); if (!m.g || m.viaEl) continue;
+      const lead = Math.max(0, c.start - t), off = c.in + Math.max(0, t - c.start), len = cend(c) - Math.max(t, c.start);
+      if (off >= s.buf.duration || len <= 0) continue;
+      const b = ctx.createBufferSource(); b.buffer = s.buf; b.connect(m.g);
+      const when = ctx0 + (Math.max(t, c.start) - t0);        // where this clip lands on the audio clock
+      const late = Math.max(0, now - when); if (len - late <= 0) continue;
+      b.start(Math.max(when, now), off + late, len - late); srcs.push(b);
+    }
+  }
+  function dropMedia(id) { const m = M[id]; if (m && m.el) { m.el.pause(); m.el.removeAttribute('src'); m.el.load(); m.el.remove(); if (m.g) m.g.disconnect(); } delete M[id]; editV++; }
 
   // ---- placing clips ----
   const laneOK = (c, lane) => (SRC[c.src].kind === 'audio') === AUD.includes(lane);
@@ -6257,7 +6284,7 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
       m = media(c);
       const want = c.in + (active ? t - c.start : 0);
       if (soon) { if (!m.el.paused) m.el.pause(); if (Math.abs(m.el.currentTime - want) > 0.05 && !m.el.seeking) m.el.currentTime = want; continue; }
-      if (m.g) m.g.gain.setTargetAtTime(playing ? c.vol * env(c, t) : 0, toyCtx().currentTime, 0.02);
+      if (m.g) m.g.gain.setTargetAtTime(playing && active ? c.vol * env(c, t) : 0, toyCtx().currentTime, 0.02);
       if (playing) {
         if (m.el.paused) { m.el.currentTime = want; m.el.play().catch(() => {}); }
         else if (Math.abs(m.el.currentTime - want) > 0.3 && !m.el.seeking) m.el.currentTime = want;
@@ -6289,7 +6316,8 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
     if (!on) return;
     raf = requestAnimationFrame(tick);
     if (playing) {
-      t += Math.min(0.1, (now - last) / 1000); last = now;
+      if (schedV !== editV) { const ctx = toyCtx(); t0 = t; ctx0 = ctx.currentTime; schedule(); }   // an edit while playing
+      t = Math.max(t0, t0 + (toyCtx().currentTime - ctx0)); last = now;     // the timeline follows the sound
       const end = total();
       if (t >= end) { t = end; if (rec) { rec.stop(); } pause(); }
       else syncMedia(false);
@@ -6302,10 +6330,13 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
     if (!P.clips.length) return;
     audio(); toyCtx();
     if (t >= total() - 0.05) t = 0;
-    playing = true; last = performance.now(); $('nleplay').textContent = '❚❚'; syncMedia(false);
+    const ctx = toyCtx(); if (ctx.state !== 'running') ctx.resume();
+    for (const c of P.clips) if (SRC[c.src] && SRC[c.src].kind !== 'image') { media(c); decoded(SRC[c.src]).catch(() => {}); }
+    playing = true; last = performance.now(); t0 = t; ctx0 = ctx.currentTime + 0.05; schedule();
+    $('nleplay').textContent = '❚❚'; syncMedia(false);
   }
   function pause() {
-    playing = false; $('nleplay').textContent = '▶';
+    playing = false; $('nleplay').textContent = '▶'; unschedule();
     for (const id in M) { const m = M[id]; if (m.el) m.el.pause(); if (m.g) m.g.gain.value = 0; }
   }
 
@@ -6411,7 +6442,7 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
   $('nlego').onclick = open;
   $('nlemenu').onclick = () => { if (rec) rec.stop(); pause(); on = false; cancelAnimationFrame(raf); $('nle').classList.add('hide'); $('start').classList.remove('hide'); };
   addEventListener('resize', () => on && (render(), setScroll()));
-  window.__nle = { get P() { return P; }, get t() { return t; }, get playing() { return playing; }, get sel() { return sel; }, SRC, M, seek, play, pause, render };
+  window.__nle = { get srcs() { return srcs.length; }, get P() { return P; }, get t() { return t; }, get playing() { return playing; }, get sel() { return sel; }, SRC, M, seek, play, pause, render };
 })();
 
 // ---------- node mosh: video mosh as a node graph ----------
