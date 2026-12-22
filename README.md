@@ -119,6 +119,13 @@ flutter, hiss), 🐌 slowed + reverb, 🤖 robot, 👾 8-bit console, 🌊 under
 🔊 dub echo and 👻 ghost. **amount** blends from the dry sound to the full preset (amount in works like the other effects:
 the newsreel comes in when you raise your brows).
 
+**◐ Blend** (**＋ Node → blend**) puts one picture over another: **base in** (the bottom), **layer in** (on top) and
+**amount in** (the mix; wire a face, hand or sound to fade the layer in and out). Every blend mode from Double exposure and the
+Editor: normal, screen, add, lighten, multiply, darken, overlay, soft light, hard light, difference, exclusion, colour dodge,
+colour burn, luminosity, colour, linear burn, darker colour, subtract, vivid light and hard mix. The layer **fill**s the
+frame (cropped) or **fit**s inside it, and can be **mirror**ed. Added while you're looking at something, it uses that as the
+base.
+
 **🔤 Text** (**＋ Node → text**) lays any words you type over its **picture in** (or on black if nothing is wired). Pick the
 font (sans, serif, mono, impact, hand, typewriter), position, colour, size, an outline or a box behind it, and an
 animation: still, typewriter, scroll, bounce, shake or flicker. **opacity** sets how strong it is, and its **amount in**
