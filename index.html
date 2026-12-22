@@ -398,6 +398,7 @@
   #nmtop { display:flex; gap:6px; align-items:center; padding:7px 8px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
   #nmtop { gap:5px; }
   #nmtop button, #nmtop .btnlike { padding:8px 8px; font-size:12px; white-space:nowrap; flex:none; }
+  #nmtop select { padding:8px 22px 8px 8px; font-size:12px; flex:none; width:auto; }
   #nmtime { flex:1; min-width:30px; text-align:center; color:var(--dim); font-size:11px; font-variant-numeric:tabular-nums; overflow:hidden; }
   #nmrec.on { background:#ff3b3b; border-color:#ff3b3b; color:#fff; }
   #nmg { position:relative; flex:1 1 auto; min-height:160px; overflow:hidden; touch-action:none;
@@ -460,7 +461,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 86 · node mosh fps</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 87 · effect nodes</p>
 </div>
 
 
@@ -655,7 +656,7 @@
     <button id="nmrst" title="Back to the start, fresh picture">⏮</button>
     <span id="nmtime">0:00</span>
     <label class="btnlike" title="Add videos, photos or sounds as nodes">＋ Clip<input type="file" id="nmadd" accept="video/*,image/*,audio/*" multiple hidden></label>
-    <button id="nmtone" title="Add a test tone node">＋ ∿</button>
+    <select id="nmnew" title="Add a tone or an effect node"><option value="">＋ Node</option><option value="tone">∿ test tone</option><optgroup label="effects"><option value="sort">▤ pixel sort</option><option value="rgb">🌈 RGB split</option><option value="crunch">▦ video crunch</option><option value="bleed">≋ colour bleed</option><option value="tear">⚡ tear</option><option value="vhs">📼 VHS</option><option value="corrupt">▚ block corrupt</option></optgroup></select>
     <button id="nmrec" title="Render what the output shows, with its sound">● Render</button>
   </div>
   <div id="nmg"><div id="nmworld"><svg id="nmwires" width="1" height="1"></svg></div></div>
@@ -6418,8 +6419,9 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
   const cvn = $('nmc'), g2 = cvn.getContext('webgl2', { preserveDrawingBuffer:true, antialias:false });
   const world = $('nmworld'), wires = $('nmwires'), graph = $('nmg');
   const NW = 156, NWO = 124, HEAD = 28, ROW = 24, MW_ = 192, MH_ = 144, BLK = 8, GW_ = MW_ / BLK, GH_ = MH_ / BLK, RANGE = 6;
-  const PORTS = { video:{ in:['v', 'a'], out:['v', 'a'] }, image:{ in:['v'], out:['v'] }, audio:{ in:['a'], out:['a'] }, tone:{ in:['a'], out:['a'] }, out:{ in:['v', 'a'], out:[] } };
+  const PORTS = { fx:{ in:['v', 'a'], out:['v'] }, video:{ in:['v', 'a'], out:['v', 'a'] }, image:{ in:['v'], out:['v'] }, audio:{ in:['a'], out:['a'] }, tone:{ in:['a'], out:['a'] }, out:{ in:['v', 'a'], out:[] } };
   const ICON = { video:'🎞', image:'🖼', audio:'🎵', tone:'∿', out:'📺' };
+  const FX = { sort:['▤', 'pixel sort'], rgb:['🌈', 'RGB split'], crunch:['▦', 'video crunch'], bleed:['≋', 'colour bleed'], tear:['⚡', 'tear'], vhs:['📼', 'VHS'], corrupt:['▚', 'block corrupt'] };
   let G = { nodes:[], links:[], pan:[20, 16] }, SRC = {}, RT = {}, sel = null, on = false, raf = 0, playing = false, stepN = 0, lastStep = 0;
   let master = null, nmDest = null, rec = null, recEnd = 0, t0 = 0, loaded = false, saveT = 0, nid = 1;
   const uid = () => Date.now().toString(36) + (nid++).toString(36);
@@ -6427,8 +6429,12 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
   const kindOf = f => /^video/.test(f.type) ? 'video' : /^image/.test(f.type) ? 'image' : /^audio/.test(f.type) ? 'audio'
     : /\.(mp4|mov|m4v|webm)$/i.test(f.name) ? 'video' : /\.(png|jpe?g|gif|webp|heic)$/i.test(f.name) ? 'image' : 'audio';
   const kindN = n => n.type === 'clip' ? SRC[n.src] && SRC[n.src].kind : n.type;
+  const isFx = n => n && n.type === 'fx';
+  // links that feed a picture: motion into a clip's video in, a picture into an effect, motion into an effect's amount
+  const picDep = l => { const t = node(l.to); return l.fp === 'v' && l.from !== l.to && t && (l.tp === 'v' || (isFx(t) && l.tp === 'a')); };
   const linksTo = (id, port) => G.links.filter(l => l.to === id && l.tp === port);
-  const hint = s => $('nmhint').textContent = s;
+  let hintAt = 0;
+  const hint = (s, sticky) => { $('nmhint').textContent = s; if (sticky) hintAt = performance.now(); };
 
   // ---------- storage (graph + files in IndexedDB) ----------
   let dbp = null;
@@ -6475,7 +6481,10 @@ void main(){ vUv = vec2(p.x*.5+.5, .5-p.y*.5); gl_Position = vec4(p,0.,1.); }`;
   const BLIT = `#version 300 es
 precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uT; uniform bool uFbo;
 void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv).rgb, 1.); }`;
-  let PM = null, PB = null;
+  const MIXS = `#version 300 es
+precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uA, uB; uniform bool uBFbo; uniform float uK;
+void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, vec2(vUv.x, 1. - vUv.y)).rgb, texture(uB, b).rgb, uK), 1.); }`;
+  let PM = null, PB = null, PS = null, PX = null, PMX = null, neutral = null;
   function gprog(fs) {
     const gl = g2, p = gl.createProgram();
     for (const [t, src] of [[gl.VERTEX_SHADER, NVS], [gl.FRAGMENT_SHADER, fs]]) {
@@ -6490,12 +6499,13 @@ void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv)
   function glInit() {
     if (PM) return;
     if (!g2) throw new Error('this browser has no WebGL2');
-    PM = gprog(FS_MOSH); PB = gprog(BLIT);
+    PM = gprog(FS_MOSH); PB = gprog(BLIT); PS = gprog(FS_SHOW); PX = gprog(FS_SORT); PMX = gprog(MIXS);
     const vb = g2.createBuffer(); g2.bindBuffer(g2.ARRAY_BUFFER, vb);
     g2.bufferData(g2.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g2.STATIC_DRAW);
     g2.enableVertexAttribArray(0); g2.vertexAttribPointer(0, 2, g2.FLOAT, false, 0, 0);
     g2.pixelStorei(g2.UNPACK_ALIGNMENT, 1);
     small = mkFB(MW_, MH_);
+    neutral = gtex(g2.NEAREST); g2.texImage2D(g2.TEXTURE_2D, 0, g2.RGBA, 1, 1, 0, g2.RGBA, g2.UNSIGNED_BYTE, new Uint8Array([128, 128, 0, 255]));
   }
   function gtex(filter) {
     const gl = g2, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -6549,15 +6559,21 @@ void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv)
     g2.bindTexture(g2.TEXTURE_2D, r.raw); g2.texImage2D(g2.TEXTURE_2D, 0, g2.RGBA, g2.RGBA, g2.UNSIGNED_BYTE, s);
     r.rawT = t; r.rawOK = true; return true;
   }
-  const isMoshed = n => linksTo(n.id, 'v').length > 0;
+  const isMoshed = n => !isFx(n) && linksTo(n.id, 'v').length > 0;
+  function outTex(n) {                                   // what a node's video out carries right now
+    const r = RT[n.id]; if (!r) return null;
+    if (isFx(n)) return r.out ? { t:r.out.t, fbo:true, W:r.W, H:r.H } : null;
+    if (isMoshed(n) && r.fb) return { t:r.fb[r.cur].t, fbo:true, W:r.W, H:r.H };
+    return r.rawOK ? { t:r.raw, fbo:false, W:r.W, H:r.H } : null;
+  }
   // motion of a node's picture: block matching, like the main engine (8 px blocks on a 192 × 144 frame)
   function lumaOf(n, r, path) {
     let d;
     if (path === 'raw') { const s = srcEl(r); if (!s) return null; mctx.drawImage(s, 0, 0, MW_, MH_); d = mctx.getImageData(0, 0, MW_, MH_).data; }
     else {
-      if (!r.fb) return null;
+      const o = outTex(n); if (!o) return null;
       const gl = g2; gl.bindFramebuffer(gl.FRAMEBUFFER, small.f); gl.viewport(0, 0, MW_, MH_); gl.useProgram(PB.p);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, r.fb[r.cur].t); gl.uniform1i(PB.u.uT, 0); gl.uniform1i(PB.u.uFbo, 0);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.t); gl.uniform1i(PB.u.uT, 0); gl.uniform1i(PB.u.uFbo, o.fbo ? 1 : 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       d = r.rb || (r.rb = new Uint8Array(MW_ * MH_ * 4)); gl.readPixels(0, 0, MW_, MH_, gl.RGBA, gl.UNSIGNED_BYTE, d);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -6623,11 +6639,11 @@ void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv)
   }
   // video nodes in an order where every picture is made before anything that uses it
   function order() {
-    const vids = G.nodes.filter(n => ['video', 'image'].includes(kindN(n)));
+    const vids = G.nodes.filter(n => ['video', 'image', 'fx'].includes(kindN(n)));
     const done = new Set(), out = [];
     const visit = (n, depth) => {
       if (done.has(n.id) || depth > 30) return; done.add(n.id);
-      for (const l of linksTo(n.id, 'v')) if (l.fp === 'v' && l.from !== n.id) { const d = node(l.from); if (d) visit(d, depth + 1); }
+      for (const l of G.links) if (l.to === n.id && picDep(l)) { const d = node(l.from); if (d) visit(d, depth + 1); }
       out.push(n);
     };
     vids.forEach(n => visit(n, 0));
@@ -6641,7 +6657,7 @@ void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv)
     for (const l of linksTo(n.id, 'v')) {
       const d = node(l.from); if (!d) continue;
       if (l.fp === 'v') {
-        const m = motionOf(d, d === n || !isMoshed(d) ? 'raw' : 'out').flow;
+        const m = motionOf(d, (d === n || !isMoshed(d)) && !isFx(d) ? 'raw' : 'out').flow;
         for (let i = 0, j = 0; i < flow.length; i += 3, j += 4) { flow[i] += m[j] - 128; flow[i + 1] += m[j + 1] - 128; flow[i + 2] = Math.max(flow[i + 2], m[j + 2]); }
       } else {
         const m = pushOf(d, now); anyA = true;
@@ -6665,11 +6681,67 @@ void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     r.cur ^= 1; r.key = false;
   }
+  // ---- effect nodes: picture in → effect → picture out; the amount in (any sound or motion) scales the amount
+  const VHS = { uScan:.55, uGrain:.35, uVig:.45, uSoft:.35, uChroma:.45, uSat:-.25, uWarm:.25, uFade:.25, uTrack:.3, uGhost:.25, uFlick:.25, uCurve:.35 };
+  function fxAmount(n) {
+    let a = n.p.amount ?? 0.6; const ls = linksTo(n.id, 'a');
+    if (ls.length) { let m = 0; for (const l of ls) { const d = node(l.from); if (d) m += l.fp === 'a' ? level(d) : motionOf(d, (d === n || !isMoshed(d)) && !isFx(d) ? 'raw' : 'out').mag; } a *= c01(m * 1.5); }
+    return a;
+  }
+  function fxStep(n, r, now) {
+    const gl = g2, l = linksTo(n.id, 'v').slice(-1)[0], src = l && node(l.from), it = src && outTex(src);
+    if (!it) { r.out = null; return; }
+    if (!r.fb || r.W !== it.W || r.H !== it.H) { for (const f of r.fb || []) { gl.deleteTexture(f.t); gl.deleteFramebuffer(f.f); } r.W = it.W; r.H = it.H; r.fb = [mkFB(r.W, r.H), mkFB(r.W, r.H)]; r.cur = 0; r.fresh = true; }
+    const amt = fxAmount(n), fx = n.p.fx;
+    const blitTo = (f, t, fbo) => { gl.bindFramebuffer(gl.FRAMEBUFFER, f.f); gl.viewport(0, 0, r.W, r.H); gl.useProgram(PB.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(PB.u.uT, 0); gl.uniform1i(PB.u.uFbo, fbo ? 1 : 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+    if (fx === 'sort') {
+      // fold the new picture into what has already been sorted (persist keeps the streaks), then sort some more
+      const a = r.fb[r.cur], b = r.fb[r.cur ^ 1], k = r.fresh ? 1 : 1 - (n.p.persist ?? 0.6) * 0.97;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, b.f); gl.viewport(0, 0, r.W, r.H); gl.useProgram(PMX.p);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a.t); gl.uniform1i(PMX.u.uA, 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, it.t); gl.uniform1i(PMX.u.uB, 1); gl.uniform1i(PMX.u.uBFbo, it.fbo ? 1 : 0); gl.uniform1f(PMX.u.uK, k);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); r.cur ^= 1; r.fresh = false;
+      if (amt > 0.01) {
+        const ps = amt, kk = ps * ps * ps, su = PX.u;
+        gl.useProgram(PX.p); gl.uniform2f(su.uRes, r.W, r.H); gl.uniform1f(su.uThresh, 0.75 - ps * 0.65 - kk * 0.12);
+        gl.uniform1f(su.uCols, 0.25 + ps * 0.75); gl.uniform1f(su.uSeed, Math.floor(now / 33)); gl.uniform1i(su.uSrc, 0); gl.activeTexture(gl.TEXTURE0);
+        const passes = 2 + Math.round(ps * 10 + kk * 30), strides = [1, 2, 4, 8, 16].slice(0, 1 + Math.floor(kk * 4.99));
+        for (let i = 0; i < passes; i++) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, r.fb[r.cur ^ 1].f); gl.bindTexture(gl.TEXTURE_2D, r.fb[r.cur].t);
+          gl.uniform1f(su.uParity, (r.par = (r.par || 0) ^ 1)); gl.uniform1f(su.uStride, strides[i % strides.length]);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); r.cur ^= 1;
+        }
+      }
+      r.out = r.fb[r.cur];
+    } else if (fx === 'corrupt') {
+      const u = PM.u; gl.useProgram(PM.p); gl.bindFramebuffer(gl.FRAMEBUFFER, r.fb[0].f); gl.viewport(0, 0, r.W, r.H);
+      const bind = (unit, t, name) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u[name], unit); };
+      bind(0, r.fb[1].t, 'uPrev'); bind(1, it.t, 'uImg'); bind(2, it.t, 'uMot'); bind(3, neutral, 'uFlow'); bind(4, neutral, 'uAFlow');
+      gl.uniform2f(u.uMotSize, MW_, MH_); gl.uniform4f(u.uImgCrop, 1, 1, 0, 0); gl.uniform4f(u.uMotCrop, 1, 1, 0, 0); gl.uniform1i(u.uImgFlip, it.fbo ? 1 : 0);
+      gl.uniform1f(u.uStrength, 0); gl.uniform1f(u.uStrengthA, 0); gl.uniform1f(u.uCorrupt, amt); gl.uniform1f(u.uSeed, Math.floor(now / 66) % 1000);
+      gl.uniform2f(u.uRes, r.W, r.H); gl.uniform1f(u.uBleed, 0); gl.uniform1f(u.uRefresh, 0); gl.uniform1f(u.uKey, 0);
+      gl.uniform1i(u.uResid, 0); gl.uniform1i(u.uMirror, 0); gl.uniform1i(u.uBypass, 1);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); r.out = r.fb[0];
+    } else {
+      blitTo(r.fb[0], it.t, it.fbo);                       // into the node's own buffer, then the effects shader
+      const u = PS.u; gl.useProgram(PS.p); gl.bindFramebuffer(gl.FRAMEBUFFER, r.fb[1].f); gl.viewport(0, 0, r.W, r.H);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, r.fb[0].t); gl.uniform1i(u.uTex, 0);
+      gl.uniform2f(u.uRes, r.W, r.H); gl.uniform1f(u.uSeed, Math.floor(now / 50) % 1000); gl.uniform1f(u.uTime, (now / 1000) % 1000);
+      gl.uniform1f(u.uVCrunch, fx === 'crunch' ? amt : 0); gl.uniform1f(u.uCBleed, fx === 'bleed' ? amt : 0);
+      gl.uniform1f(u.uRGB, fx === 'rgb' ? amt : 0); gl.uniform1f(u.uTear, fx === 'tear' ? amt : 0);
+      gl.uniform1f(u.uArrows, 0); gl.uniform1f(u.uSpec, 0); gl.uniform1i(u.uOsdOn, 0);
+      gl.uniform1i(u.uRetro, fx === 'vhs' && amt > 0.01 ? 1 : 0);
+      for (const [k, v] of Object.entries(VHS)) gl.uniform1f(u[k], fx === 'vhs' ? v * Math.min(1.6, amt * 1.4) : 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); r.out = r.fb[1];
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
   function step(now) {
     stepN++;
     const ord = order();
     for (const n of ord) {
       const r = rt(n);
+      if (isFx(n)) { fxStep(n, r, now); continue; }
       if (!uploadRaw(n, r)) continue;
       if (isMoshed(n)) moshStep(n, r, now);
     }
@@ -6677,19 +6749,18 @@ void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv)
     for (const n of G.nodes) {
       const r = RT[n.id]; if (!r || !r.au || !r.au.gl) continue;
       let m = 0;
-      for (const l of linksTo(n.id, 'a')) { const d = node(l.from); if (!d) continue; m += l.fp === 'a' ? level(d) : motionOf(d, d === n || !isMoshed(d) ? 'raw' : 'out').mag; }
+      for (const l of linksTo(n.id, 'a')) { const d = node(l.from); if (!d) continue; m += l.fp === 'a' ? level(d) : motionOf(d, (d === n || !isMoshed(d)) && !isFx(d) ? 'raw' : 'out').mag; }
       const amt = c01(m) * (n.p.glitch ?? 0.7), P = r.au.gl.parameters, t = actx.currentTime;
       P.get('stutter').setTargetAtTime(c01(amt * 1.3), t, 0.02); P.get('crunch').setTargetAtTime(c01(amt * 0.8), t, 0.02);
       P.get('tape').setTargetAtTime(amt > 0.8 ? c01((amt - 0.8) * 3) : 0, t, 0.05);
     }
   }
   function show() {
-    const gl = g2, l = linksTo('out', 'v')[0], d = l && node(l.from), r = d && RT[d.id];
-    if (!r || !r.W || (!r.rawOK && !r.fb)) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
-    if (cvn.width !== r.W || cvn.height !== r.H) { cvn.width = r.W; cvn.height = r.H; }
-    const moshed = isMoshed(d) && r.fb;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, r.W, r.H); gl.useProgram(PB.p);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, moshed ? r.fb[r.cur].t : r.raw); gl.uniform1i(PB.u.uT, 0); gl.uniform1i(PB.u.uFbo, moshed ? 1 : 0);
+    const gl = g2, l = linksTo('out', 'v')[0], d = l && node(l.from), o = d && outTex(d);
+    if (!o || !o.W) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
+    if (cvn.width !== o.W || cvn.height !== o.H) { cvn.width = o.W; cvn.height = o.H; }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, o.W, o.H); gl.useProgram(PB.p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.t); gl.uniform1i(PB.u.uT, 0); gl.uniform1i(PB.u.uFbo, o.fbo ? 1 : 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   function tick(now) {
@@ -6700,14 +6771,15 @@ void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv)
       lastStep = now - lastStep > iv * 2 ? now : lastStep + iv;   // keep an even beat, unless far behind
       try { step(now); show(); } catch (e) { console.error(e); }
     }
-    else if (!playing && now - lastStep > 250) { lastStep = now; for (const n of order()) uploadRaw(n, rt(n)); }   // paused: keep the stills fresh
+    else if (!playing && now - lastStep > 250) { lastStep = now; for (const n of order()) { if (isFx(n)) fxStep(n, rt(n), now); else uploadRaw(n, rt(n)); } }   // paused: keep the stills fresh
     if (!playing) show();
     const tm = clock();
     $('nmtime').textContent = rec ? `● ${Math.round(Math.min(1, (now - t0) / 1000 / recEnd) * 100)}%` : fmtS(tm);
     if (rec && (now - t0) / 1000 >= recEnd) rec.stop();
   }
   const fmtS = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-  function clock() { const l = linksTo('out', 'v')[0], r = l && RT[l.from]; const el = (r && r.el) || Object.values(RT).map(x => x.el).find(Boolean); return el ? el.currentTime : 0; }
+  const feedClip = id => { let n = node(id); for (let i = 0; i < 20 && isFx(n); i++) { const l = linksTo(n.id, 'v').slice(-1)[0]; n = l && node(l.from); } return n; };
+  function clock() { const l = linksTo('out', 'v')[0], f = l && feedClip(l.from), r = f && RT[f.id]; const el = (r && r.el) || Object.values(RT).map(x => x.el).find(Boolean); return el ? el.currentTime : 0; }
 
   // ---------- sound: each node → [glitch] → volume → bus; buses wired to Output are heard ----------
   function audioUp() {
@@ -6767,7 +6839,7 @@ void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv)
     if (was) await play();
   }
   function length() {
-    const l = linksTo('out', 'v')[0], r = l && RT[l.from];
+    const l = linksTo('out', 'v')[0], f = l && feedClip(l.from), r = f && RT[f.id];
     if (r && r.el && isFinite(r.el.duration)) return r.el.duration;
     const ds = Object.values(RT).map(x => x.el && isFinite(x.el.duration) ? x.el.duration : 0);
     return Math.max(...ds, 0) || 10;
@@ -6790,7 +6862,7 @@ void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv)
   // ---------- the graph view ----------
   const portY = p => HEAD + ROW * (p === 'v' ? 0 : 1) + ROW / 2;
   const portXY = (n, side, p) => [n.x + (side === 'out' ? (n.type === 'out' ? NWO : NW) : 0), n.y + portY(p)];
-  const LBL = { out:{ v:'picture', a:'sound' }, in:{ v:'video in', a:'sound in' }, o:{ v:'video out', a:'sound out' } };
+  const LBL = { out:{ v:'picture', a:'sound' }, in:{ v:'video in', a:'sound in' }, o:{ v:'video out', a:'sound out' }, fx:{ v:'picture in', a:'amount in' } };
   function draw() {
     if (!on) return;
     world.style.transform = `translate(${G.pan[0]}px,${G.pan[1]}px)`;
@@ -6805,15 +6877,16 @@ void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv)
         let h = `<div class="nh"><span>${ICON[k] || ''} ${n.type === 'out' ? 'Output' : ''}</span></div>`;
         for (const p of ['v', 'a']) {
           const i = P.in.includes(p), o = P.out.includes(p);
-          h += `<div class="nrow">${i ? `<span class="port in ${p}" data-p="${p}"></span><span>${n.type === 'out' ? LBL.out[p] : LBL.in[p]}</span>` : '<span></span>'}${o ? `<span>${LBL.o[p]}</span><span class="port out ${p}" data-p="${p}"></span>` : ''}</div>`;
+          h += `<div class="nrow">${i ? `<span class="port in ${p}" data-p="${p}"></span><span>${n.type === 'out' ? LBL.out[p] : isFx(n) ? LBL.fx[p] : LBL.in[p]}</span>` : '<span></span>'}${o ? `<span>${LBL.o[p]}</span><span class="port out ${p}" data-p="${p}"></span>` : ''}</div>`;
         }
         el.innerHTML = h; world.appendChild(el);
       }
       el.style.left = n.x + 'px'; el.style.top = n.y + 'px';
       el.classList.toggle('sel', sel && sel.n === n.id);
       const s = n.src && SRC[n.src];
+      if (isFx(n)) el.querySelector('.nh').style.background = 'linear-gradient(90deg,#4b2a7a,#2a1d40)';
       if (n.type !== 'out') {
-        el.querySelector('.nh span').textContent = `${ICON[k]} ${n.type === 'tone' ? 'Tone · ' + (n.p.tone || 'bass') : s ? s.name : '?'}`;
+        el.querySelector('.nh span').textContent = isFx(n) ? FX[n.p.fx].join(' ') : `${ICON[k]} ${n.type === 'tone' ? 'Tone · ' + (n.p.tone || 'bass') : s ? s.name : '?'}`;
         el.querySelector('.nh').style.backgroundImage = s && s.thumb ? `url(${s.thumb})` : '';
       }
     }
@@ -6832,10 +6905,11 @@ void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv)
     wires.innerHTML = svg;
     inspector();
   }
-  const nm = id => { const n = node(id); return !n ? '?' : n.type === 'out' ? 'Output' : n.type === 'tone' ? 'the tone' : SRC[n.src] ? SRC[n.src].name : '?'; };
+  const nm = id => { const n = node(id); return !n ? '?' : n.type === 'out' ? 'Output' : n.type === 'tone' ? 'the tone' : isFx(n) ? 'the ' + FX[n.p.fx][1] : SRC[n.src] ? SRC[n.src].name : '?'; };
   function meaning(l) {
     const A = nm(l.from), B = nm(l.to);
     if (l.to === 'out') return l.tp === 'v' ? `you see ${A}` : `you hear ${A}`;
+    if (isFx(node(l.to))) return l.tp === 'v' ? `${A} goes through ${B}` : l.fp === 'v' ? `${A}'s motion sets how strong ${B} is` : `${A}'s loudness sets how strong ${B} is`;
     if (l.from === l.to) return l.fp === 'v' && l.tp === 'v' ? `${A} moshes itself with its own motion` : l.fp === 'a' && l.tp === 'v' ? `${A}'s sound pushes its own pixels` : l.fp === 'v' ? `${A}'s motion glitches its own sound` : `${A}'s loudness glitches its own sound`;
     return { vv:`${A}'s motion moshes ${B}`, av:`${A}'s sound pushes ${B}'s pixels`, va:`${A}'s motion glitches ${B}'s sound`, aa:`${A}'s loudness glitches ${B}'s sound` }[l.fp + l.tp];
   }
@@ -6855,6 +6929,16 @@ void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv)
       const rs = G.links.map(l => `<li><i style="background:${l.fp === 'v' ? '#ff2e88' : '#ffd23f'}"></i>${meaning(l)}</li>`).join('');
       box.innerHTML = `<h3>Routes</h3>${rs ? `<ul class="routes">${rs}</ul>` : ''}<p class="note">Drag from an output dot to an input dot to wire them. Pink = picture, yellow = sound; dashed wires cross from one to the other. Drag a wire off an input to unplug it. Tap a node or wire for its settings. <a href="#" id="nmclassic" style="color:var(--acc2)">Classic video mosh</a></p>`;
       $('nmclassic').onclick = e => { e.preventDefault(); exit(true); };
+      return;
+    }
+    if (isFx(n)) {
+      const wired = linksTo(n.id, 'a').length;
+      let h = `<h3>${FX[n.p.fx].join(' ')}</h3><div class="sliders">` + slider('amount', wired ? 'max' : 'amount', n.p.amount ?? 0.6, 0, 1, 0.01, v => Math.round(v * 100) + '%');
+      if (n.p.fx === 'sort') h += slider('persist', 'persist', n.p.persist ?? 0.6, 0, 1, 0.01, v => Math.round(v * 100) + '%');
+      h += `</div><div class="row"><button id="nmdel">🗑 Delete node</button></div><p class="note">Wire a picture into its picture in (a clip's or another effect's video out). ${wired ? 'Its amount follows what is wired into its amount in, up to the slider.' : 'Wire a sound or video into its amount in to make the effect follow loudness or motion.'}${n.p.fx === 'sort' ? ' Persist keeps sorted streaks from frame to frame.' : ''}</p>`;
+      box.innerHTML = h;
+      box.querySelectorAll('input[type=range]').forEach(el => { fillRange(el); el.oninput = () => { n.p[el.dataset.k] = +el.value; el.nextElementSibling.textContent = Math.round(el.value * 100) + '%'; fillRange(el); save(); }; });
+      $('nmdel').onclick = () => { G.nodes = G.nodes.filter(x => x !== n); G.links = G.links.filter(l => l.from !== n.id && l.to !== n.id); dropRT(n.id); sel = null; after(); };
       return;
     }
     if (n.type === 'out') { box.innerHTML = `<h3>📺 Output</h3><p class="note">Its picture in shows one picture (the newest wire replaces the old one); its sound in mixes every sound wired to it. ● Render records it for the length of the picture's clip.</p>`; return; }
@@ -6881,6 +6965,7 @@ void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv)
   }
   function after() { draw(); rewire(); save(); hintNow(); }
   function hintNow() {
+    if (performance.now() - hintAt < 4000) return;          // a refusal message stays up for a moment
     if (!G.nodes.some(n => n.type !== 'out')) hint('＋ Clip to add videos, photos or sounds.');
     else if (!linksTo('out', 'v').length) hint('Wire a video out into the Output\'s picture to see it.');
     else hint('');
@@ -6889,13 +6974,16 @@ void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv)
   // ---------- wiring ----------
   function reaches(fromId, toId, seen = new Set()) {      // can toId's picture already feed fromId? (would loop)
     if (fromId === toId) return true; if (seen.has(fromId)) return false; seen.add(fromId);
-    return G.links.some(l => l.to === fromId && l.tp === 'v' && l.fp === 'v' && l.from !== fromId && reaches(l.from, toId, seen));
+    return G.links.some(l => l.to === fromId && picDep(l) && reaches(l.from, toId, seen));
   }
   function connect(from, fp, to, tp) {
     const a = node(from), b = node(to); if (!a || !b) return false;
     if (!PORTS[kindN(a)].out.includes(fp) || !(PORTS[kindN(b)] || PORTS.out).in.includes(tp)) return false;
     if (G.links.some(l => l.from === from && l.fp === fp && l.to === to && l.tp === tp)) return false;
-    if (fp === 'v' && tp === 'v' && from !== to && reaches(from, to)) { hint('That would make a loop: a picture can\'t mosh something that moshes it.'); return false; }
+    if (isFx(b) && tp === 'v' && fp === 'a') { hint('An effect\'s picture in takes a picture: wire a sound into its amount in instead.', true); return false; }
+    if (isFx(b) && from === to) { hint('An effect can\'t feed itself.', true); return false; }
+    if (picDep({ from, fp, to, tp }) && reaches(from, to)) { hint('That would make a loop: a picture can\'t feed something that feeds it.', true); return false; }
+    if (isFx(b) && tp === 'v') G.links = G.links.filter(l => !(l.to === to && l.tp === 'v'));
     if (to === 'out' && tp === 'v') G.links = G.links.filter(l => !(l.to === 'out' && l.tp === 'v'));
     G.links.push({ from, fp, to, tp });
     if (tp === 'v' && to !== 'out') rt(b).key = true;
@@ -6959,7 +7047,13 @@ void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv)
     }
     after();
   };
-  $('nmtone').onclick = () => { const [x, y] = spot(), n = { id:uid(), type:'tone', x, y, p:{ tone:'bass' } }; G.nodes.push(n); sel = { n:n.id }; if (playing) nodeAudio(n); after(); };
+  $('nmnew').onchange = () => {
+    const v = $('nmnew').value; $('nmnew').value = ''; if (!v) return;
+    const [x, y] = spot(), n = v === 'tone' ? { id:uid(), type:'tone', x, y, p:{ tone:'bass' } } : { id:uid(), type:'fx', x, y, p:{ fx:v, amount:0.6 } };
+    G.nodes.push(n); sel = { n:n.id }; if (playing && v === 'tone') nodeAudio(n);
+    after();
+    if (n.type === 'fx') hint('Wire a picture into the ' + FX[v][1] + '\'s picture in, and its video out on to the Output or further.');
+  };
 
   // ---------- open / close ----------
   async function open() {

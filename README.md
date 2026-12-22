@@ -85,6 +85,11 @@ to move them and the empty background to pan. Tap a wire to see what it does (an
 The **fps** menu in the preview's corner (60, 30, 25, 24, 15, 12, 8) sets how often the whole graph steps: motion,
 mosh and picture. Lower rates are lighter on the phone and look choppier and older; motion between frames is bigger, so
 the smears are chunkier. Renders are recorded at the same rate (60 records at 30).
+**Effect nodes** (**＋ Node** menu): ▤ pixel sort, 🌈 RGB split, ▦ video crunch, ≋ colour bleed, ⚡ tear, 📼 VHS
+(scanlines, grain, tracking, ghosting, curve… in one) and ▚ block corrupt. Each has a **picture in** (any video out:
+a clip, a moshed clip or another effect), a **video out**, and an **amount in**: wire a sound into it and the effect follows
+the loudness, or a video and it follows the motion (the slider is then the maximum). Effects chain in any order and their
+output can mosh other clips too. Pixel sort keeps its streaks between frames (**persist**).
 **● Render** records the Output for the length of its picture's clip. The graph and its files are kept on the device.
 The first clip you add is wired to the Output for you.
 
