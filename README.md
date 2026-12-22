@@ -12,6 +12,13 @@ It has grown into a **second drawer** of odd tools for pictures, sound and words
 drawer: each tool is a sticker (pink: camera, yellow: sound, purple: video, cyan: words), and the ones you
 used most recently move to the top the next time you open it.
 
+## Saving on a phone
+
+On a phone, saving a picture, video or sound opens the share sheet straight away: tap **Save Video** / **Save Image**
+and it goes into Photos (sounds: **Save to Files**). A web page can't write to Photos without that one tap.
+After a long render the phone may refuse to open the sheet by itself; then a **📲 Save** button appears at the top, and one tap opens it.
+On a computer, files download as usual.
+
 ## Artifacts
 
 In ✨ → Artifacts, seven kinds of compression/signal damage, each 0–1 and each a target in 🎚:
