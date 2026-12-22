@@ -378,6 +378,13 @@
   #nlefoot .dxn { color:var(--dim); font-size:11px; }
   #nlefoot button { padding:6px 12px; font-size:12px; }
   #nlemsg { margin:0; min-height:1.2em; text-align:center; color:var(--dim); font-size:11.5px; padding:0 10px 6px; }
+  #sendt { position:fixed; left:50%; transform:translateX(-50%); top:calc(env(safe-area-inset-top,0px) + 74px); z-index:20; display:flex; gap:6px;
+    padding:6px; border-radius:999px; background:var(--glass); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+    border:1px solid var(--line); box-shadow:0 8px 30px rgba(0,0,0,.5); animation:wpin .3s ease-out; }
+  #sendt.hide { display:none; }
+  #sendt button { padding:9px 14px; font-size:13px; white-space:nowrap; }
+  #sendtb { background:#a06bff; border-color:#a06bff; color:#fff; box-shadow:0 0 16px rgba(160,107,255,.45); }
+  #sendt.done #sendtb { background:var(--snd); border-color:var(--snd); color:#111; }
 </style>
 </head>
 <body>
@@ -407,7 +414,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 82 · stacker: clear layers</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 83 · send to editor</p>
 </div>
 
 
@@ -546,7 +553,7 @@
     <div class="dxrow"><span class="dxn">chew</span><input id="cmchew" type="range" min="0" max="1" step="0.01" value="0.2" title="Chew: dropouts, stutters and pitch sags from crinkled tape"><output id="o_cmchew"></output></div>
     <div class="dxrow"><span class="dxn">age</span><input id="cmage" type="range" min="0" max="1" step="0.01" value="0.4" title="Age: duller, hissier, more saturated"><output id="o_cmage"></output></div>
   </div>
-  <div class="row"><button id="cmrev" title="Flip the tape: play it backwards">⇆ Backwards</button><button id="cmreroll" title="New chews in new places">🎲 Re-chew</button><button id="cmsave" disabled>⤓ Save WAV</button><button id="cmmenu">☰ Menu</button></div>
+  <div class="row"><button id="cmrev" title="Flip the tape: play it backwards">⇆ Backwards</button><button id="cmreroll" title="New chews in new places">🎲 Re-chew</button><button id="cmsave" disabled>⤓ Save WAV</button><button id="cmsend" disabled title="Put the mangled sound on the editor timeline">🎬</button><button id="cmmenu">☰ Menu</button></div>
   <p id="cmmsg"></p>
 </div>
 
@@ -563,7 +570,7 @@
     <div class="dxrow"><span class="dxn">warmth</span><input id="rtwarm" type="range" min="0" max="1" step="0.01" value="0.5" title="Darker to the right: rolls off the top"><output id="o_rtwarm"></output></div>
     <div class="dxrow"><span class="dxn">breathe</span><input id="rtbreathe" type="range" min="0" max="1" step="0.01" value="0.4" title="A slow swell in and out"><output id="o_rtbreathe"></output></div>
   </div>
-  <div class="row"><select id="rtout" title="How long the saved drone is"><option value="30">save 30 s</option><option value="60">save 1 min</option><option value="120">save 2 min</option></select><button id="rtsave" disabled>⤓ Save WAV</button><button id="rtmenu">☰ Menu</button></div>
+  <div class="row"><select id="rtout" title="How long the saved drone is"><option value="30">save 30 s</option><option value="60">save 1 min</option><option value="120">save 2 min</option></select><button id="rtsave" disabled>⤓ Save WAV</button><button id="rtsend" disabled title="Render the drone and put it on the editor timeline">🎬</button><button id="rtmenu">☰ Menu</button></div>
   <p id="rtmsg"></p>
 </div>
 <div id="nle" class="hide">
@@ -593,6 +600,7 @@
   <div id="nlefoot"><span class="dxn">zoom</span><input id="nlezoom" type="range" min="0" max="1" step="0.01" value="0.4"><button id="nlenew" title="Start a new, empty edit">New</button></div>
   <p id="nlemsg"></p>
 </div>
+<div id="sendt" class="hide"><button id="sendtb">🎬 Send to editor</button><button id="sendtx" title="Close">✕</button></div>
 <div id="vsetup" class="screen hide">
   <h2>video mosh</h2>
   <p>The motion video's movement smears the picture.</p>
@@ -2419,7 +2427,29 @@ function download(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  if (/^(video|image|audio)\//.test(blob.type) && !/^edit-/.test(name)) offerSend(blob, name);
 }
+// after anything is saved: a little pop-up to put it straight into the editor too
+let sendItem = null, sendT = 0;
+function offerSend(blob, name) {
+  sendItem = { blob, name }; clearTimeout(sendT);
+  const el = $('sendt'); el.classList.remove('hide', 'done');
+  $('sendtb').textContent = '🎬 Send to editor'; $('sendtb').disabled = false;
+  sendT = setTimeout(() => el.classList.add('hide'), 10000);
+}
+async function sendToEditor(blob, name, note) {
+  if (!window.nleAdd) throw new Error('the editor is not ready');
+  await window.nleAdd(blob, name);
+  note && note('Added to the end of the editor timeline ✓');
+}
+$('sendtx').onclick = () => { clearTimeout(sendT); $('sendt').classList.add('hide'); };
+$('sendtb').onclick = async () => {
+  if (!sendItem) return;
+  const b = $('sendtb'); b.disabled = true; b.textContent = 'Adding…'; clearTimeout(sendT);
+  try { await sendToEditor(sendItem.blob, sendItem.name); b.textContent = 'In the editor ✓'; $('sendt').classList.add('done'); }
+  catch (e) { b.textContent = 'Could not add: ' + e.message; }
+  sendItem = null; sendT = setTimeout(() => $('sendt').classList.add('hide'), 2500);
+};
 const stamp = () => new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 $('still').onclick = () => cv.toBlob(b => b && download(b, `mosh-${stamp()}.png`), 'image/png');
 
@@ -5731,7 +5761,7 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
   }
   const later = () => { clearTimeout(tmr); tmr = setTimeout(remake, 140); };
   function ui() {
-    $('cmplay').disabled = !out; $('cmsave').disabled = !out;
+    $('cmplay').disabled = !out; $('cmsave').disabled = !out; $('cmsend').disabled = !out;
     $('cmplay').textContent = playing ? '■ Stop' : '▶ Play'; $('cmplay').classList.toggle('on', playing);
     $('cmrev').classList.toggle('on', P.rev);
     const c = $('cmcass'); c.classList.toggle('play', playing); c.classList.toggle('rev', P.rev);
@@ -5754,6 +5784,7 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
   $('cmrev').onclick = () => { P.rev = !P.rev; save(); remake(); };
   $('cmreroll').onclick = () => { seed = 1 + Math.floor(Math.random() * 1e6); remake(); };
   $('cmsave').onclick = () => out && download(wavBlob(out), `cassette-${stamp()}.wav`);
+  $('cmsend').onclick = async () => { if (!out) return; try { await sendToEditor(wavBlob(out), `cassette-${stamp()}.wav`, msg); } catch (e) { msg('Could not send: ' + e.message); } };
   $('cmrec').onclick = async () => {
     const b = $('cmrec');
     if (recr) { recr.stop(); return; }
@@ -5850,7 +5881,7 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
     ui();
   }
   function ui() {
-    $('rtplay').disabled = !loopBuf; $('rtsave').disabled = !loopBuf;
+    $('rtplay').disabled = !loopBuf; $('rtsave').disabled = !loopBuf; $('rtsend').disabled = !loopBuf;
     $('rtplay').textContent = G ? '■ Stop' : '▶ Drone'; $('rtplay').classList.toggle('on', !!G);
   }
   function vis() {                                      // a soft glow that breathes with the sound
@@ -5901,18 +5932,26 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
     try { use(await fileSound(f, 30, t => msg(`Listening to the file… ${t.toFixed(0)} s (up to 30)`))); } catch (err) { msg('Could not read that file\'s sound: ' + err.message); }
   };
   // save: the same drone rendered offline, with a fade in and out
-  $('rtsave').onclick = async () => {
-    if (!loopBuf) return;
-    const b = $('rtsave'); b.disabled = true; msg('Rendering…');
-    try {
+  async function renderDrone() {
       const sr = loopBuf.sampleRate, secs = P.out, OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
       const oc = new OC(2, Math.round(sr * secs), sr), fade = oc.createGain();
       fade.connect(oc.destination);
       fade.gain.setValueAtTime(0, 0); fade.gain.linearRampToValueAtTime(1, 3);
       fade.gain.setValueAtTime(1, secs - 5); fade.gain.linearRampToValueAtTime(0, secs);
       graph(oc, fade, 0);
-      const r = await oc.startRendering();
-      download(wavBlob(r), `room-tone-${stamp()}.wav`); msg('');
+      return wavBlob(await oc.startRendering());
+  }
+  $('rtsend').onclick = async () => {
+    if (!loopBuf) return;
+    const b = $('rtsend'); b.disabled = true; msg('Rendering…');
+    try { await sendToEditor(await renderDrone(), `room-tone-${stamp()}.wav`, msg); } catch (e) { msg('Could not send: ' + e.message); }
+    b.disabled = false;
+  };
+  $('rtsave').onclick = async () => {
+    if (!loopBuf) return;
+    const b = $('rtsave'); b.disabled = true; msg('Rendering…');
+    try {
+      download(await renderDrone(), `room-tone-${stamp()}.wav`); msg('');
     } catch (e) { msg('Could not render: ' + e.message); }
     b.disabled = false;
   };
@@ -6035,15 +6074,25 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
     }
   }
   function free(lane, s, len, skip) { return !P.clips.some(o => o !== skip && o.lane === lane && o.start < s + len - 1e-3 && cend(o) > s + 1e-3); }
-  async function addFiles(files) {
-    audio();
-    let at = t;
-    for (const f of files) {
-      const kind = kindOf(f), id = uid();
-      msg('Adding ' + f.name + '…');
-      try { await idb('blobs', 'readwrite', st => st.put(f, id)); } catch (e) { msg('Could not store ' + f.name + ': ' + e.message); }
-      const s = await makeSrc(id, f, kind, f.name.replace(/\.[^.]+$/, ''));
-      if (!s.dur) { msg('Could not read ' + f.name); continue; }
+  // other tools hand their output over here; it goes on the end of its kind of track
+  let loaded = false;
+  window.nleAdd = async (blob, name) => {
+    if (!loaded) { loaded = true; if (!P.clips.length && !Object.keys(SRC).length) await load(); }
+    const f = blob instanceof File ? blob : Object.assign(blob, { name });
+    if (!f.name) try { Object.defineProperty(f, 'name', { value:name }); } catch (e) {}
+    const kind = kindOf({ type:f.type, name });
+    const lanes = kind === 'audio' ? AUD : VIS, end = P.clips.filter(o => o.lane === lanes[0]).reduce((m, o) => Math.max(m, cend(o)), 0);
+    await addFiles([{ blob:f, name, type:f.type }], end, true);
+  };
+  async function addFiles(files, at0, quiet) {
+    if (!quiet) audio();
+    let at = at0 ?? t;
+    for (const f0 of files) {
+      const f = f0.blob || f0, fname = f0.name || f.name || 'clip', kind = kindOf({ type:f.type, name:fname }), id = uid();
+      msg('Adding ' + fname + '…');
+      try { await idb('blobs', 'readwrite', st => st.put(f, id)); } catch (e) { msg('Could not store ' + fname + ': ' + e.message); }
+      const s = await makeSrc(id, f, kind, fname.replace(/\.[^.]+$/, ''));
+      if (!s.dur) { msg('Could not read ' + fname); if (quiet) throw new Error('could not read it'); continue; }
       const len = kind === 'image' ? 3 : s.dur;
       const lanes = kind === 'audio' ? AUD : VIS;
       const c = { id:uid(), src:id, lane:lanes[0], start:at, in:0, out:len, vol:1, fade:0, op:1, blend:'source-over', fit:'cover' };
@@ -6051,7 +6100,7 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
       P.clips.push(c); settle(c); sel = c.id;
       if (kind !== 'audio') at = cend(c);                  // several pictures in a row go one after another
     }
-    msg(''); render(); save(); seek(t);
+    msg(''); render(); save(); if (on) seek(t);
   }
 
   // ---- timeline drawing ----
@@ -6259,7 +6308,7 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
   async function open() {
     stopCams(); mode = null; on = true;
     $('start').classList.add('hide'); $('nle').classList.remove('hide');
-    if (!P.clips.length && !Object.keys(SRC).length) await load();
+    if (!loaded) { loaded = true; if (!P.clips.length && !Object.keys(SRC).length) await load(); }
     $('nleasp').value = P.asp; $('nlezoom').value = P.zoom; fillRange($('nlezoom'));
     render(); setScroll(); seek(t);
     if (!P.clips.length) msg('＋ Add videos, photos and sounds. Scroll the timeline to move the playhead; tap a clip to select it, then drag it or its yellow ends.');

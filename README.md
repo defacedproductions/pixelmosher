@@ -218,6 +218,10 @@ tools, then add them here).
   video with all the sound mixed in (keep the screen open while it runs).
 - The edit and its files are kept on the device (in the browser's storage), so it's still there next time.
   **New** clears it.
+- **Send to editor**: whenever any tool saves a video, photo or sound (● Rec, ⤓ Still, ⤓ Save, ● Render…), a
+  **🎬 Send to editor** pop-up appears for 10 seconds; tap it and the file also goes on the end of the editor's
+  timeline (pictures on V1, sounds on A1). Cassette mangler and Room tone also have a **🎬** button that sends the
+  sound straight over without saving a file.
 
 ## Writing prompts
 
