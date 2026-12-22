@@ -101,6 +101,12 @@ direction runs top → bottom, bottom → top, left → right, right → left, c
 the time span is used (0 = no delay), and the amount in lets a sound, face or hand stretch time. It keeps fewer, smaller
 frames for long spans so it stays light on the phone.
 
+**⏳ Sound slit-scan** (**＋ Node → sound slit-scan**) is the slit-scan tool's sound as a node: whatever is wired into its
+**sound in** is split into 16 bands from low to high, and each band is delayed by its place on the way (up to **time**,
+0.5–5 s) and spread across the stereo field. Same **slit** and directions as the picture node (top → bottom = highs first,
+lows last), so a matching pair lets you hear what you see. **depth** (and its **amount in**: a face, hand, sound or motion)
+stretches time. Select a sound node first and it's wired in after it for you.
+
 **🔤 Text** (**＋ Node → text**) lays any words you type over its **picture in** (or on black if nothing is wired). Pick the
 font (sans, serif, mono, impact, hand, typewriter), position, colour, size, an outline or a box behind it, and an
 animation: still, typewriter, scroll, bounce, shake or flicker. **opacity** sets how strong it is, and its **amount in**
