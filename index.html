@@ -393,6 +393,7 @@
   #nm.hide { display:none; }
   #nmpv { position:relative; flex:0 0 33vh; background:#000; display:flex; align-items:center; justify-content:center; overflow:hidden; }
   #nmc { max-width:100%; max-height:100%; }
+  #nmfps { position:absolute; top:8px; right:8px; padding:5px 24px 5px 9px; font-size:11.5px; background-color:rgba(10,10,14,.7); }
   #nmhint { position:absolute; inset:auto 12px 10px; margin:0; text-align:center; color:var(--dim); font-size:12px; pointer-events:none; }
   #nmtop { display:flex; gap:6px; align-items:center; padding:7px 8px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
   #nmtop { gap:5px; }
@@ -459,7 +460,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 85 · node mosh</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 86 · node mosh fps</p>
 </div>
 
 
@@ -647,7 +648,7 @@
 </div>
 <div id="sendt" class="hide"><button id="sendts" class="hide" title="Save it to Photos or Files">📲 Save</button><button id="sendtb">🎬 Send to editor</button><button id="sendtx" title="Close">✕</button></div>
 <div id="nm" class="hide">
-  <div id="nmpv"><canvas id="nmc"></canvas><p id="nmhint"></p></div>
+  <div id="nmpv"><canvas id="nmc"></canvas><p id="nmhint"></p><select id="nmfps" title="Frames per second: lower is choppier and closer to old video"><option value="60">60 fps</option><option value="30">30 fps</option><option value="25">25 fps</option><option value="24">24 fps</option><option value="15">15 fps</option><option value="12">12 fps</option><option value="8">8 fps</option></select></div>
   <div id="nmtop">
     <button id="nmmenu" title="Back to the drawer">☰</button>
     <button id="nmplay" title="Play / pause everything">▶</button>
@@ -5173,8 +5174,8 @@ function vsExit() {
 })();
 
 // a little recorder for the new tools: canvas plus optional audio tracks
-function toolRecorder(canvas, audioTracks, name, onDone) {
-  const stream = canvas.captureStream(30);
+function toolRecorder(canvas, audioTracks, name, onDone, fps) {
+  const stream = canvas.captureStream(fps || 30);
   audioTracks.forEach(t => stream.addTrack(t));
   const types = audioTracks.length
     ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
@@ -6450,7 +6451,7 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
       const g = await idb('graph', 'readonly', st => st.get('g'));
       if (g) {
         for (const [id, s] of Object.entries(g.srcs || {})) { const b = await idb('blobs', 'readonly', st => st.get(id)); if (b) mkSrc(id, b, s.kind, s.name); }
-        G = { nodes:g.nodes.filter(n => n.type !== 'clip' || SRC[n.src]), links:g.links || [], pan:g.pan || [20, 16] };
+        G = { nodes:g.nodes.filter(n => n.type !== 'clip' || SRC[n.src]), links:g.links || [], pan:g.pan || [20, 16], fps:g.fps || 30 };
         G.links = G.links.filter(l => node(l.from) && node(l.to));
       }
     } catch (e) { hint('Could not open the saved graph: ' + e.message); }
@@ -6694,9 +6695,13 @@ void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv)
   function tick(now) {
     if (!on) return;
     raf = requestAnimationFrame(tick);
-    if (playing && now - lastStep >= 31) { lastStep = now; try { step(now); } catch (e) { console.error(e); } }
+    const iv = 1000 / (G.fps || 30);                    // the graph steps at the chosen frame rate
+    if (playing && now - lastStep >= iv - 2) {
+      lastStep = now - lastStep > iv * 2 ? now : lastStep + iv;   // keep an even beat, unless far behind
+      try { step(now); show(); } catch (e) { console.error(e); }
+    }
     else if (!playing && now - lastStep > 250) { lastStep = now; for (const n of order()) uploadRaw(n, rt(n)); }   // paused: keep the stills fresh
-    show();
+    if (!playing) show();
     const tm = clock();
     $('nmtime').textContent = rec ? `● ${Math.round(Math.min(1, (now - t0) / 1000 / recEnd) * 100)}%` : fmtS(tm);
     if (rec && (now - t0) / 1000 >= recEnd) rec.stop();
@@ -6776,7 +6781,7 @@ void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv)
     audioUp(); await workletReady();
     pause(); await restart();
     try {
-      rec = toolRecorder(cvn, nmDest ? nmDest.stream.getAudioTracks() : [], 'node-mosh', () => { rec = null; btn.classList.remove('on'); btn.textContent = '● Render'; pause(); });
+      rec = toolRecorder(cvn, nmDest ? nmDest.stream.getAudioTracks() : [], 'node-mosh', () => { rec = null; btn.classList.remove('on'); btn.textContent = '● Render'; pause(); }, Math.min(30, G.fps || 30));
     } catch (e) { hint('Could not render: ' + e.message); return; }
     recEnd = length(); t0 = performance.now(); btn.classList.add('on'); btn.textContent = '■ Stop';
     await play();
@@ -6963,6 +6968,7 @@ void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv)
     on = true; audioUp();
     $('start').classList.add('hide'); $('nm').classList.remove('hide');
     if (!loaded) { loaded = true; await load(); }
+    $('nmfps').value = G.fps || 30;
     draw(); hintNow();
     cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
   }
@@ -6972,6 +6978,7 @@ void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv)
     $('nm').classList.add('hide');
     if (classic) $('vsetup').classList.remove('hide'); else $('start').classList.remove('hide');
   }
+  $('nmfps').onchange = () => { G.fps = +$('nmfps').value; save(); };
   $('nmmenu').onclick = () => exit(false);
   $('vid').onclick = open;
   window.__nm = { get G() { return G; }, RT, SRC, connect, after, play, pause, restart, get playing() { return playing; }, motionOf, node, meaning };

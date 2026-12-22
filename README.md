@@ -82,6 +82,9 @@ from one to the other. Drag from an output dot to an input dot to wire; drag a w
 to move them and the empty background to pan. Tap a wire to see what it does (and remove it); tap a node for its settings:
 **strength**, **bleed**, **push** (sound pushes), **glitch** (sound in), **volume**, **↺ Fresh picture**, **⏸ Hold picture**
 (mosh its first frame instead of the playing video). Clips loop; **▶** plays everything together, **⏮** starts again.
+The **fps** menu in the preview's corner (60, 30, 25, 24, 15, 12, 8) sets how often the whole graph steps: motion,
+mosh and picture. Lower rates are lighter on the phone and look choppier and older; motion between frames is bigger, so
+the smears are chunkier. Renders are recorded at the same rate (60 records at 30).
 **● Render** records the Output for the length of its picture's clip. The graph and its files are kept on the device.
 The first clip you add is wired to the Output for you.
 
