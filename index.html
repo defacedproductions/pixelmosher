@@ -208,6 +208,10 @@
   .row { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; position:relative; }
   #vgo:not(:disabled) { background:var(--acc); border-color:var(--acc); color:#0b0b0e; box-shadow:0 0 18px rgba(255,46,136,.45); }
   #vgo, #vback, #vsstart, #vsback { min-width:110px; }
+  .vsfr { display:flex; gap:8px; align-items:center; justify-content:space-between; }
+  .vsfr input { min-width:0; flex:1; }
+  .vsclr { flex:none; padding:6px 10px; font-size:12px; }
+  .vsclr.hide { display:none; }
   #vsstart:not(:disabled) { background:var(--acc); border-color:var(--acc); color:#0b0b0e; box-shadow:0 0 18px rgba(255,46,136,.45); }
 
   /* ---- timeline ---- */
@@ -403,7 +407,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 81 · editor</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 82 · stacker: clear layers</p>
 </div>
 
 
@@ -467,9 +471,9 @@
 <div id="vsset" class="screen hide">
   <h2>video stacker</h2>
   <p>Stack your own videos with the double exposure blends: screen, multiply, linear burn, hard mix… plus tone, grain and the looks.</p>
-  <label class="pick"><span><b>1</b> · Bottom layer: a video or photo (it also sets the shape)</span><input type="file" id="vsf1" accept="video/*,image/*"></label>
-  <label class="pick"><span><b>2</b> · Second layer (blended with the 2nd blend)</span><input type="file" id="vsf2" accept="video/*,image/*"></label>
-  <label class="pick"><span><b>3</b> · Optional third layer (3rd blend)</span><input type="file" id="vsf3" accept="video/*,image/*"></label>
+  <label class="pick"><span><b>1</b> · Bottom layer: a video or photo (it also sets the shape)</span><span class="vsfr"><input type="file" id="vsf1" accept="video/*,image/*"><button type="button" class="vsclr hide" data-i="0" title="Clear this layer">✕ Clear</button></span></label>
+  <label class="pick"><span><b>2</b> · Second layer (blended with the 2nd blend)</span><span class="vsfr"><input type="file" id="vsf2" accept="video/*,image/*"><button type="button" class="vsclr hide" data-i="1" title="Clear this layer">✕ Clear</button></span></label>
+  <label class="pick"><span><b>3</b> · Optional third layer (3rd blend)</span><span class="vsfr"><input type="file" id="vsf3" accept="video/*,image/*"><button type="button" class="vsclr hide" data-i="2" title="Clear this layer">✕ Clear</button></span></label>
   <label class="opt">Length <select id="vslen"><option value="first">bottom layer</option><option value="longest">longest (others loop)</option><option value="shortest">shortest</option></select></label>
   <label class="opt">Sound from <select id="vssnd"><option value="0">layer 1</option><option value="1">layer 2</option><option value="2">layer 3</option><option value="-1">none</option></select></label>
   <div class="row"><button id="vsback">Back</button><button id="vsstart" disabled>Start</button></div>
@@ -4871,7 +4875,13 @@ let vsT = 0, vsD = 10, vsPlaying = false, vsLast = 0, vsHudT = 0, vsRec = null, 
 let vsMaster = null, vsPrevM = 0, vsSnd = null;
 const vsVid = i => vsSrc[i] instanceof HTMLVideoElement ? vsSrc[i] : null;
 const vsOk = () => vsFiles[0] && vsFiles[1];
-for (let i = 0; i < 3; i++) $('vsf' + (i + 1)).onchange = e => { vsFiles[i] = e.target.files[0] || null; $('vsstart').disabled = !vsOk(); };
+const vsClrUI = () => document.querySelectorAll('.vsclr').forEach(b => b.classList.toggle('hide', !vsFiles[+b.dataset.i]));
+for (let i = 0; i < 3; i++) $('vsf' + (i + 1)).onchange = e => { vsFiles[i] = e.target.files[0] || null; $('vsstart').disabled = !vsOk(); vsClrUI(); };
+document.querySelectorAll('.vsclr').forEach(b => b.onclick = e => {
+  e.preventDefault(); e.stopPropagation();             // inside the label: don't open the file picker
+  const i = +b.dataset.i; vsFiles[i] = null; $('vsf' + (i + 1)).value = '';
+  $('vsstart').disabled = !vsOk(); vsClrUI();
+});
 $('vsgo').onclick = () => { stopCams(); mode = null; $('start').classList.add('hide'); $('vsset').classList.remove('hide'); $('vsmsg').textContent = ''; $('vsstart').disabled = !vsOk(); };
 $('vsback').onclick = () => { $('vsset').classList.add('hide'); $('start').classList.remove('hide'); };
 async function vsLoad(i, f) {
