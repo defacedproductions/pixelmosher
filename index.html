@@ -417,6 +417,8 @@
     background-size:cover; background-position:center; position:relative; overflow:hidden; white-space:nowrap; }
   .nh::before { content:''; position:absolute; inset:0; background:rgba(10,10,14,.62); }
   .nh span { position:relative; overflow:hidden; text-overflow:ellipsis; }
+  .nrow.band { justify-content:flex-end; gap:5px; height:26px; white-space:nowrap; }
+  .nrow.band select { font-size:10.5px; padding:2px 18px 2px 6px; width:auto; height:20px; background-position:right 4px center; }
   .nrow { position:relative; height:24px; display:flex; align-items:center; justify-content:space-between; padding:0 12px; font-size:10px; color:#9a9aa8; }
   .nrow:last-child { margin-bottom:6px; }
   .port { position:absolute; top:5px; width:14px; height:14px; border-radius:50%; border:2px solid #0b0b10; }
@@ -462,7 +464,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 88 · node mosh fixes</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 89 · sound bands</p>
 </div>
 
 
@@ -6618,7 +6620,15 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     const r = rt(n), a = r.au, f = new Uint8Array(GW_ * GH_ * 4);
     for (let k = 0; k < f.length; k += 4) { f[k] = f[k + 1] = 128; f[k + 3] = 255; }
     if (!a || !a.an) return f;
-    a.an.getByteFrequencyData(a.fb);
+    if ((n.p.band || 'all') !== 'all') {                  // one part of the sound shoves the whole picture
+      const v = bandVal(n), t = now / 1000, beat = n.p.band === 'beats';
+      for (let by = 0; by < GH_; by++) { const dir = Math.sin(by * 0.8 + t * 0.7) > 0 ? 1 : -1;
+        for (let bx = 0; bx < GW_; bx++) { const k = (by * GW_ + bx) * 4;
+          const dx = Math.round(dir * v * RANGE * (beat ? 0.6 : 1)), dy = Math.round((beat ? v : v * 0.35) * RANGE * 0.6 * Math.sin(bx * 0.9 + t * 3));
+          f[k] = 128 + dx; f[k + 1] = 128 + dy; f[k + 2] = Math.min(255, v * 140); } }
+      return f;
+    }
+    spec(a);
     const hz = actx.sampleRate / 2 / a.fb.length, t = now / 1000;
     let low = 0; for (let i = 1; i < 8; i++) low += a.fb[i]; low /= 7 * 255;
     const beat = low > (a.lowAvg || 0) * 1.25 + 0.05 ? 1 : 0; a.lowAvg = (a.lowAvg || 0) * 0.9 + low * 0.1;
@@ -6633,11 +6643,27 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     }
     return f;
   }
-  function level(n) {                                     // how loud a node's sound is right now, 0–1
+  // which part of a node's sound drives what it's wired to
+  const BANDS = { all:['loudness', 0, 0], sub:['sub', 25, 70], bass:['bass', 60, 250], mids:['mids', 250, 2000], treble:['treble', 2000, 8000], air:['air', 8000, 18000], beats:['beats', 40, 160] };
+  const bandName = n => (BANDS[n.p.band || 'all'] || BANDS.all)[0];
+  function spec(a) { if (a.specStep !== stepN) { a.an.getByteFrequencyData(a.fb); a.specStep = stepN; } return a.fb; }
+  function bandVal(n) {                                   // 0–1, self-levelling so quiet bands still move things
     const a = rt(n).au; if (!a || !a.an) return 0;
-    a.an.getFloatTimeDomainData(a.td); let s = 0; for (const v of a.td) s += v * v;
-    return c01(Math.sqrt(s / a.td.length) * 4);
+    if (a.bvStep === stepN) return a.bv; a.bvStep = stepN;
+    const b = n.p.band || 'all';
+    if (b === 'all') { a.an.getFloatTimeDomainData(a.td); let s = 0; for (const v of a.td) s += v * v; return a.bv = c01(Math.sqrt(s / a.td.length) * 4); }
+    const fb = spec(a), hz = actx.sampleRate / 2 / fb.length, [, lo, hi] = BANDS[b];
+    const i0 = Math.max(1, Math.floor(lo / hz)), i1 = Math.max(i0 + 1, Math.min(fb.length, Math.ceil(hi / hz)));
+    let sum = 0, mx = 0; for (let i = i0; i < i1; i++) { sum += fb[i]; if (fb[i] > mx) mx = fb[i]; }
+    const e = (0.4 * sum / (i1 - i0) + 0.6 * mx) / 255;    // peaks count, so a single note isn't lost in a wide band
+    a.pk = a.pk || {}; const pk = a.pk[b] = Math.max(e, (a.pk[b] || 0) * 0.997, 0.45);   // levels loud bands, leaves quiet ones quiet
+    if (b === 'beats') {                                    // a hit when the bass jumps, then a quick decay
+      const jump = e - (a.lastBass || 0); a.lastBass = e;
+      a.beat = jump > pk * 0.12 && e > pk * 0.5 ? 1 : (a.beat || 0) * 0.78; return a.bv = a.beat;
+    }
+    return a.bv = c01(Math.pow(c01((e - 0.12) / (pk - 0.12)), 1.4));   // below the noise floor counts as nothing
   }
+  const level = bandVal;
   // video nodes in an order where every picture is made before anything that uses it
   function order() {
     const vids = G.nodes.filter(n => ['video', 'image', 'fx'].includes(kindN(n)));
@@ -6821,7 +6847,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     if (gP && window.AudioWorkletNode) { try { a.gl = new AudioWorkletNode(ctx, 'glitch', { outputChannelCount:[2] }); src.connect(a.gl); a.gl.connect(a.vol); } catch (e) { src.connect(a.vol); } }
     else { src.connect(a.vol); a.noGl = true; }
     a.bus = ctx.createGain(); a.vol.connect(a.bus);
-    a.an = ctx.createAnalyser(); a.an.fftSize = 1024; a.fb = new Uint8Array(a.an.frequencyBinCount); a.td = new Float32Array(a.an.fftSize);
+    a.an = ctx.createAnalyser(); a.an.fftSize = 2048; a.fb = new Uint8Array(a.an.frequencyBinCount); a.td = new Float32Array(a.an.fftSize);
     a.bus.connect(a.an);
     return a;
   }
@@ -6904,9 +6930,13 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
           const i = P.in.includes(p), o = P.out.includes(p);
           h += `<div class="nrow">${i ? `<span class="port in ${p}" data-p="${p}"></span><span>${n.type === 'out' ? LBL.out[p] : isFx(n) ? LBL.fx[p] : LBL.in[p]}</span>` : '<span></span>'}${o ? `<span>${LBL.o[p]}</span><span class="port out ${p}" data-p="${p}"></span>` : ''}</div>`;
         }
+        if (P.out.includes('a')) h += `<div class="nrow band"><span>moshes with</span><select data-band>${Object.entries(BANDS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></div>`;
         el.innerHTML = h; world.appendChild(el);
+        const bs = el.querySelector('select[data-band]');
+        if (bs) bs.onchange = () => { const m = node(el.dataset.id); m.p.band = bs.value; save(); draw(); };
       }
       el.style.left = n.x + 'px'; el.style.top = n.y + 'px';
+      const bsel = el.querySelector('select[data-band]'); if (bsel && document.activeElement !== bsel) bsel.value = n.p.band || 'all';
       el.classList.toggle('sel', sel && sel.n === n.id);
       const s = n.src && SRC[n.src];
       if (isFx(n)) el.querySelector('.nh').style.background = 'linear-gradient(90deg,#4b2a7a,#2a1d40)';
@@ -6934,9 +6964,10 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
   function meaning(l) {
     const A = nm(l.from), B = nm(l.to);
     if (l.to === 'out') return l.tp === 'v' ? `you see ${A}` : `you hear ${A}`;
-    if (isFx(node(l.to))) return l.tp === 'v' ? `${A} goes through ${B}` : l.fp === 'v' ? `${A}'s motion sets how strong ${B} is` : `${A}'s loudness sets how strong ${B} is`;
-    if (l.from === l.to) return l.fp === 'v' && l.tp === 'v' ? `${A} moshes itself with its own motion` : l.fp === 'a' && l.tp === 'v' ? `${A}'s sound pushes its own pixels` : l.fp === 'v' ? `${A}'s motion glitches its own sound` : `${A}'s loudness glitches its own sound`;
-    return { vv:`${A}'s motion moshes ${B}`, av:`${A}'s sound pushes ${B}'s pixels`, va:`${A}'s motion glitches ${B}'s sound`, aa:`${A}'s loudness glitches ${B}'s sound` }[l.fp + l.tp];
+    if (isFx(node(l.to))) return l.tp === 'v' ? `${A} goes through ${B}` : l.fp === 'v' ? `${A}'s motion sets how strong ${B} is` : `${A}'s ${bandName(node(l.from))} sets how strong ${B} is`;
+    if (l.from === l.to) return l.fp === 'v' && l.tp === 'v' ? `${A} moshes itself with its own motion` : l.fp === 'a' && l.tp === 'v' ? `${A}'s ${bandName(node(l.from))} pushes its own pixels` : l.fp === 'v' ? `${A}'s motion glitches its own sound` : `${A}'s ${bandName(node(l.from))} glitches its own sound`;
+    const S_ = `${A}'s ${l.fp === 'a' ? bandName(node(l.from)) : ''}`;
+    return { vv:`${A}'s motion moshes ${B}`, av:`${S_} pushes ${B}'s pixels`, va:`${A}'s motion glitches ${B}'s sound`, aa:`${S_} glitches ${B}'s sound` }[l.fp + l.tp];
   }
   function slider(id, label, v, min, max, step, fmt) {
     return `<div class="dxrow"><span class="dxn">${label}</span><input type="range" data-k="${id}" min="${min}" max="${max}" step="${step}" value="${v}"><output>${fmt(v)}</output></div>`;
@@ -6977,7 +7008,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     if (aIn) h += slider('glitch', 'glitch', n.p.glitch ?? 0.7, 0, 1, 0.01, v => Math.round(v * 100) + '%');
     if (k === 'video' || k === 'audio' || k === 'tone') h += slider('vol', 'volume', n.p.vol ?? 1, 0, 2, 0.01, v => Math.round(v * 100) + '%');
     h += '</div><div class="row">';
-    if (k === 'tone') h += `<select data-k="tone">${['sine', 'bass', 'chord'].map(t => `<option${t === (n.p.tone || 'bass') ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+    if (k === 'tone') h += `<span class="dxn" style="align-self:center">wave</span><select data-k="tone">${['sine', 'bass', 'chord'].map(t => `<option${t === (n.p.tone || 'bass') ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
     if (moshed) h += `<button id="nmkey" title="Start the mosh again from a clean picture">↺ Fresh picture</button><button id="nmhold" class="${n.p.hold ? 'on' : ''}" title="Keep moshing its first picture instead of the playing video">⏸ Hold picture</button>`;
     h += `<button id="nmdel">🗑 Delete node</button></div>`;
     if (!moshed && (k === 'video' || k === 'image')) h += `<p class="note">Wire something into its video in to mosh it: another clip's video out (its motion), or a sound out (its sound pushes the pixels). Wire its own video out into its video in to mosh it with itself.</p>`;
@@ -7019,6 +7050,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
   const wpt = e => { const r = graph.getBoundingClientRect(); return [e.clientX - r.left - G.pan[0], e.clientY - r.top - G.pan[1]]; };
   graph.addEventListener('pointerdown', e => {
     const t = e.target, port = t.closest('.port'), nel = t.closest('.nnode'), hit = t.closest('path.hit');
+    if (t.closest('select')) return;
     graph.setPointerCapture(e.pointerId);
     if (port && port.classList.contains('out')) {
       const n = node(nel.dataset.id), p = port.dataset.p;
@@ -7058,7 +7090,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
   graph.addEventListener('pointerup', up); graph.addEventListener('pointercancel', up);
 
   // ---------- adding nodes ----------
-  function spot() { const c = G.nodes.filter(n => n.type !== 'out').length; return [Math.max(10, 16 - G.pan[0] + (c % 2) * 30), Math.max(10, 14 - G.pan[1] + c * 92 % (Math.max(200, graph.clientHeight - 100)))]; }
+  function spot() { const c = G.nodes.filter(n => n.type !== 'out').length; return [Math.max(10, 16 - G.pan[0] + (c % 2) * 30), Math.max(10, 14 - G.pan[1] + c * 118 % (Math.max(200, graph.clientHeight - 100)))]; }
   $('nmadd').onchange = async e => {
     const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
     for (const f of fs) {
@@ -7104,7 +7136,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
   document.addEventListener('visibilitychange', () => { if (on && playing && !document.hidden) { if (actx) actx.resume(); startEls(); } });
   $('nmmenu').onclick = () => exit(false);
   $('vid').onclick = open;
-  window.__nm = { get stalls() { return stalls; }, get master() { return master; }, get actx() { return actx; }, get stepN() { return stepN; }, get RT2() { return RT; }, get G() { return G; }, RT, SRC, connect, after, play, pause, restart, get playing() { return playing; }, motionOf, node, meaning };
+  window.__nm = { bandVal, get stalls() { return stalls; }, get master() { return master; }, get actx() { return actx; }, get stepN() { return stepN; }, get RT2() { return RT; }, get G() { return G; }, RT, SRC, connect, after, play, pause, restart, get playing() { return playing; }, motionOf, node, meaning };
 })();
 })();
 </script>

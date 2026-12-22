@@ -76,6 +76,11 @@ What a wire means:
 | sound out → sound in | that clip's **loudness glitches** this sound |
 | own video out → own video in | the clip **moshes itself** |
 
+Every node with sound (video clips, sound clips, tones) has a **moshes with** dropdown that picks which part of its
+sound drives whatever its sound out is wired to: **loudness**, **sub** (25–70 Hz), **bass** (60–250 Hz), **mids**
+(250 Hz–2 kHz), **treble** (2–8 kHz), **air** (8 kHz up) or **beats** (hits in the bass). Each band levels itself to the
+clip, so a quiet hi-hat still moves things, while a band with nothing in it stays still. The wire descriptions say which
+band is used ("long's bass pushes clean's pixels"). Loudness keeps the original push (bass rows shove, beats shake).
 Several wires into one input add up. A moshed picture's video out carries the *moshed* picture, so chains work: clip 1
 moshes clip 2, and that moshes clip 3. Loops are refused. Pink wires carry pictures, yellow wires sound, dashed wires cross
 from one to the other. Drag from an output dot to an input dot to wire; drag a wire off its input to unplug it; drag nodes
