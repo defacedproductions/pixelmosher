@@ -58,7 +58,34 @@ are also route targets in 🎚.
 sepia memories, worn dub, security cam, saturday cartoons (and **none**). They're layered on top of whatever is
 running, so tap ∅ first for a clean camera, or keep a mosh going underneath. ↶ undoes; ∅ clears them too.
 
-## Video mosh
+## Video mosh: the node graph
+
+**Video mosh** opens a node editor (the old setup is still there: **Classic video mosh** under the routes list).
+**＋ Clip** adds videos, photos or sounds as nodes, **＋ ∿** a test tone (sine, bass or chord). Each video node has a
+**video in** and **sound in** on the left and a **video out** and **sound out** on the right (photos: video only;
+sounds and tones: sound only). The **Output** node has a **picture** in (what you see) and a **sound** in (what you hear,
+any number of sounds mixed).
+
+What a wire means:
+
+| wire | meaning |
+|---|---|
+| video out → video in | that clip's **motion moshes** this picture |
+| sound out → video in | that clip's **sound pushes** this picture's pixels (bass shoves rows sideways, beats shake) |
+| video out → sound in | that clip's **motion glitches** this sound (stutter, crunch, tape stops) |
+| sound out → sound in | that clip's **loudness glitches** this sound |
+| own video out → own video in | the clip **moshes itself** |
+
+Several wires into one input add up. A moshed picture's video out carries the *moshed* picture, so chains work: clip 1
+moshes clip 2, and that moshes clip 3. Loops are refused. Pink wires carry pictures, yellow wires sound, dashed wires cross
+from one to the other. Drag from an output dot to an input dot to wire; drag a wire off its input to unplug it; drag nodes
+to move them and the empty background to pan. Tap a wire to see what it does (and remove it); tap a node for its settings:
+**strength**, **bleed**, **push** (sound pushes), **glitch** (sound in), **volume**, **↺ Fresh picture**, **⏸ Hold picture**
+(mosh its first frame instead of the playing video). Clips loop; **▶** plays everything together, **⏮** starts again.
+**● Render** records the Output for the length of its picture's clip. The graph and its files are kept on the device.
+The first clip you add is wired to the Output for you.
+
+## Classic video mosh
 
 From the start screen, **Video mosh** works on files instead of the cameras:
 

@@ -387,6 +387,49 @@
   #sendts { background:var(--acc); border-color:var(--acc); color:#0b0b0e; }
   #sendtb { background:#a06bff; border-color:#a06bff; color:#fff; box-shadow:0 0 16px rgba(160,107,255,.45); }
   #sendt.done #sendtb { background:var(--snd); border-color:var(--snd); color:#111; }
+  /* ---- node mosh ---- */
+  #nm { position:fixed; inset:0; z-index:5; display:flex; flex-direction:column; background:var(--bg);
+    padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px); }
+  #nm.hide { display:none; }
+  #nmpv { position:relative; flex:0 0 33vh; background:#000; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  #nmc { max-width:100%; max-height:100%; }
+  #nmhint { position:absolute; inset:auto 12px 10px; margin:0; text-align:center; color:var(--dim); font-size:12px; pointer-events:none; }
+  #nmtop { display:flex; gap:6px; align-items:center; padding:7px 8px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  #nmtop { gap:5px; }
+  #nmtop button, #nmtop .btnlike { padding:8px 8px; font-size:12px; white-space:nowrap; flex:none; }
+  #nmtime { flex:1; min-width:30px; text-align:center; color:var(--dim); font-size:11px; font-variant-numeric:tabular-nums; overflow:hidden; }
+  #nmrec.on { background:#ff3b3b; border-color:#ff3b3b; color:#fff; }
+  #nmg { position:relative; flex:1 1 auto; min-height:160px; overflow:hidden; touch-action:none;
+    background-color:#0b0b10; background-image:radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size:22px 22px; }
+  #nmworld { position:absolute; left:0; top:0; transform-origin:0 0; }
+  #nmwires { position:absolute; left:0; top:0; overflow:visible; }
+  #nmwires path.w { fill:none; stroke-width:3; }
+  #nmwires path.hit { fill:none; stroke:transparent; stroke-width:18; pointer-events:stroke; }
+  #nmwires path.w.sel { stroke-width:5; filter:drop-shadow(0 0 4px #fff); }
+  .nnode { position:absolute; width:156px; border-radius:10px; background:linear-gradient(180deg,#22222c,#17171e); border:1px solid #3a3a48;
+    box-shadow:0 6px 18px rgba(0,0,0,.5); user-select:none; -webkit-user-select:none; }
+  .nnode.sel { border-color:#fff; box-shadow:0 0 0 1px #fff, 0 6px 18px rgba(0,0,0,.5); }
+  .nnode.out { width:124px; border-color:#5fe3ff; }
+  .nh { height:28px; padding:0 8px; display:flex; align-items:center; gap:5px; font-size:11.5px; color:#fff; border-radius:9px 9px 0 0;
+    background-size:cover; background-position:center; position:relative; overflow:hidden; white-space:nowrap; }
+  .nh::before { content:''; position:absolute; inset:0; background:rgba(10,10,14,.62); }
+  .nh span { position:relative; overflow:hidden; text-overflow:ellipsis; }
+  .nrow { position:relative; height:24px; display:flex; align-items:center; justify-content:space-between; padding:0 12px; font-size:10px; color:#9a9aa8; }
+  .nrow:last-child { margin-bottom:6px; }
+  .port { position:absolute; top:5px; width:14px; height:14px; border-radius:50%; border:2px solid #0b0b10; }
+  .port::before { content:''; position:absolute; inset:-11px; }
+  .port.in { left:-8px; } .port.out { right:-8px; }
+  .port.v { background:#ff2e88; } .port.a { background:#ffd23f; }
+  .port.hot { box-shadow:0 0 0 3px #fff; }
+  #nmins { flex:0 0 auto; max-height:34vh; overflow:auto; padding:8px 12px 10px; border-top:1px solid var(--line); font-size:12.5px; color:#cfcfd8; }
+  #nmins h3 { margin:0 0 6px; font-size:13px; font-weight:normal; color:#fff; }
+  #nmins .routes { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:3px; }
+  #nmins .routes li { font-size:12px; line-height:1.35; }
+  #nmins .routes i { font-style:normal; display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+  #nmins .row { justify-content:flex-start; gap:6px; flex-wrap:wrap; margin:6px 0; }
+  #nmins .row button, #nmins .row select { padding:7px 10px; font-size:12.5px; }
+  #nmins .sliders { width:100%; gap:6px; }
+  #nmins .note { color:var(--dim); font-size:11.5px; margin:4px 0 0; }
 </style>
 </head>
 <body>
@@ -409,14 +452,14 @@
     <button id="thgo" class="card tool" data-cat="snd"><i>✋</i><b>Hand theremin</b><span>Play a note in the air: height is pitch, a pinch is volume.</span></button>
     <button id="cmgo" class="card tool" data-cat="snd"><i>📼</i><b>Cassette mangler</b><span>Record a sound, then warp, chew and age it like old tape.</span></button>
     <button id="rtgo" class="card tool" data-cat="snd"><i>🌫</i><b>Room tone</b><span>Record a few seconds of a place and stretch it into a drone.</span></button>
-    <button id="vid" class="card tool" data-cat="vid"><i>🫠</i><b>Video mosh</b><span>Mosh a video or photo with another video's motion, or a song.</span></button>
+    <button id="vid" class="card tool" data-cat="vid"><i>🫠</i><b>Video mosh</b><span>Wire videos and sounds into each other in a node graph.</span></button>
     <button id="vsgo" class="card tool" data-cat="vid"><i>🎞</i><b>Video stacker</b><span>Layer your own videos with blends and a finish, then render.</span></button>
     <button id="nlego" class="card tool" data-cat="vid"><i>🎬</i><b>Editor</b><span>Put your clips, photos and sounds together on a timeline.</span></button>
     <button id="wpgo" class="card tool" data-cat="txt"><i>🎲</i><b>Writing prompts</b><span>A random writing brief: form, length, genre and twists.</span></button>
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 84 · save via share sheet</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 85 · node mosh</p>
 </div>
 
 
@@ -603,6 +646,20 @@
   <p id="nlemsg"></p>
 </div>
 <div id="sendt" class="hide"><button id="sendts" class="hide" title="Save it to Photos or Files">📲 Save</button><button id="sendtb">🎬 Send to editor</button><button id="sendtx" title="Close">✕</button></div>
+<div id="nm" class="hide">
+  <div id="nmpv"><canvas id="nmc"></canvas><p id="nmhint"></p></div>
+  <div id="nmtop">
+    <button id="nmmenu" title="Back to the drawer">☰</button>
+    <button id="nmplay" title="Play / pause everything">▶</button>
+    <button id="nmrst" title="Back to the start, fresh picture">⏮</button>
+    <span id="nmtime">0:00</span>
+    <label class="btnlike" title="Add videos, photos or sounds as nodes">＋ Clip<input type="file" id="nmadd" accept="video/*,image/*,audio/*" multiple hidden></label>
+    <button id="nmtone" title="Add a test tone node">＋ ∿</button>
+    <button id="nmrec" title="Render what the output shows, with its sound">● Render</button>
+  </div>
+  <div id="nmg"><div id="nmworld"><svg id="nmwires" width="1" height="1"></svg></div></div>
+  <div id="nmins"></div>
+</div>
 <div id="vsetup" class="screen hide">
   <h2>video mosh</h2>
   <p>The motion video's movement smears the picture.</p>
@@ -6348,6 +6405,576 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
   $('nlemenu').onclick = () => { if (rec) rec.stop(); pause(); on = false; cancelAnimationFrame(raf); $('nle').classList.add('hide'); $('start').classList.remove('hide'); };
   addEventListener('resize', () => on && (render(), setScroll()));
   window.__nle = { get P() { return P; }, get t() { return t; }, get playing() { return playing; }, get sel() { return sel; }, SRC, M, seek, play, pause, render };
+})();
+
+// ---------- node mosh: video mosh as a node graph ----------
+// Every clip node has a video in / sound in and a video out / sound out. Wires mean exactly one thing each:
+//   video out → video in : its motion moshes that picture        sound out → video in : its sound pushes those pixels
+//   video out → sound in : its motion glitches that sound        sound out → sound in : its loudness glitches that sound
+//   … → Output : what you see (one picture) and hear (any number of sounds).
+// Moshed pictures can drive others (chains), and a clip wired into itself moshes itself.
+(() => {
+  const cvn = $('nmc'), g2 = cvn.getContext('webgl2', { preserveDrawingBuffer:true, antialias:false });
+  const world = $('nmworld'), wires = $('nmwires'), graph = $('nmg');
+  const NW = 156, NWO = 124, HEAD = 28, ROW = 24, MW_ = 192, MH_ = 144, BLK = 8, GW_ = MW_ / BLK, GH_ = MH_ / BLK, RANGE = 6;
+  const PORTS = { video:{ in:['v', 'a'], out:['v', 'a'] }, image:{ in:['v'], out:['v'] }, audio:{ in:['a'], out:['a'] }, tone:{ in:['a'], out:['a'] }, out:{ in:['v', 'a'], out:[] } };
+  const ICON = { video:'🎞', image:'🖼', audio:'🎵', tone:'∿', out:'📺' };
+  let G = { nodes:[], links:[], pan:[20, 16] }, SRC = {}, RT = {}, sel = null, on = false, raf = 0, playing = false, stepN = 0, lastStep = 0;
+  let master = null, nmDest = null, rec = null, recEnd = 0, t0 = 0, loaded = false, saveT = 0, nid = 1;
+  const uid = () => Date.now().toString(36) + (nid++).toString(36);
+  const node = id => G.nodes.find(n => n.id === id);
+  const kindOf = f => /^video/.test(f.type) ? 'video' : /^image/.test(f.type) ? 'image' : /^audio/.test(f.type) ? 'audio'
+    : /\.(mp4|mov|m4v|webm)$/i.test(f.name) ? 'video' : /\.(png|jpe?g|gif|webp|heic)$/i.test(f.name) ? 'image' : 'audio';
+  const kindN = n => n.type === 'clip' ? SRC[n.src] && SRC[n.src].kind : n.type;
+  const linksTo = (id, port) => G.links.filter(l => l.to === id && l.tp === port);
+  const hint = s => $('nmhint').textContent = s;
+
+  // ---------- storage (graph + files in IndexedDB) ----------
+  let dbp = null;
+  const db = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open('pixelmosher-nodes', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('blobs'); r.result.createObjectStore('graph'); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  const idb = async (store, mode, fn) => { const d = await db(); return new Promise((res, rej) => { const tx = d.transaction(store, mode), q = fn(tx.objectStore(store)); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }); };
+  function save() {
+    clearTimeout(saveT);
+    saveT = setTimeout(async () => {
+      try {
+        const srcs = {}; for (const n of G.nodes) if (n.src && SRC[n.src]) srcs[n.src] = { kind:SRC[n.src].kind, name:SRC[n.src].name };
+        await idb('graph', 'readwrite', st => st.put({ ...G, srcs }, 'g'));
+        const keys = await idb('blobs', 'readonly', st => st.getAllKeys());
+        for (const k of keys || []) if (!srcs[k]) await idb('blobs', 'readwrite', st => st.delete(k));
+      } catch (e) { hint('Could not save the graph: ' + e.message); }
+    }, 400);
+  }
+  async function load() {
+    try {
+      const g = await idb('graph', 'readonly', st => st.get('g'));
+      if (g) {
+        for (const [id, s] of Object.entries(g.srcs || {})) { const b = await idb('blobs', 'readonly', st => st.get(id)); if (b) mkSrc(id, b, s.kind, s.name); }
+        G = { nodes:g.nodes.filter(n => n.type !== 'clip' || SRC[n.src]), links:g.links || [], pan:g.pan || [20, 16] };
+        G.links = G.links.filter(l => node(l.from) && node(l.to));
+      }
+    } catch (e) { hint('Could not open the saved graph: ' + e.message); }
+    if (!G.nodes.some(n => n.type === 'out')) G.nodes.push({ id:'out', type:'out', x:Math.max(190, graph.clientWidth - NWO - 50), y:30, p:{} });
+  }
+  function mkSrc(id, blob, kind, name) {
+    const s = SRC[id] = { id, kind, name, url:URL.createObjectURL(blob), thumb:'' };
+    if (kind === 'image') s.thumb = s.url;
+    if (kind === 'video') {                                // a thumbnail for the node's header
+      const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = s.url;
+      v.onloadeddata = () => { v.currentTime = Math.min(0.3, (v.duration || 1) / 2); };
+      v.onseeked = () => { try { const c = document.createElement('canvas'); c.width = 96; c.height = Math.round(96 * v.videoHeight / v.videoWidth) || 54; c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); s.thumb = c.toDataURL('image/jpeg', .6); draw(); } catch (e) {} v.removeAttribute('src'); v.load(); };
+    }
+    return s;
+  }
+
+  // ---------- GL: the mosh shader from the main engine, run once per moshed node ----------
+  const NVS = `#version 300 es
+in vec2 p; out vec2 vUv;
+void main(){ vUv = vec2(p.x*.5+.5, .5-p.y*.5); gl_Position = vec4(p,0.,1.); }`;
+  const BLIT = `#version 300 es
+precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uT; uniform bool uFbo;
+void main(){ vec2 uv = vUv; if (uFbo) uv.y = 1. - uv.y; o = vec4(texture(uT, uv).rgb, 1.); }`;
+  let PM = null, PB = null;
+  function gprog(fs) {
+    const gl = g2, p = gl.createProgram();
+    for (const [t, src] of [[gl.VERTEX_SHADER, NVS], [gl.FRAGMENT_SHADER, fs]]) {
+      const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s);
+    }
+    gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const nm = gl.getActiveUniform(p, i).name; u[nm] = gl.getUniformLocation(p, nm); }
+    return { p, u };
+  }
+  function glInit() {
+    if (PM) return;
+    if (!g2) throw new Error('this browser has no WebGL2');
+    PM = gprog(FS_MOSH); PB = gprog(BLIT);
+    const vb = g2.createBuffer(); g2.bindBuffer(g2.ARRAY_BUFFER, vb);
+    g2.bufferData(g2.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g2.STATIC_DRAW);
+    g2.enableVertexAttribArray(0); g2.vertexAttribPointer(0, 2, g2.FLOAT, false, 0, 0);
+    g2.pixelStorei(g2.UNPACK_ALIGNMENT, 1);
+    small = mkFB(MW_, MH_);
+  }
+  function gtex(filter) {
+    const gl = g2, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+    return t;
+  }
+  function mkFB(w, h) {
+    const gl = g2, t = gtex(gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { t, f, w, h };
+  }
+  let small = null;
+  const mcv = document.createElement('canvas'); mcv.width = MW_; mcv.height = MH_;
+  const mctx = mcv.getContext('2d', { willReadFrequently:true });
+
+  // ---------- runtime per node: media element, textures, audio ----------
+  function rt(n) {
+    let r = RT[n.id];
+    if (r) return r;
+    r = RT[n.id] = { key:true, flows:{}, motion:{} };
+    const k = kindN(n);
+    if (k === 'video' || k === 'audio') {
+      const el = document.createElement(k); el.src = SRC[n.src].url; el.loop = true; el.playsInline = true; el.setAttribute('playsinline', ''); el.preload = 'auto';
+      document.body.appendChild(el); r.el = el;
+    }
+    if (k === 'image') { const im = new Image(); im.src = SRC[n.src].url; r.img = im; }
+    if (k === 'video' || k === 'image') { r.raw = gtex(g2.LINEAR); r.rawT = -1; r.flowT = gtex(g2.NEAREST); r.aflowT = gtex(g2.NEAREST); }
+    return r;
+  }
+  function dropRT(id) {
+    const r = RT[id]; if (!r) return;
+    if (r.el) { r.el.pause(); r.el.removeAttribute('src'); r.el.load(); r.el.remove(); }
+    if (r.au) { try { r.au.bus.disconnect(); } catch (e) {} if (r.au.oscs) r.au.oscs.forEach(o => { try { o.stop(); } catch (e) {} }); }
+    for (const f of r.fb || []) { g2.deleteTexture(f.t); g2.deleteFramebuffer(f.f); }
+    for (const t of [r.raw, r.flowT, r.aflowT]) t && g2.deleteTexture(t);
+    delete RT[id];
+  }
+  const srcEl = r => r.el || r.img;
+  const srcWH = r => { const s = srcEl(r); return s ? [s.videoWidth || s.naturalWidth || 0, s.videoHeight || s.naturalHeight || 0] : [0, 0]; };
+  function uploadRaw(n, r) {
+    const s = srcEl(r), [w, h] = srcWH(r);
+    if (!w || (r.el && r.el.readyState < 2)) return false;
+    if (!r.W) { const sc = Math.min(1, 640 / Math.max(w, h)); r.W = Math.round(w * sc); r.H = Math.round(h * sc); }
+    const t = r.el ? r.el.currentTime : 0;
+    if (t === r.rawT && r.rawOK) return true;
+    if (n.p.hold && r.rawOK && !r.key) return true;           // hold: keep the first picture
+    g2.bindTexture(g2.TEXTURE_2D, r.raw); g2.texImage2D(g2.TEXTURE_2D, 0, g2.RGBA, g2.RGBA, g2.UNSIGNED_BYTE, s);
+    r.rawT = t; r.rawOK = true; return true;
+  }
+  const isMoshed = n => linksTo(n.id, 'v').length > 0;
+  // motion of a node's picture: block matching, like the main engine (8 px blocks on a 192 × 144 frame)
+  function lumaOf(n, r, path) {
+    let d;
+    if (path === 'raw') { const s = srcEl(r); if (!s) return null; mctx.drawImage(s, 0, 0, MW_, MH_); d = mctx.getImageData(0, 0, MW_, MH_).data; }
+    else {
+      if (!r.fb) return null;
+      const gl = g2; gl.bindFramebuffer(gl.FRAMEBUFFER, small.f); gl.viewport(0, 0, MW_, MH_); gl.useProgram(PB.p);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, r.fb[r.cur].t); gl.uniform1i(PB.u.uT, 0); gl.uniform1i(PB.u.uFbo, 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      d = r.rb || (r.rb = new Uint8Array(MW_ * MH_ * 4)); gl.readPixels(0, 0, MW_, MH_, gl.RGBA, gl.UNSIGNED_BYTE, d);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    const L = new Uint8Array(MW_ * MH_);
+    if (path === 'raw') for (let i = 0, j = 0; i < L.length; i++, j += 4) L[i] = (d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8;
+    else for (let y = 0; y < MH_; y++) for (let x = 0; x < MW_; x++) { const j = ((MH_ - 1 - y) * MW_ + x) * 4; L[y * MW_ + x] = (d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8; }
+    return L;
+  }
+  function motionOf(n, path) {
+    const r = rt(n), c = r.motion[path];
+    if (c && c.step === stepN) return c;
+    const out = { step:stepN, flow:new Uint8Array(GW_ * GH_ * 4), mag:0 };
+    for (let k = 0; k < out.flow.length; k += 4) { out.flow[k] = out.flow[k + 1] = 128; out.flow[k + 3] = 255; }
+    r.motion[path] = out;
+    const L = lumaOf(n, r, path); if (!L) return out;
+    const P = r['prev_' + path]; r['prev_' + path] = L;
+    if (!P) return out;
+    const BB = BLK * BLK; let mag = 0;
+    for (let by = 0; by < GH_; by++) for (let bx = 0; bx < GW_; bx++) {
+      const x0 = bx * BLK, y0 = by * BLK;
+      const sad = (dx, dy, lim) => { let s = 0; for (let y = 0; y < BLK; y++) { const a = (y0 + y) * MW_ + x0, b = (y0 + y + dy) * MW_ + x0 + dx; for (let x = 0; x < BLK; x++) { const v = L[a + x] - P[b + x]; s += v < 0 ? -v : v; } if (s >= lim) return s; } return s; };
+      let best = sad(0, 0, 1e9), bdx = 0, bdy = 0;
+      if (best > BB * 4) for (let dy = -RANGE; dy <= RANGE; dy++) {
+        if (y0 + dy < 0 || y0 + dy + BLK > MH_) continue;
+        for (let dx = -RANGE; dx <= RANGE; dx++) {
+          if ((!dx && !dy) || x0 + dx < 0 || x0 + dx + BLK > MW_) continue;
+          const pen = (Math.abs(dx) + Math.abs(dy)) * BLK, s = sad(dx, dy, best - pen) + pen;
+          if (s < best) { best = s; bdx = dx; bdy = dy; }
+        }
+      }
+      const k = (by * GW_ + bx) * 4;
+      out.flow[k] = 128 + bdx; out.flow[k + 1] = 128 + bdy; out.flow[k + 2] = Math.min(255, best / BB * 2);
+      mag += Math.abs(bdx) + Math.abs(bdy);
+    }
+    out.mag = c01(mag / (GW_ * GH_) / (RANGE * 0.25));
+    return out;
+  }
+  // a sound's push on the pixels: bass rows shove sideways, beats shake (like "sound shoves pixels")
+  function pushOf(n, now) {
+    const r = rt(n), a = r.au, f = new Uint8Array(GW_ * GH_ * 4);
+    for (let k = 0; k < f.length; k += 4) { f[k] = f[k + 1] = 128; f[k + 3] = 255; }
+    if (!a || !a.an) return f;
+    a.an.getByteFrequencyData(a.fb);
+    const hz = actx.sampleRate / 2 / a.fb.length, t = now / 1000;
+    let low = 0; for (let i = 1; i < 8; i++) low += a.fb[i]; low /= 7 * 255;
+    const beat = low > (a.lowAvg || 0) * 1.25 + 0.05 ? 1 : 0; a.lowAvg = (a.lowAvg || 0) * 0.9 + low * 0.1;
+    for (let by = 0; by < GH_; by++) {
+      const b = 1 - by / Math.max(1, GH_ - 1), i = Math.min(a.fb.length - 1, Math.round(40 * Math.pow(300, b) / hz));
+      const e = Math.pow(a.fb[i] / 255, 1.5) * (1 + b);
+      const dx = Math.round((Math.sin(by * 0.8 + t * 0.7) > 0 ? 1 : -1) * e * RANGE);
+      for (let bx = 0; bx < GW_; bx++) {
+        const k = (by * GW_ + bx) * 4, dy = Math.round(beat * RANGE * 0.5 * Math.sin(bx * 0.9 + t * 3));
+        f[k] = Math.max(0, Math.min(255, 128 + dx)); f[k + 1] = Math.max(0, Math.min(255, 128 + dy)); f[k + 2] = Math.min(255, e * 120);
+      }
+    }
+    return f;
+  }
+  function level(n) {                                     // how loud a node's sound is right now, 0–1
+    const a = rt(n).au; if (!a || !a.an) return 0;
+    a.an.getFloatTimeDomainData(a.td); let s = 0; for (const v of a.td) s += v * v;
+    return c01(Math.sqrt(s / a.td.length) * 4);
+  }
+  // video nodes in an order where every picture is made before anything that uses it
+  function order() {
+    const vids = G.nodes.filter(n => ['video', 'image'].includes(kindN(n)));
+    const done = new Set(), out = [];
+    const visit = (n, depth) => {
+      if (done.has(n.id) || depth > 30) return; done.add(n.id);
+      for (const l of linksTo(n.id, 'v')) if (l.fp === 'v' && l.from !== n.id) { const d = node(l.from); if (d) visit(d, depth + 1); }
+      out.push(n);
+    };
+    vids.forEach(n => visit(n, 0));
+    return out;
+  }
+  function moshStep(n, r, now) {
+    const gl = g2;
+    if (!r.fb || r.fb[0].w !== r.W || r.fb[0].h !== r.H) { for (const f of r.fb || []) { gl.deleteTexture(f.t); gl.deleteFramebuffer(f.f); } r.fb = [mkFB(r.W, r.H), mkFB(r.W, r.H)]; r.cur = 0; r.key = true; }
+    // add up everything wired into its video in
+    const flow = new Float32Array(GW_ * GH_ * 3), af = new Float32Array(GW_ * GH_ * 3); let anyA = false;
+    for (const l of linksTo(n.id, 'v')) {
+      const d = node(l.from); if (!d) continue;
+      if (l.fp === 'v') {
+        const m = motionOf(d, d === n || !isMoshed(d) ? 'raw' : 'out').flow;
+        for (let i = 0, j = 0; i < flow.length; i += 3, j += 4) { flow[i] += m[j] - 128; flow[i + 1] += m[j + 1] - 128; flow[i + 2] = Math.max(flow[i + 2], m[j + 2]); }
+      } else {
+        const m = pushOf(d, now); anyA = true;
+        for (let i = 0, j = 0; i < af.length; i += 3, j += 4) { af[i] += m[j] - 128; af[i + 1] += m[j + 1] - 128; af[i + 2] = Math.max(af[i + 2], m[j + 2]); }
+      }
+    }
+    const pack = (src, dst) => { for (let i = 0, j = 0; i < src.length; i += 3, j += 4) { dst[j] = Math.max(0, Math.min(255, 128 + src[i])); dst[j + 1] = Math.max(0, Math.min(255, 128 + src[i + 1])); dst[j + 2] = src[i + 2]; dst[j + 3] = 255; } return dst; };
+    r.fbuf = r.fbuf || new Uint8Array(GW_ * GH_ * 4); r.abuf = r.abuf || new Uint8Array(GW_ * GH_ * 4);
+    gl.bindTexture(gl.TEXTURE_2D, r.flowT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GW_, GH_, 0, gl.RGBA, gl.UNSIGNED_BYTE, pack(flow, r.fbuf));
+    gl.bindTexture(gl.TEXTURE_2D, r.aflowT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GW_, GH_, 0, gl.RGBA, gl.UNSIGNED_BYTE, pack(af, r.abuf));
+    const src = r.fb[r.cur], dst = r.fb[r.cur ^ 1], u = PM.u;
+    gl.useProgram(PM.p); gl.bindFramebuffer(gl.FRAMEBUFFER, dst.f); gl.viewport(0, 0, r.W, r.H);
+    const bind = (unit, t, name) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u[name], unit); };
+    bind(0, src.t, 'uPrev'); bind(1, r.raw, 'uImg'); bind(2, r.raw, 'uMot'); bind(3, r.flowT, 'uFlow'); bind(4, r.aflowT, 'uAFlow');
+    gl.uniform2f(u.uMotSize, MW_, MH_); gl.uniform4f(u.uImgCrop, 1, 1, 0, 0); gl.uniform4f(u.uMotCrop, 1, 1, 0, 0); gl.uniform1i(u.uImgFlip, 0);
+    gl.uniform1f(u.uStrength, n.p.strength ?? 1); gl.uniform1f(u.uStrengthA, anyA ? (n.p.push ?? 1) : 0);
+    gl.uniform1f(u.uCorrupt, 0); gl.uniform1f(u.uSeed, Math.floor(now / 66) % 1000); gl.uniform2f(u.uRes, r.W, r.H);
+    gl.uniform1f(u.uBleed, n.p.bleed ?? 0.2); gl.uniform1f(u.uRefresh, 0); gl.uniform1f(u.uKey, r.key ? 1 : 0);
+    gl.uniform1i(u.uResid, 0); gl.uniform1i(u.uMirror, 0); gl.uniform1i(u.uBypass, 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    r.cur ^= 1; r.key = false;
+  }
+  function step(now) {
+    stepN++;
+    const ord = order();
+    for (const n of ord) {
+      const r = rt(n);
+      if (!uploadRaw(n, r)) continue;
+      if (isMoshed(n)) moshStep(n, r, now);
+    }
+    // sound glitches from whatever is wired into each sound in
+    for (const n of G.nodes) {
+      const r = RT[n.id]; if (!r || !r.au || !r.au.gl) continue;
+      let m = 0;
+      for (const l of linksTo(n.id, 'a')) { const d = node(l.from); if (!d) continue; m += l.fp === 'a' ? level(d) : motionOf(d, d === n || !isMoshed(d) ? 'raw' : 'out').mag; }
+      const amt = c01(m) * (n.p.glitch ?? 0.7), P = r.au.gl.parameters, t = actx.currentTime;
+      P.get('stutter').setTargetAtTime(c01(amt * 1.3), t, 0.02); P.get('crunch').setTargetAtTime(c01(amt * 0.8), t, 0.02);
+      P.get('tape').setTargetAtTime(amt > 0.8 ? c01((amt - 0.8) * 3) : 0, t, 0.05);
+    }
+  }
+  function show() {
+    const gl = g2, l = linksTo('out', 'v')[0], d = l && node(l.from), r = d && RT[d.id];
+    if (!r || !r.W || (!r.rawOK && !r.fb)) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
+    if (cvn.width !== r.W || cvn.height !== r.H) { cvn.width = r.W; cvn.height = r.H; }
+    const moshed = isMoshed(d) && r.fb;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, r.W, r.H); gl.useProgram(PB.p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, moshed ? r.fb[r.cur].t : r.raw); gl.uniform1i(PB.u.uT, 0); gl.uniform1i(PB.u.uFbo, moshed ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  function tick(now) {
+    if (!on) return;
+    raf = requestAnimationFrame(tick);
+    if (playing && now - lastStep >= 31) { lastStep = now; try { step(now); } catch (e) { console.error(e); } }
+    else if (!playing && now - lastStep > 250) { lastStep = now; for (const n of order()) uploadRaw(n, rt(n)); }   // paused: keep the stills fresh
+    show();
+    const tm = clock();
+    $('nmtime').textContent = rec ? `● ${Math.round(Math.min(1, (now - t0) / 1000 / recEnd) * 100)}%` : fmtS(tm);
+    if (rec && (now - t0) / 1000 >= recEnd) rec.stop();
+  }
+  const fmtS = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  function clock() { const l = linksTo('out', 'v')[0], r = l && RT[l.from]; const el = (r && r.el) || Object.values(RT).map(x => x.el).find(Boolean); return el ? el.currentTime : 0; }
+
+  // ---------- sound: each node → [glitch] → volume → bus; buses wired to Output are heard ----------
+  function audioUp() {
+    audioInit();                                          // the main engine's context and glitch processor
+    if (master) return;
+    const ctx = actx;
+    master = ctx.createGain(); const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -6; lim.ratio.value = 10;
+    nmDest = ctx.createMediaStreamDestination(); master.connect(lim); lim.connect(ctx.destination); lim.connect(nmDest);
+  }
+  function nodeAudio(n) {
+    const r = rt(n); if (r.au) return r.au;
+    const k = kindN(n); if (k !== 'video' && k !== 'audio' && k !== 'tone') return null;
+    const ctx = actx, a = r.au = {};
+    let src;
+    if (k === 'tone') {
+      const T = TONES[n.p.tone || 'bass'] || TONES.bass; src = ctx.createGain(); src.gain.value = T.gain; a.oscs = [];
+      let into = src; if (T.lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = T.lp; f.connect(src); into = f; }
+      for (const [hz, type, gn] of T.parts) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = hz; g.gain.value = gn; o.connect(g); g.connect(into); o.start(); a.oscs.push(o); }
+    } else { try { src = ctx.createMediaElementSource(r.el); } catch (e) { return null; } }
+    a.vol = ctx.createGain(); a.vol.gain.value = 0;
+    if (gP && window.AudioWorkletNode) { try { a.gl = new AudioWorkletNode(ctx, 'glitch', { outputChannelCount:[2] }); src.connect(a.gl); a.gl.connect(a.vol); } catch (e) { src.connect(a.vol); } }
+    else src.connect(a.vol);
+    a.bus = ctx.createGain(); a.vol.connect(a.bus);
+    a.an = ctx.createAnalyser(); a.an.fftSize = 1024; a.fb = new Uint8Array(a.an.frequencyBinCount); a.td = new Float32Array(a.an.fftSize);
+    a.bus.connect(a.an);
+    return a;
+  }
+  function rewire() {                                     // which buses reach the Output's sound in
+    if (!master) return;
+    const heard = new Set(linksTo('out', 'a').map(l => l.from));
+    for (const n of G.nodes) {
+      const a = RT[n.id] && RT[n.id].au; if (!a) continue;
+      const want = heard.has(n.id);
+      if (want !== !!a.toMaster) { if (want) a.bus.connect(master); else try { a.bus.disconnect(master); } catch (e) {} a.toMaster = want; }
+      a.vol.gain.setTargetAtTime(playing ? (n.p.vol ?? 1) : 0, actx.currentTime, 0.03);
+    }
+  }
+  async function workletReady() { for (let i = 0; i < 40 && !gP && actx && actx.audioWorklet; i++) await sleep(50); }
+
+  // ---------- transport ----------
+  async function play() {
+    if (playing) return;
+    audioUp(); await workletReady(); actx.resume();
+    for (const n of G.nodes) { rt(n); nodeAudio(n); }
+    playing = true; rewire();
+    await Promise.all(Object.values(RT).filter(r => r.el).map(r => r.el.play().catch(() => {})));
+    $('nmplay').textContent = '❚❚';
+  }
+  function pause() {
+    playing = false; for (const r of Object.values(RT)) if (r.el) r.el.pause();
+    rewire(); $('nmplay').textContent = '▶';
+  }
+  async function restart() {
+    const was = playing; pause();
+    for (const r of Object.values(RT)) { if (r.el) r.el.currentTime = 0; r.key = true; r.motion = {}; r.prev_raw = r.prev_out = null; }
+    await sleep(120);
+    if (was) await play();
+  }
+  function length() {
+    const l = linksTo('out', 'v')[0], r = l && RT[l.from];
+    if (r && r.el && isFinite(r.el.duration)) return r.el.duration;
+    const ds = Object.values(RT).map(x => x.el && isFinite(x.el.duration) ? x.el.duration : 0);
+    return Math.max(...ds, 0) || 10;
+  }
+  $('nmplay').onclick = () => playing ? pause() : play();
+  $('nmrst').onclick = () => restart();
+  $('nmrec').onclick = async () => {
+    const btn = $('nmrec');
+    if (rec) { rec.stop(); return; }
+    if (!linksTo('out', 'v').length) { hint('Wire something into the Output\'s picture first.'); return; }
+    audioUp(); await workletReady();
+    pause(); await restart();
+    try {
+      rec = toolRecorder(cvn, nmDest ? nmDest.stream.getAudioTracks() : [], 'node-mosh', () => { rec = null; btn.classList.remove('on'); btn.textContent = '● Render'; pause(); });
+    } catch (e) { hint('Could not render: ' + e.message); return; }
+    recEnd = length(); t0 = performance.now(); btn.classList.add('on'); btn.textContent = '■ Stop';
+    await play();
+  };
+
+  // ---------- the graph view ----------
+  const portY = p => HEAD + ROW * (p === 'v' ? 0 : 1) + ROW / 2;
+  const portXY = (n, side, p) => [n.x + (side === 'out' ? (n.type === 'out' ? NWO : NW) : 0), n.y + portY(p)];
+  const LBL = { out:{ v:'picture', a:'sound' }, in:{ v:'video in', a:'sound in' }, o:{ v:'video out', a:'sound out' } };
+  function draw() {
+    if (!on) return;
+    world.style.transform = `translate(${G.pan[0]}px,${G.pan[1]}px)`;
+    const have = new Set();
+    for (const n of G.nodes) {
+      have.add(n.id);
+      let el = world.querySelector(`.nnode[data-id="${n.id}"]`);
+      const k = kindN(n), P = PORTS[k] || PORTS.out;
+      if (!el || el.dataset.k !== k) {
+        if (el) el.remove();
+        el = document.createElement('div'); el.className = 'nnode' + (n.type === 'out' ? ' out' : ''); el.dataset.id = n.id; el.dataset.k = k;
+        let h = `<div class="nh"><span>${ICON[k] || ''} ${n.type === 'out' ? 'Output' : ''}</span></div>`;
+        for (const p of ['v', 'a']) {
+          const i = P.in.includes(p), o = P.out.includes(p);
+          h += `<div class="nrow">${i ? `<span class="port in ${p}" data-p="${p}"></span><span>${n.type === 'out' ? LBL.out[p] : LBL.in[p]}</span>` : '<span></span>'}${o ? `<span>${LBL.o[p]}</span><span class="port out ${p}" data-p="${p}"></span>` : ''}</div>`;
+        }
+        el.innerHTML = h; world.appendChild(el);
+      }
+      el.style.left = n.x + 'px'; el.style.top = n.y + 'px';
+      el.classList.toggle('sel', sel && sel.n === n.id);
+      const s = n.src && SRC[n.src];
+      if (n.type !== 'out') {
+        el.querySelector('.nh span').textContent = `${ICON[k]} ${n.type === 'tone' ? 'Tone · ' + (n.p.tone || 'bass') : s ? s.name : '?'}`;
+        el.querySelector('.nh').style.backgroundImage = s && s.thumb ? `url(${s.thumb})` : '';
+      }
+    }
+    world.querySelectorAll('.nnode').forEach(el => { if (!have.has(el.dataset.id)) el.remove(); });
+    // wires
+    let svg = '';
+    G.links.forEach((l, i) => {
+      const a = node(l.from), b = node(l.to); if (!a || !b) return;
+      const [x1, y1] = portXY(a, 'out', l.fp), [x2, y2] = portXY(b, 'in', l.tp), dx = Math.max(40, Math.abs(x2 - x1) / 2);
+      const d = a === b ? `M${x1},${y1} C${x1 + 50},${y1 - 70} ${x2 - 50},${y2 - 70} ${x2},${y2}` : `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`;
+      const col = l.fp === 'v' ? '#ff2e88' : '#ffd23f', on2 = sel && sel.l === i;
+      svg += `<path class="w${on2 ? ' sel' : ''}" d="${d}" stroke="${col}" ${l.fp !== l.tp ? 'stroke-dasharray="7 5"' : ''}/><path class="hit" data-l="${i}" d="${d}"/>`;
+    });
+    if (wireDrag) { const [x1, y1] = wireDrag.from, [x2, y2] = wireDrag.to, dx = Math.max(40, Math.abs(x2 - x1) / 2);
+      svg += `<path class="w" d="M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}" stroke="#fff" stroke-dasharray="4 4"/>`; }
+    wires.innerHTML = svg;
+    inspector();
+  }
+  const nm = id => { const n = node(id); return !n ? '?' : n.type === 'out' ? 'Output' : n.type === 'tone' ? 'the tone' : SRC[n.src] ? SRC[n.src].name : '?'; };
+  function meaning(l) {
+    const A = nm(l.from), B = nm(l.to);
+    if (l.to === 'out') return l.tp === 'v' ? `you see ${A}` : `you hear ${A}`;
+    if (l.from === l.to) return l.fp === 'v' && l.tp === 'v' ? `${A} moshes itself with its own motion` : l.fp === 'a' && l.tp === 'v' ? `${A}'s sound pushes its own pixels` : l.fp === 'v' ? `${A}'s motion glitches its own sound` : `${A}'s loudness glitches its own sound`;
+    return { vv:`${A}'s motion moshes ${B}`, av:`${A}'s sound pushes ${B}'s pixels`, va:`${A}'s motion glitches ${B}'s sound`, aa:`${A}'s loudness glitches ${B}'s sound` }[l.fp + l.tp];
+  }
+  function slider(id, label, v, min, max, step, fmt) {
+    return `<div class="dxrow"><span class="dxn">${label}</span><input type="range" data-k="${id}" min="${min}" max="${max}" step="${step}" value="${v}"><output>${fmt(v)}</output></div>`;
+  }
+  function inspector() {
+    const box = $('nmins');
+    if (sel && sel.l != null && G.links[sel.l]) {
+      const l = G.links[sel.l];
+      box.innerHTML = `<h3>${meaning(l)}</h3><div class="row"><button id="nmdelw">🗑 Remove this wire</button></div>`;
+      $('nmdelw').onclick = () => { G.links.splice(sel.l, 1); sel = null; after(); };
+      return;
+    }
+    const n = sel && sel.n && node(sel.n);
+    if (!n) {
+      const rs = G.links.map(l => `<li><i style="background:${l.fp === 'v' ? '#ff2e88' : '#ffd23f'}"></i>${meaning(l)}</li>`).join('');
+      box.innerHTML = `<h3>Routes</h3>${rs ? `<ul class="routes">${rs}</ul>` : ''}<p class="note">Drag from an output dot to an input dot to wire them. Pink = picture, yellow = sound; dashed wires cross from one to the other. Drag a wire off an input to unplug it. Tap a node or wire for its settings. <a href="#" id="nmclassic" style="color:var(--acc2)">Classic video mosh</a></p>`;
+      $('nmclassic').onclick = e => { e.preventDefault(); exit(true); };
+      return;
+    }
+    if (n.type === 'out') { box.innerHTML = `<h3>📺 Output</h3><p class="note">Its picture in shows one picture (the newest wire replaces the old one); its sound in mixes every sound wired to it. ● Render records it for the length of the picture's clip.</p>`; return; }
+    const k = kindN(n), moshed = isMoshed(n), aIn = linksTo(n.id, 'a').length, pushIn = linksTo(n.id, 'v').some(l => l.fp === 'a');
+    let h = `<h3>${ICON[k]} ${n.type === 'tone' ? 'Tone' : SRC[n.src].name}</h3><div class="sliders">`;
+    if (moshed) {
+      h += slider('strength', 'strength', n.p.strength ?? 1, 0, 4, 0.01, v => (+v).toFixed(2));
+      h += slider('bleed', 'bleed', n.p.bleed ?? 0.2, 0, 1, 0.01, v => Math.round(v * 100) + '%');
+      if (pushIn) h += slider('push', 'push', n.p.push ?? 1, 0, 3, 0.01, v => (+v).toFixed(2));
+    }
+    if (aIn) h += slider('glitch', 'glitch', n.p.glitch ?? 0.7, 0, 1, 0.01, v => Math.round(v * 100) + '%');
+    if (k === 'video' || k === 'audio' || k === 'tone') h += slider('vol', 'volume', n.p.vol ?? 1, 0, 2, 0.01, v => Math.round(v * 100) + '%');
+    h += '</div><div class="row">';
+    if (k === 'tone') h += `<select data-k="tone">${['sine', 'bass', 'chord'].map(t => `<option${t === (n.p.tone || 'bass') ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+    if (moshed) h += `<button id="nmkey" title="Start the mosh again from a clean picture">↺ Fresh picture</button><button id="nmhold" class="${n.p.hold ? 'on' : ''}" title="Keep moshing its first picture instead of the playing video">⏸ Hold picture</button>`;
+    h += `<button id="nmdel">🗑 Delete node</button></div>`;
+    if (!moshed && (k === 'video' || k === 'image')) h += `<p class="note">Wire something into its video in to mosh it: another clip's video out (its motion), or a sound out (its sound pushes the pixels). Wire its own video out into its video in to mosh it with itself.</p>`;
+    box.innerHTML = h;
+    box.querySelectorAll('input[type=range]').forEach(el => { fillRange(el); el.oninput = () => { n.p[el.dataset.k] = +el.value; el.nextElementSibling.textContent = { strength:v => (+v).toFixed(2), push:v => (+v).toFixed(2) }[el.dataset.k]?.(el.value) ?? Math.round(el.value * 100) + '%'; fillRange(el); if (el.dataset.k === 'vol') rewire(); save(); }; });
+    const ts = box.querySelector('select[data-k=tone]'); if (ts) ts.onchange = () => { n.p.tone = ts.value; dropRT(n.id); if (playing) { nodeAudio(n); rewire(); } save(); draw(); };
+    if ($('nmkey')) $('nmkey').onclick = () => { rt(n).key = true; };
+    if ($('nmhold')) $('nmhold').onclick = () => { n.p.hold = !n.p.hold; rt(n).key = true; save(); inspector(); };
+    $('nmdel').onclick = () => { G.nodes = G.nodes.filter(x => x !== n); G.links = G.links.filter(l => l.from !== n.id && l.to !== n.id); dropRT(n.id); sel = null; after(); };
+  }
+  function after() { draw(); rewire(); save(); hintNow(); }
+  function hintNow() {
+    if (!G.nodes.some(n => n.type !== 'out')) hint('＋ Clip to add videos, photos or sounds.');
+    else if (!linksTo('out', 'v').length) hint('Wire a video out into the Output\'s picture to see it.');
+    else hint('');
+  }
+
+  // ---------- wiring ----------
+  function reaches(fromId, toId, seen = new Set()) {      // can toId's picture already feed fromId? (would loop)
+    if (fromId === toId) return true; if (seen.has(fromId)) return false; seen.add(fromId);
+    return G.links.some(l => l.to === fromId && l.tp === 'v' && l.fp === 'v' && l.from !== fromId && reaches(l.from, toId, seen));
+  }
+  function connect(from, fp, to, tp) {
+    const a = node(from), b = node(to); if (!a || !b) return false;
+    if (!PORTS[kindN(a)].out.includes(fp) || !(PORTS[kindN(b)] || PORTS.out).in.includes(tp)) return false;
+    if (G.links.some(l => l.from === from && l.fp === fp && l.to === to && l.tp === tp)) return false;
+    if (fp === 'v' && tp === 'v' && from !== to && reaches(from, to)) { hint('That would make a loop: a picture can\'t mosh something that moshes it.'); return false; }
+    if (to === 'out' && tp === 'v') G.links = G.links.filter(l => !(l.to === 'out' && l.tp === 'v'));
+    G.links.push({ from, fp, to, tp });
+    if (tp === 'v' && to !== 'out') rt(b).key = true;
+    return true;
+  }
+  let wireDrag = null, nodeDrag = null, panDrag = null;
+  const wpt = e => { const r = graph.getBoundingClientRect(); return [e.clientX - r.left - G.pan[0], e.clientY - r.top - G.pan[1]]; };
+  graph.addEventListener('pointerdown', e => {
+    const t = e.target, port = t.closest('.port'), nel = t.closest('.nnode'), hit = t.closest('path.hit');
+    graph.setPointerCapture(e.pointerId);
+    if (port && port.classList.contains('out')) {
+      const n = node(nel.dataset.id), p = port.dataset.p;
+      wireDrag = { from:portXY(n, 'out', p), to:wpt(e), src:n.id, fp:p }; draw(); return;
+    }
+    if (port && port.classList.contains('in')) {                      // pull the newest wire off this input
+      const n = node(nel.dataset.id), p = port.dataset.p, ls = linksTo(n.id, p);
+      if (ls.length) { const l = ls[ls.length - 1]; G.links.splice(G.links.indexOf(l), 1); const a = node(l.from); wireDrag = { from:portXY(a, 'out', l.fp), to:wpt(e), src:a.id, fp:l.fp, was:true }; draw(); }
+      return;
+    }
+    if (nel) { const n = node(nel.dataset.id), [x, y] = wpt(e); nodeDrag = { n, dx:x - n.x, dy:y - n.y, x0:e.clientX, y0:e.clientY, moved:false }; return; }
+    panDrag = { x0:e.clientX, y0:e.clientY, p0:[...G.pan], moved:false, hit:hit ? +hit.dataset.l : null };
+  });
+  graph.addEventListener('pointermove', e => {
+    if (wireDrag) {
+      wireDrag.to = wpt(e); draw();
+      world.querySelectorAll('.port.hot').forEach(p => p.classList.remove('hot'));
+      const p = document.elementFromPoint(e.clientX, e.clientY); const ip = p && p.closest && p.closest('.port.in'); if (ip) ip.classList.add('hot');
+    } else if (nodeDrag) {
+      if (Math.abs(e.clientX - nodeDrag.x0) + Math.abs(e.clientY - nodeDrag.y0) > 5) nodeDrag.moved = true;
+      if (nodeDrag.moved) { const [x, y] = wpt(e); nodeDrag.n.x = Math.round(x - nodeDrag.dx); nodeDrag.n.y = Math.round(y - nodeDrag.dy); draw(); }
+    } else if (panDrag) {
+      if (Math.abs(e.clientX - panDrag.x0) + Math.abs(e.clientY - panDrag.y0) > 5) panDrag.moved = true;
+      if (panDrag.moved) { G.pan = [panDrag.p0[0] + e.clientX - panDrag.x0, panDrag.p0[1] + e.clientY - panDrag.y0]; world.style.transform = `translate(${G.pan[0]}px,${G.pan[1]}px)`; }
+    }
+  });
+  const up = e => {
+    if (wireDrag) {
+      const p = document.elementFromPoint(e.clientX, e.clientY), ip = p && p.closest && p.closest('.port.in');
+      world.querySelectorAll('.port.hot').forEach(x => x.classList.remove('hot'));
+      if (ip) { const to = ip.closest('.nnode').dataset.id; if (connect(wireDrag.src, wireDrag.fp, to, ip.dataset.p)) sel = { l:G.links.length - 1 }; }
+      wireDrag = null; after(); return;
+    }
+    if (nodeDrag) { if (!nodeDrag.moved) sel = { n:nodeDrag.n.id }; nodeDrag = null; draw(); save(); return; }
+    if (panDrag) { if (!panDrag.moved) sel = panDrag.hit != null ? { l:panDrag.hit } : null; panDrag = null; draw(); save(); }
+  };
+  graph.addEventListener('pointerup', up); graph.addEventListener('pointercancel', up);
+
+  // ---------- adding nodes ----------
+  function spot() { const c = G.nodes.filter(n => n.type !== 'out').length; return [Math.max(10, 16 - G.pan[0] + (c % 2) * 30), Math.max(10, 14 - G.pan[1] + c * 92 % (Math.max(200, graph.clientHeight - 100)))]; }
+  $('nmadd').onchange = async e => {
+    const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
+    for (const f of fs) {
+      const id = uid(), kind = kindOf(f);
+      try { await idb('blobs', 'readwrite', st => st.put(f, id)); } catch (err) { hint('Could not store ' + f.name + ' (it will be gone after a reload)'); }
+      mkSrc(id, f, kind, f.name.replace(/\.[^.]+$/, ''));
+      const [x, y] = spot(), n = { id:uid(), type:'clip', src:id, x, y, p:{} };
+      const first = !G.nodes.some(m => m.type === 'clip');
+      G.nodes.push(n); sel = { n:n.id };
+      if (first) { if (kind !== 'audio') connect(n.id, 'v', 'out', 'v'); if (kind !== 'image') connect(n.id, 'a', 'out', 'a'); }
+      if (playing) { rt(n); nodeAudio(n); rt(n).el && rt(n).el.play().catch(() => {}); }
+    }
+    after();
+  };
+  $('nmtone').onclick = () => { const [x, y] = spot(), n = { id:uid(), type:'tone', x, y, p:{ tone:'bass' } }; G.nodes.push(n); sel = { n:n.id }; if (playing) nodeAudio(n); after(); };
+
+  // ---------- open / close ----------
+  async function open() {
+    stopCams(); mode = null;
+    try { glInit(); } catch (e) { $('msg').textContent = 'node mosh: ' + e.message; return; }
+    on = true; audioUp();
+    $('start').classList.add('hide'); $('nm').classList.remove('hide');
+    if (!loaded) { loaded = true; await load(); }
+    draw(); hintNow();
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+  }
+  function exit(classic) {
+    if (rec) rec.stop();
+    pause(); on = false; cancelAnimationFrame(raf);
+    $('nm').classList.add('hide');
+    if (classic) $('vsetup').classList.remove('hide'); else $('start').classList.remove('hide');
+  }
+  $('nmmenu').onclick = () => exit(false);
+  $('vid').onclick = open;
+  window.__nm = { get G() { return G; }, RT, SRC, connect, after, play, pause, restart, get playing() { return playing; }, motionOf, node, meaning };
 })();
 })();
 </script>
