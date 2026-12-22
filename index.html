@@ -484,7 +484,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 100 · sound effect nodes</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 101 · sound presets</p>
 </div>
 
 
@@ -679,7 +679,7 @@
     <button id="nmrst" title="Back to the start, fresh picture">⏮</button>
     <span id="nmtime">0:00</span>
     <label class="btnlike" title="Add videos, photos or sounds as nodes">＋ Clip<input type="file" id="nmadd" accept="video/*,image/*,audio/*" multiple hidden></label>
-    <select id="nmnew" title="Add a tone or an effect node"><option value="">＋ Node</option><option value="tone">∿ test tone</option><optgroup label="effects"><option value="slit">⏳ slit-scan</option><option value="sort">▤ pixel sort</option><option value="rgb">🌈 RGB split</option><option value="crunch">▦ video crunch</option><option value="bleed">≋ colour bleed</option><option value="tear">⚡ tear</option><option value="vhs">📼 VHS</option><option value="corrupt">▚ block corrupt</option></optgroup><option value="text">🔤 text</option><option value="gate">🚪 sound gate</option><option value="sslit">⏳ sound slit-scan</option><optgroup label="sound effects"><option value="af:stutter">🔁 stutter</option><option value="af:freeze">🧊 freeze</option><option value="af:crunch">🦷 crunch</option><option value="af:tape">📼 tape slow</option><option value="af:pitch">🎚 pitch</option><option value="af:reverb">⛪ reverb</option><option value="af:delay">🔂 delay</option><option value="af:chorus">🌊 chorus</option><option value="af:filter">🎛 filter</option><option value="af:pan">↔️ pan</option></optgroup><optgroup label="controls (camera)"><option value="face">🙂 face expression</option><option value="hand">✋ hand</option></optgroup><optgroup label="looks"><option value="dx:gothic">Southern gothic</option><option value="dx:film">classic film</option><option value="dx:noir">noir</option><option value="dx:dream">dreamy</option><option value="dx:wetplate">wet plate</option><option value="dx:tintype">tintype</option><option value="dx:dag">daguerreotype</option><option value="dx:riso">risograph</option><option value="dx:xerox">photocopy zine</option><option value="dx:bleach">bleach bypass</option></optgroup></select>
+    <select id="nmnew" title="Add a tone or an effect node"><option value="">＋ Node</option><option value="tone">∿ test tone</option><optgroup label="effects"><option value="slit">⏳ slit-scan</option><option value="sort">▤ pixel sort</option><option value="rgb">🌈 RGB split</option><option value="crunch">▦ video crunch</option><option value="bleed">≋ colour bleed</option><option value="tear">⚡ tear</option><option value="vhs">📼 VHS</option><option value="corrupt">▚ block corrupt</option></optgroup><option value="text">🔤 text</option><option value="gate">🚪 sound gate</option><option value="sslit">⏳ sound slit-scan</option><optgroup label="sound effects"><option value="af:stutter">🔁 stutter</option><option value="af:freeze">🧊 freeze</option><option value="af:crunch">🦷 crunch</option><option value="af:tape">📼 tape slow</option><option value="af:pitch">🎚 pitch</option><option value="af:reverb">⛪ reverb</option><option value="af:delay">🔂 delay</option><option value="af:chorus">🌊 chorus</option><option value="af:filter">🎛 filter</option><option value="af:pan">↔️ pan</option></optgroup><optgroup label="sound presets"><option value="af:pre:newsreel">📽 newsreel voice</option><option value="af:pre:garth">🦇 Garth Fader</option><option value="af:pre:phone">📞 telephone</option><option value="af:pre:walkie">📟 walkie-talkie</option><option value="af:pre:am">📻 AM radio</option><option value="af:pre:tape">📼 worn cassette</option><option value="af:pre:slowed">🐌 slowed + reverb</option><option value="af:pre:robot">🤖 robot</option><option value="af:pre:bit">👾 8-bit console</option><option value="af:pre:underwater">🌊 underwater</option><option value="af:pre:wall">🧱 party next door</option><option value="af:pre:cathedral">⛪ cathedral</option><option value="af:pre:stadium">🏟 stadium PA</option><option value="af:pre:dub">🔊 dub echo</option><option value="af:pre:ghost">👻 ghost</option></optgroup><optgroup label="controls (camera)"><option value="face">🙂 face expression</option><option value="hand">✋ hand</option></optgroup><optgroup label="looks"><option value="dx:gothic">Southern gothic</option><option value="dx:film">classic film</option><option value="dx:noir">noir</option><option value="dx:dream">dreamy</option><option value="dx:wetplate">wet plate</option><option value="dx:tintype">tintype</option><option value="dx:dag">daguerreotype</option><option value="dx:riso">risograph</option><option value="dx:xerox">photocopy zine</option><option value="dx:bleach">bleach bypass</option></optgroup></select>
     <button id="nmrec" title="Render what the output shows, with its sound">● Render</button>
   </div>
   <div id="nmg"><div id="nmtip" hidden></div><div id="nmworld"><svg id="nmwires" width="1" height="1"></svg></div></div>
@@ -6617,7 +6617,7 @@ void main(){
   function dropRT(id) {
     const r = RT[id]; if (!r) return;
     if (r.el) { r.el.pause(); r.el.removeAttribute('src'); r.el.load(); r.el.remove(); }
-    if (r.au) { stopBuf(r.au); try { r.au.bus.disconnect(); } catch (e) {} if (r.au.oscs) r.au.oscs.forEach(o => { try { o.stop(); } catch (e) {} }); }
+    if (r.au) { stopBuf(r.au); try { r.au.bus.disconnect(); } catch (e) {} (r.au.srcs || []).forEach(x => { try { x.stop(); } catch (e) {} }); if (r.au.oscs) r.au.oscs.forEach(o => { try { o.stop(); } catch (e) {} }); }
     for (const f of r.fb || []) { g2.deleteTexture(f.t); g2.deleteFramebuffer(f.f); }
     for (const t of [r.raw, r.flowT, r.aflowT, r.ring]) t && g2.deleteTexture(t);
     delete RT[id];
@@ -6722,7 +6722,8 @@ void main(){
   const isAfx = n => n && n.type === 'afx';
   const isProc = n => isGate(n) || isSS(n) || isAfx(n);
   const AFX = { stutter:['🔁', 'stutter'], freeze:['🧊', 'freeze'], crunch:['🦷', 'crunch'], tape:['📼', 'tape slow'], pitch:['🎚', 'pitch'],
-    reverb:['⛪', 'reverb'], delay:['🔂', 'delay'], chorus:['🌊', 'chorus'], filter:['🎛', 'filter'], pan:['↔️', 'pan'] };
+    reverb:['⛪', 'reverb'], delay:['🔂', 'delay'], chorus:['🌊', 'chorus'], filter:['🎛', 'filter'], pan:['↔️', 'pan'],
+    'pre:newsreel':['📽', 'newsreel voice'], 'pre:garth':['🦇', 'Garth Fader'], 'pre:phone':['📞', 'telephone'], 'pre:walkie':['📟', 'walkie-talkie'], 'pre:am':['📻', 'AM radio'], 'pre:tape':['📼', 'worn cassette'], 'pre:slowed':['🐌', 'slowed + reverb'], 'pre:robot':['🤖', 'robot'], 'pre:bit':['👾', '8-bit console'], 'pre:underwater':['🌊', 'underwater'], 'pre:wall':['🧱', 'party next door'], 'pre:cathedral':['⛪', 'cathedral'], 'pre:stadium':['🏟', 'stadium PA'], 'pre:dub':['🔊', 'dub echo'], 'pre:ghost':['👻', 'ghost'] };
   const GLITCHY = ['stutter', 'freeze', 'crunch', 'tape', 'pitch'];              // sound processors: take a sound in, give a sound out
   const wcol = (from, fp) => fp === 'v' ? '#ff2e88' : isCtrl(node(from)) ? '#3ddc84' : '#ffd23f';   // picture / control / sound
   const avg = (bs, a, b) => ((bs[a] || 0) + (bs[b] || 0)) / 2;
@@ -7032,6 +7033,58 @@ void main(){
     return m;
   }
   const SSD = ['down', 'up', 'right', 'left', 'out', 'in'];
+  // ---- sound presets: whole chains built from the same parts as the effect nodes
+  function presetChain(ctx, a, name) {
+    const st = [], extra = [];                            // st: the chain in order; extra: things added to the output (noise)
+    const f = (type, freq, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = freq; b.Q.value = q; return b; };
+    const shelf = (type, freq, db) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = freq; b.gain.value = db; return b; };
+    const drive = k => { const w = ctx.createWaveShaper(), c = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; c[i] = Math.tanh(x * k) / Math.tanh(k); } w.curve = c; w.oversample = '2x'; return w; };
+    const comp = (th = -24, ratio = 6) => { const c = ctx.createDynamicsCompressor(); c.threshold.value = th; c.ratio.value = ratio; c.attack.value = 0.005; c.release.value = 0.15; return c; };
+    const gain = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+    const ir = (sec, shape) => { const len = Math.floor(ctx.sampleRate * sec), b = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) { const t = i / len; d[i] = (Math.random() * 2 - 1) * (shape === 'gated' ? (t < 0.85 ? 0.7 : (1 - t) / 0.15 * 0.7) : Math.pow(1 - t, shape || 3)); } } return b; };
+    const verb = (sec, mix, shape) => { const inp = gain(1), out = gain(1), cv = ctx.createConvolver(), w = gain(mix), d = gain(1 - mix * 0.4); cv.buffer = ir(sec, shape); inp.connect(d); d.connect(out); inp.connect(cv); cv.connect(w); w.connect(out); inp.__pairIn = true; inp.__pairOut = out; return inp; };
+    const echo = (t, fb, lp = 3000, mix = 0.5) => { const inp = gain(1), out = gain(1), dl = ctx.createDelay(2), g = gain(fb), l = f('lowpass', lp), w = gain(mix); dl.delayTime.value = t;
+      inp.connect(out); inp.connect(dl); dl.connect(l); l.connect(g); g.connect(dl); l.connect(w); w.connect(out); inp.__pairIn = true; inp.__pairOut = out; return inp; };
+    const wobble = (rate, depth, flutter = 0) => { const dl = ctx.createDelay(0.1); dl.delayTime.value = 0.012; const add = (r, dp) => { const o = ctx.createOscillator(), g = gain(dp); o.frequency.value = r; o.connect(g); g.connect(dl.delayTime); o.start(); a.oscs.push(o); }; add(rate, depth); if (flutter) add(7.5, flutter); return dl; };
+    const chorus = () => { const inp = gain(1), out = gain(1); inp.connect(out); [[0.8, 0.018, -0.7], [1.13, 0.025, 0.7]].forEach(([r, b0, pn]) => { const d = ctx.createDelay(0.1), o = ctx.createOscillator(), g = gain(0.006); d.delayTime.value = b0; o.frequency.value = r; o.connect(g); g.connect(d.delayTime); o.start(); a.oscs.push(o); inp.connect(d); if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pn; d.connect(p); p.connect(out); } else d.connect(out); }); inp.__pairIn = true; inp.__pairOut = out; return inp; };
+    const ring = hz => { const g = gain(0), o = ctx.createOscillator(); o.frequency.value = hz; o.connect(g.gain); o.start(); a.oscs.push(o); return g; };
+    const trem = (hz, depth) => { const g = gain(1 - depth / 2), o = ctx.createOscillator(), d = gain(depth / 2); o.frequency.value = hz; o.connect(d); d.connect(g.gain); o.start(); a.oscs.push(o); return g; };
+    const glitch = P => { if (!gP || !window.AudioWorkletNode) return null; try { const g = new AudioWorkletNode(ctx, 'glitch', { outputChannelCount:[2] }); for (const [k, v] of Object.entries(P)) g.parameters.get(k).value = v; return g; } catch (e) { return null; } };
+    const noise = (kind, level) => {                     // hiss, crackle or static, mixed in with the wet sound
+      const len = ctx.sampleRate * 2, b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = kind === 'crackle' ? (Math.random() < 0.0009 ? (Math.random() * 2 - 1) * 0.9 : (Math.random() * 2 - 1) * 0.02) : (Math.random() * 2 - 1);
+      const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.start(); a.srcs.push(s);
+      const fl = kind === 'hiss' ? f('highpass', 3000) : kind === 'static' ? f('bandpass', 1800, 0.8) : f('highpass', 800);
+      const g = gain(level); s.connect(fl); fl.connect(g); extra.push(g);
+    };
+    const P = {
+      newsreel:() => { st.push(f('highpass', 320), f('lowpass', 3200), shelf('peaking', 1600, 5), drive(2.2), comp(-26, 8), verb(0.6, 0.18)); noise('crackle', 0.5); },
+      garth:() => { const g = glitch({ pitch:-5 }); if (g) st.push(g); st.push(shelf('lowshelf', 160, 7), comp(-22, 5), chorus(), verb(1.6, 0.5, 'gated'), echo(0.42, 0.25, 2200, 0.25)); },
+      phone:() => { st.push(f('highpass', 420), f('lowpass', 3300), shelf('peaking', 1500, 6), drive(3), comp(-20, 6)); },
+      walkie:() => { st.push(f('highpass', 600), f('lowpass', 2600), drive(9), comp(-18, 12)); const g = glitch({ crunch:0.35 }); if (g) st.push(g); noise('static', 0.05); },
+      am:() => { st.push(f('highpass', 200), f('lowpass', 4500), drive(1.8), trem(0.2, 0.15)); noise('static', 0.035); noise('crackle', 0.4); },
+      tape:() => { st.push(wobble(0.55, 0.0022, 0.0004), f('lowpass', 6500), shelf('lowshelf', 120, 3), drive(1.6)); noise('hiss', 0.02); },
+      slowed:() => { const g = glitch({ pitch:-4 }); if (g) st.push(g); st.push(f('lowpass', 7000), verb(3.2, 0.55, 2), gain(1.7)); },
+      robot:() => { st.push(ring(55), echo(0.012, 0.6, 8000, 0.6), f('highpass', 150), comp(-20, 6), gain(1.6)); },
+      bit:() => { const g = glitch({ crunch:0.75 }); if (g) st.push(g); st.push(f('lowpass', 5000), f('highpass', 120), gain(1.4)); },
+      underwater:() => { st.push(f('lowpass', 480, 2), wobble(0.25, 0.004), chorus(), gain(1.6)); },
+      wall:() => { st.push(f('lowpass', 260, 1.2), shelf('lowshelf', 90, 9), verb(0.5, 0.25), gain(1.4)); },
+      cathedral:() => { st.push(f('highpass', 120), verb(5.5, 0.75, 2), gain(2)); },
+      stadium:() => { st.push(f('highpass', 250), shelf('peaking', 2500, 4), drive(1.5), echo(0.19, 0.18, 4000, 0.35), echo(0.41, 0.2, 3000, 0.25), verb(2.5, 0.4)); },
+      dub:() => { st.push(f('highpass', 90), echo(0.375, 0.68, 1800, 0.7), verb(1.2, 0.3, 4), gain(1.4)); },
+      ghost:() => { const g = glitch({ pitch:7 }); if (g) st.push(g); st.push(f('highpass', 300), echo(0.6, 0.55, 2500, 0.6), verb(4, 0.7, 1.5), trem(4.5, 0.3), gain(2.2)); },
+    };
+    a.oscs = a.oscs || []; a.srcs = []; (P[name] || P.phone)();
+    // chain the parts (pairs from verb/echo/chorus are [in, out]: connect into the first, carry on from the second)
+    let cur = a.wet;
+    for (let i = 0; i < st.length; i++) {
+      const x = st[i];
+      if (x && x.__pairIn) { cur.connect(x); cur = x.__pairOut; continue; }
+      cur.connect(x); cur = x;
+    }
+    return [cur, extra];
+  }
   function afxGlitch(a) {                                 // the glitch processor (it loads a moment after the sound engine)
     if (a.gl) return;
     if (!gP || !window.AudioWorkletNode) { if (!a.thru) { a.inp.connect(a.out); a.thru = true; } return; }
@@ -7042,6 +7095,7 @@ void main(){
     const r = rt(n), a = r.au; if (!a) return;
     const t = n.p.afx, v = r.gv = afxAmt(n), now = actx.currentTime;
     const set = (prm, k, x, tc = 0.04) => { if (Math.abs((a.last[k] ?? -99) - x) < 0.005) return; a.last[k] = x; prm.setTargetAtTime(x, now, tc); };
+    if (t.startsWith('pre:')) { set(a.wet.gain, 'w', v); set(a.dry.gain, 'd', 1 - v); set(a.ng.gain, 'n', playing ? v : 0); return; }
     if (GLITCHY.includes(t)) {
       afxGlitch(a); if (!a.gl) return; const P = a.gl.parameters;
       if (t === 'stutter') set(P.get('stutter'), 's', v); if (t === 'crunch') set(P.get('crunch'), 'c', v); if (t === 'tape') set(P.get('tape'), 't', v);
@@ -7171,7 +7225,12 @@ void main(){
       const ctx = actx, a = r.au = { ins:new Set(), last:{} }, t = n.p.afx;
       a.inp = ctx.createGain(); a.vol = ctx.createGain(); a.vol.gain.value = 0; a.bus = ctx.createGain(); a.vol.connect(a.bus);
       const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 10; lim.attack.value = 0.003; lim.release.value = 0.25; lim.connect(a.vol);
-      if (GLITCHY.includes(t)) { a.out = lim; afxGlitch(a); }
+      if (t.startsWith('pre:')) {                        // a preset: dry + the whole chain, blended by the amount
+        a.dry = ctx.createGain(); a.wet = ctx.createGain(); a.wet.gain.value = 0; a.inp.connect(a.dry); a.dry.connect(lim); a.inp.connect(a.wet);
+        const [end, extra] = presetChain(ctx, a, t.slice(4)); end.connect(lim);
+        a.ng = ctx.createGain(); a.ng.gain.value = 0; for (const x of extra) x.connect(a.ng); a.ng.connect(lim);
+      }
+      else if (GLITCHY.includes(t)) { a.out = lim; afxGlitch(a); }
       else if (t === 'reverb' || t === 'delay' || t === 'chorus') {          // dry + a wet send, like the main engine
         a.dry = ctx.createGain(); a.wet = ctx.createGain(); a.wet.gain.value = 0; a.inp.connect(a.dry); a.dry.connect(lim); a.inp.connect(a.wet);
         if (t === 'reverb') { const cv = ctx.createConvolver(); cv.buffer = impulse(2.8); a.wet.connect(cv); cv.connect(lim); }
@@ -7426,13 +7485,13 @@ void main(){
       const t = n.p.afx, wired = linksTo(n.id, 'v').length;
       const LBLA = { stutter:'stutter', freeze:'freeze (over 50% = frozen)', crunch:'crunch', tape:'slow down', pitch:'bend', reverb:'wet', delay:'wet', chorus:'wet', filter:t === 'filter' && n.p.ftype === 'highpass' ? 'cutoff' : 'close', pan:'left ↔ right' };
       const fmt = { amount:v => Math.round(v * 100) + '%', vol:v => Math.round(v * 100) + '%', semi:v => (v > 0 ? '+' : '') + Math.round(v) + ' st', time:v => Math.round(v * 1000) + ' ms', fb:v => Math.round(v * 100) + '%', res:v => Math.round(v * 100) + '%' };
-      let h = `<h3>${AFX[t].join(' ')}</h3><div class="sliders">` + slider('amount', (wired ? 'max ' : '') + LBLA[t], n.p.amount ?? 0.6, 0, 1, 0.01, fmt.amount);
+      let h = `<h3>${AFX[t].join(' ')}</h3><div class="sliders">` + slider('amount', (wired ? 'max ' : '') + (LBLA[t] || 'amount'), n.p.amount ?? 0.6, 0, 1, 0.01, fmt.amount);
       if (t === 'pitch') h += slider('semi', 'semitones', n.p.semi ?? -12, -12, 12, 1, fmt.semi);
       if (t === 'delay') h += slider('time', 'time', n.p.time ?? 0.34, 0.03, 1.5, 0.01, fmt.time) + slider('fb', 'feedback', n.p.fb ?? 0.45, 0, 0.92, 0.01, fmt.fb);
       if (t === 'filter') h += slider('res', 'resonance', n.p.res ?? 0.35, 0, 1, 0.01, fmt.res);
       h += slider('vol', 'volume', n.p.vol ?? 1, 0, 2, 0.01, fmt.vol) + '</div><div class="row">';
       if (t === 'filter') h += `<select id="nmft">${[['lowpass', 'low pass (muffle)'], ['highpass', 'high pass (thin)'], ['bandpass', 'band pass (telephone)']].map(([k, v]) => `<option value="${k}"${k === (n.p.ftype || 'lowpass') ? ' selected' : ''}>${v}</option>`).join('')}</select>`;
-      h += `<button id="nmdel">🗑 Delete</button></div><p class="note">Wire a sound into its <b>sound in</b> and its <b>sound out</b> on to the Output (or into more effects). ${wired ? 'Its amount follows what is wired into its amount in, up to the slider.' : 'Wire a face, hand, sound or a clip\'s motion into its <b>amount in</b> to play it.'}${t === 'pitch' ? ' Bend sets how much of the semitones is used.' : ''}</p>`;
+      h += `<button id="nmdel">🗑 Delete</button></div><p class="note">Wire a sound into its <b>sound in</b> and its <b>sound out</b> on to the Output (or into more effects). ${wired ? 'Its amount follows what is wired into its amount in, up to the slider.' : 'Wire a face, hand, sound or a clip\'s motion into its <b>amount in</b> to play it.'}${t === 'pitch' ? ' Bend sets how much of the semitones is used.' : ''}${t.startsWith('pre:') ? ' A preset: a whole chain of filters, drive, echoes and rooms in one node; the amount blends from the dry sound to the full effect.' : ''}</p>`;
       box.innerHTML = h;
       box.querySelectorAll('input[type=range]').forEach(el => { fillRange(el); el.oninput = () => { const k = el.dataset.k; n.p[k] = +el.value; el.nextElementSibling.textContent = fmt[k](el.value); fillRange(el); if (k === 'vol') rewire(); save(); }; });
       if ($('nmft')) $('nmft').onchange = () => { n.p.ftype = $('nmft').value; save(); inspector(); };
@@ -7640,7 +7699,7 @@ void main(){
   $('nmnew').onchange = () => {
     const v = $('nmnew').value; $('nmnew').value = ''; if (!v) return;
     const selN = sel && sel.n && node(sel.n);
-    const [x, y] = spot(), n = v.startsWith('af:') ? { id:uid(), type:'afx', x, y, p:{ afx:v.slice(3), amount:{ freeze:0, pan:0.5, filter:0.5, pitch:1 }[v.slice(3)] ?? 0.6 } } : v === 'sslit' ? { id:uid(), type:'sslit', x, y, p:{ amount:1, secs:2, slit:0, dir:'down' } } : v === 'gate' ? { id:uid(), type:'gate', x, y, p:{ th:0.3, fade:0.03, hold:0.15, mode:'hold' } } : v === 'face' || v === 'hand' ? { id:uid(), type:v, x, y, p:{ band:CDEF[v], sens:1 } } : v === 'tone' ? { id:uid(), type:'tone', x, y, p:{ tone:'bass' } } : { id:uid(), type:'fx', x, y, p:{ fx:v, amount:v.startsWith('dx:') || v === 'text' || v === 'slit' ? 1 : 0.6, ...(v === 'text' ? { text:'your text', outline:true } : {}) } };
+    const [x, y] = spot(), n = v.startsWith('af:') ? { id:uid(), type:'afx', x, y, p:{ afx:v.slice(3), amount:v.startsWith('af:pre:') ? 1 : { freeze:0, pan:0.5, filter:0.5, pitch:1 }[v.slice(3)] ?? 0.6 } } : v === 'sslit' ? { id:uid(), type:'sslit', x, y, p:{ amount:1, secs:2, slit:0, dir:'down' } } : v === 'gate' ? { id:uid(), type:'gate', x, y, p:{ th:0.3, fade:0.03, hold:0.15, mode:'hold' } } : v === 'face' || v === 'hand' ? { id:uid(), type:v, x, y, p:{ band:CDEF[v], sens:1 } } : v === 'tone' ? { id:uid(), type:'tone', x, y, p:{ tone:'bass' } } : { id:uid(), type:'fx', x, y, p:{ fx:v, amount:v.startsWith('dx:') || v === 'text' || v === 'slit' ? 1 : 0.6, ...(v === 'text' ? { text:'your text', outline:true } : {}) } };
     G.nodes.push(n); sel = { n:n.id }; if (playing && v === 'tone') nodeAudio(n);
     after();
     if (isProc(n)) {

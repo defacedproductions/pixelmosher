@@ -113,6 +113,12 @@ resonance; the amount sweeps the cutoff) and ↔️ pan. Each has a **sound in**
 hand, another sound or a clip's motion into it to play the effect (blink to freeze, smile to open the filter, the bass to
 stutter). Chain them in any order. Select a sound node first and the effect is wired in after it.
 
+**Sound presets** (**＋ Node → sound presets**) are whole chains in one node: 📽 newsreel voice, 🦇 Garth Fader (deep, doomy
+80s narrator: pitched down, chorus, gated reverb, echo), 📞 telephone, 📟 walkie-talkie, 📻 AM radio, 📼 worn cassette (wow,
+flutter, hiss), 🐌 slowed + reverb, 🤖 robot, 👾 8-bit console, 🌊 underwater, 🧱 party next door, ⛪ cathedral, 🏟 stadium PA,
+🔊 dub echo and 👻 ghost. **amount** blends from the dry sound to the full preset (amount in works like the other effects:
+the newsreel comes in when you raise your brows).
+
 **🔤 Text** (**＋ Node → text**) lays any words you type over its **picture in** (or on black if nothing is wired). Pick the
 font (sans, serif, mono, impact, hand, typewriter), position, colour, size, an outline or a box behind it, and an
 animation: still, typewriter, scroll, bounce, shake or flicker. **opacity** sets how strong it is, and its **amount in**
