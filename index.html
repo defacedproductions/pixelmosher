@@ -398,7 +398,8 @@
   #nmtop { display:flex; gap:6px; align-items:center; padding:7px 8px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
   #nmtop { gap:5px; }
   #nmtop button, #nmtop .btnlike { padding:8px 8px; font-size:12px; white-space:nowrap; flex:none; }
-  #nmtop select { padding:8px 22px 8px 8px; font-size:12px; flex:none; width:auto; }
+  #nmtop select { padding:8px 20px 8px 8px; font-size:12px; flex:none; width:82px; }
+  #nmtop { overflow-x:auto; }
   #nmtime { flex:1; min-width:30px; text-align:center; color:var(--dim); font-size:11px; font-variant-numeric:tabular-nums; overflow:hidden; }
   #nmrec.on { background:#ff3b3b; border-color:#ff3b3b; color:#fff; }
   #nmg { position:relative; flex:1 1 auto; min-height:160px; overflow:hidden; touch-action:none;
@@ -461,7 +462,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 87 · effect nodes</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 88 · node mosh fixes</p>
 </div>
 
 
@@ -6773,10 +6774,26 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     }
     else if (!playing && now - lastStep > 250) { lastStep = now; for (const n of order()) { if (isFx(n)) fxStep(n, rt(n), now); else uploadRaw(n, rt(n)); } }   // paused: keep the stills fresh
     if (!playing) show();
+    if (playing && now - (wd || 0) > 500) { wd = now; watchdog(now); }
     const tm = clock();
     $('nmtime').textContent = rec ? `● ${Math.round(Math.min(1, (now - t0) / 1000 / recEnd) * 100)}%` : fmtS(tm);
     if (rec && (now - t0) / 1000 >= recEnd) rec.stop();
   }
+  let wd = 0, stalls = 0;
+  function watchdog(now) {
+    if (actx && actx.state !== 'running') { actx.resume(); if (!rec) hint('Sound went to sleep (the phone does this after calls or other apps): tap anywhere on the graph.', true); }
+    for (const r of Object.values(RT)) {
+      const el = r.el; if (!el) continue;
+      if (el.paused && !r.blocked) el.play().catch(() => {});
+      if (el.currentTime !== r.lastCT) { r.lastCT = el.currentTime; r.stuckAt = now; }
+      else if (now - (r.stuckAt || now) > 1500 && isFinite(el.duration)) {   // frozen: nudge it on
+        stalls++; r.stuckAt = now; el.currentTime = (el.currentTime + 0.05) % el.duration; el.play().catch(() => {});
+      }
+    }
+  }
+  // any tap on the editor counts as permission again: restart blocked clips and the sound engine
+  $('nm').addEventListener('click', () => { if (!playing) return; if (actx && actx.state !== 'running') actx.resume(); for (const r of Object.values(RT)) r.blocked = false; startEls(); }, true);
+  $('nm').addEventListener('touchend', () => { if (playing && actx && actx.state !== 'running') actx.resume(); }, true);
   const fmtS = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const feedClip = id => { let n = node(id); for (let i = 0; i < 20 && isFx(n); i++) { const l = linksTo(n.id, 'v').slice(-1)[0]; n = l && node(l.from); } return n; };
   function clock() { const l = linksTo('out', 'v')[0], f = l && feedClip(l.from), r = f && RT[f.id]; const el = (r && r.el) || Object.values(RT).map(x => x.el).find(Boolean); return el ? el.currentTime : 0; }
@@ -6800,8 +6817,9 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
       for (const [hz, type, gn] of T.parts) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = hz; g.gain.value = gn; o.connect(g); g.connect(into); o.start(); a.oscs.push(o); }
     } else { try { src = ctx.createMediaElementSource(r.el); } catch (e) { return null; } }
     a.vol = ctx.createGain(); a.vol.gain.value = 0;
+    a.src = src;
     if (gP && window.AudioWorkletNode) { try { a.gl = new AudioWorkletNode(ctx, 'glitch', { outputChannelCount:[2] }); src.connect(a.gl); a.gl.connect(a.vol); } catch (e) { src.connect(a.vol); } }
-    else src.connect(a.vol);
+    else { src.connect(a.vol); a.noGl = true; }
     a.bus = ctx.createGain(); a.vol.connect(a.bus);
     a.an = ctx.createAnalyser(); a.an.fftSize = 1024; a.fb = new Uint8Array(a.an.frequencyBinCount); a.td = new Float32Array(a.an.fftSize);
     a.bus.connect(a.an);
@@ -6817,26 +6835,34 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
       a.vol.gain.setTargetAtTime(playing ? (n.p.vol ?? 1) : 0, actx.currentTime, 0.03);
     }
   }
+  function upgradeGlitch() {
+    if (!gP) return;
+    for (const r of Object.values(RT)) { const a = r.au; if (!a || !a.noGl) continue;
+      try { const g = new AudioWorkletNode(actx, 'glitch', { outputChannelCount:[2] }); a.src.disconnect(); a.src.connect(g); g.connect(a.vol); a.gl = g; a.noGl = false; } catch (e) {} }
+  }
   async function workletReady() { for (let i = 0; i < 40 && !gP && actx && actx.audioWorklet; i++) await sleep(50); }
 
   // ---------- transport ----------
-  async function play() {
+  // Everything here runs straight inside the tap: an iPhone refuses to start media (with sound) after an await.
+  function startEls() {
+    for (const r of Object.values(RT)) if (r.el && r.el.paused) r.el.play().then(() => { r.blocked = false; }, e => { if (e.name === 'NotAllowedError') { r.blocked = true; hint('The phone blocked a clip from playing: tap anywhere on the graph.', true); } });
+  }
+  function play() {
     if (playing) return;
-    audioUp(); await workletReady(); actx.resume();
+    audioUp(); if (actx.state !== 'running') actx.resume();
     for (const n of G.nodes) { rt(n); nodeAudio(n); }
-    playing = true; rewire();
-    await Promise.all(Object.values(RT).filter(r => r.el).map(r => r.el.play().catch(() => {})));
+    playing = true; rewire(); startEls();
     $('nmplay').textContent = '❚❚';
+    workletReady().then(upgradeGlitch);                  // the glitch processor may still be loading the first time
   }
   function pause() {
     playing = false; for (const r of Object.values(RT)) if (r.el) r.el.pause();
     rewire(); $('nmplay').textContent = '▶';
   }
-  async function restart() {
+  function restart(go) {
     const was = playing; pause();
     for (const r of Object.values(RT)) { if (r.el) r.el.currentTime = 0; r.key = true; r.motion = {}; r.prev_raw = r.prev_out = null; }
-    await sleep(120);
-    if (was) await play();
+    if (was || go) play();
   }
   function length() {
     const l = linksTo('out', 'v')[0], f = l && feedClip(l.from), r = f && RT[f.id];
@@ -6846,17 +6872,16 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
   }
   $('nmplay').onclick = () => playing ? pause() : play();
   $('nmrst').onclick = () => restart();
-  $('nmrec').onclick = async () => {
+  $('nmrec').onclick = () => {
     const btn = $('nmrec');
     if (rec) { rec.stop(); return; }
     if (!linksTo('out', 'v').length) { hint('Wire something into the Output\'s picture first.'); return; }
-    audioUp(); await workletReady();
-    pause(); await restart();
+    audioUp(); restart(false);
     try {
       rec = toolRecorder(cvn, nmDest ? nmDest.stream.getAudioTracks() : [], 'node-mosh', () => { rec = null; btn.classList.remove('on'); btn.textContent = '● Render'; pause(); }, Math.min(30, G.fps || 30));
     } catch (e) { hint('Could not render: ' + e.message); return; }
     recEnd = length(); t0 = performance.now(); btn.classList.add('on'); btn.textContent = '■ Stop';
-    await play();
+    play();
   };
 
   // ---------- the graph view ----------
@@ -6968,6 +6993,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     if (performance.now() - hintAt < 4000) return;          // a refusal message stays up for a moment
     if (!G.nodes.some(n => n.type !== 'out')) hint('＋ Clip to add videos, photos or sounds.');
     else if (!linksTo('out', 'v').length) hint('Wire a video out into the Output\'s picture to see it.');
+    else if (!linksTo('out', 'a').length) hint('Nothing is wired into the Output\'s sound, so it\'s silent.');
     else hint('');
   }
 
@@ -7060,6 +7086,7 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
     stopCams(); mode = null;
     try { glInit(); } catch (e) { $('msg').textContent = 'node mosh: ' + e.message; return; }
     on = true; audioUp();
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     $('start').classList.add('hide'); $('nm').classList.remove('hide');
     if (!loaded) { loaded = true; await load(); }
     $('nmfps').value = G.fps || 30;
@@ -7069,13 +7096,15 @@ void main(){ vec2 b = vUv; if (uBFbo) b.y = 1. - b.y; o = vec4(mix(texture(uA, v
   function exit(classic) {
     if (rec) rec.stop();
     pause(); on = false; cancelAnimationFrame(raf);
+    try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) {}
     $('nm').classList.add('hide');
     if (classic) $('vsetup').classList.remove('hide'); else $('start').classList.remove('hide');
   }
   $('nmfps').onchange = () => { G.fps = +$('nmfps').value; save(); };
+  document.addEventListener('visibilitychange', () => { if (on && playing && !document.hidden) { if (actx) actx.resume(); startEls(); } });
   $('nmmenu').onclick = () => exit(false);
   $('vid').onclick = open;
-  window.__nm = { get G() { return G; }, RT, SRC, connect, after, play, pause, restart, get playing() { return playing; }, motionOf, node, meaning };
+  window.__nm = { get stalls() { return stalls; }, get master() { return master; }, get actx() { return actx; }, get stepN() { return stepN; }, get RT2() { return RT; }, get G() { return G; }, RT, SRC, connect, after, play, pause, restart, get playing() { return playing; }, motionOf, node, meaning };
 })();
 })();
 </script>

@@ -92,6 +92,10 @@ the loudness, or a video and it follows the motion (the slider is then the maxim
 output can mosh other clips too. Pixel sort keeps its streaks between frames (**persist**).
 **● Render** records the Output for the length of its picture's clip. The graph and its files are kept on the device.
 The first clip you add is wired to the Output for you.
+If nothing is wired into the Output's **sound**, it's silent (the hint says so). While node mosh is open it asks the
+iPhone for playback audio, so the ring/silent switch doesn't mute it. If the phone pauses a clip, it freezes, or the
+sound goes to sleep (after a call or switching apps), node mosh restarts it by itself; if the phone still refuses, tap
+anywhere on the graph.
 
 ## Classic video mosh
 
