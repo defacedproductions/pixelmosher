@@ -102,6 +102,14 @@ fades it in and out (the words appear when you smile, or on the beat). Its video
 through effects and looks, or wire a moving text into a clip's video in so the words mosh the clip. Added while you're
 looking at something, it's wired over that picture for you.
 
+**🚪 Sound gate** (**＋ Node → sound gate**) lets a sound through only when its **gate in** says so. Wire a sound (a looping
+clip, a tone, a video's soundtrack) into its **sound in**, its **sound out** to the Output, and something into its gate in: a
+face node on *eyes shut* or *smile*, a hand node, another sound's bass, or a clip's motion. **open while held** passes the
+sound while the gate in is above the **threshold** (plus **hold open** time); **each trigger flips it** turns it on with one
+blink and off with the next. **fade** smooths the opening, **⏮ restart on open** starts the loop from the top each time it
+opens, and **open if unwired** lets it through while nothing is wired to the gate in. Select a sound node first and the gate
+is wired in after it for you. The node's bar shows the gate in against the threshold and turns yellow when open.
+
 **Control nodes** (**＋ Node → controls**) read you through the front camera (nothing is recorded):
 **🙂 Face** reads smile, mouth open, brows up, brows down, eyes shut, eyes wide, pucker, cheek puff, sad mouth, look
 left, look right, head tilt or face near; **✋ Hand** reads pinch, open hand, fist, hand height, left ↔ right, hand near,
