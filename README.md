@@ -200,6 +200,25 @@ The text, method and kept strips are remembered.
 - **⚡ Resync glitch** (next to the scrubber): the old wobbly playback on purpose. The layers keep snapping back
   to a wall clock, sound included, so the audio skips, stutters and repeats like a scratched CD, and renders that way. Remembered.
 
+## Editor
+
+**Editor** is a small nonlinear editor for putting the drawer's clips and sounds together (save them from the other
+tools, then add them here).
+
+- **＋ Add** videos, photos and sounds (several at once). They land at the playhead: pictures on **V1** (or **V2** if V1
+  is taken there), sounds on **A1** (or **A2**). Photos start at 3 seconds.
+- The playhead stays in the middle; **scroll the timeline to scrub**. **zoom** stretches the timeline.
+- **Tap a clip** to select it. Then drag its middle to move it (up or down to the other track of the same kind), or
+  drag its **yellow ends** to trim. Clips snap to each other's edges, the playhead and 0, and never overlap on a track.
+- **✂ Split** cuts the selected clip at the playhead, **⧉ Copy** puts a copy right after it, **🗑** removes it.
+  **fade** fades in and out; **volume** (0–200%) for videos and sounds; **fill / fit** for pictures.
+- **V2** sits on top of V1 with a **blend** (normal, screen, multiply, overlay, lighten, darken, difference, add,
+  colour burn) and **opacity**.
+- **9:16 / 16:9 / 1:1 / 4:5** sets the shape. **● Export** plays the edit through in real time and saves it as a
+  video with all the sound mixed in (keep the screen open while it runs).
+- The edit and its files are kept on the device (in the browser's storage), so it's still there next time.
+  **New** clears it.
+
 ## Writing prompts
 
 **Writing prompts** on the start screen: press **🎲 Randomise** for a writing brief.

@@ -332,6 +332,48 @@
   @keyframes spin { to { transform:rotate(360deg); } }
   #rtvis { width:min(260px,70vw); height:min(260px,70vw); flex:none; position:relative; }
   #rt .row select { padding:8px 28px 8px 12px; font-size:13px; }
+  /* ---- editor ---- */
+  #nle { position:fixed; inset:0; z-index:5; display:flex; flex-direction:column; background:var(--bg);
+    padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px); }
+  #nle.hide { display:none; }
+  #nlepv { flex:1 1 auto; min-height:140px; display:flex; align-items:center; justify-content:center; background:#000; overflow:hidden; }
+  #nlec { max-width:100%; max-height:100%; background:#000; }
+  #nletop { display:flex; gap:6px; align-items:center; padding:8px; border-top:1px solid var(--line); }
+  #nletop button, #nletop .btnlike { padding:8px 10px; font-size:12.5px; white-space:nowrap; flex:none; }
+  #nletop select { padding:8px 24px 8px 10px; font-size:13px; }
+  #nletime { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; text-align:center; color:var(--dim); font-size:11px; line-height:1.25; font-variant-numeric:tabular-nums; }
+  #nleexp.on { background:#ff3b3b; border-color:#ff3b3b; color:#fff; }
+  #nletl { position:relative; flex:none; height:252px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:#0c0c11; }
+  #nlescroll { position:absolute; inset:0; overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; }
+  #nlecontent { position:relative; height:100%; }
+  #nleruler { position:absolute; left:0; right:0; top:0; height:20px; }
+  #nleruler i { position:absolute; top:0; height:20px; border-left:1px solid #3a3a46; font:9px/12px ui-monospace, Menlo, monospace; color:#777; padding-left:3px; font-style:normal; }
+  .lane { position:absolute; left:0; right:0; height:52px; border-top:1px solid rgba(255,255,255,.04); }
+  .lane[data-lane=V2] { top:22px; } .lane[data-lane=V1] { top:80px; } .lane[data-lane=A1] { top:138px; } .lane[data-lane=A2] { top:196px; }
+  .clip { position:absolute; top:2px; bottom:2px; border-radius:7px; overflow:hidden; touch-action:pan-x; cursor:pointer;
+    background-color:#3a2a55; background-repeat:repeat-x; background-size:auto 100%; border:1px solid rgba(255,255,255,.18); }
+  .clip.aud { background-color:#3d3417; background-repeat:no-repeat; }
+  .clip b { position:absolute; left:6px; top:3px; right:6px; font:10px/1.2 ui-monospace, Menlo, monospace; font-weight:normal; color:#fff;
+    text-shadow:0 1px 2px #000; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; }
+  .clip.sel { border:2px solid var(--snd); touch-action:none; z-index:2; box-shadow:0 0 12px rgba(255,210,63,.4); }
+  .clip .hl, .clip .hr { position:absolute; top:0; bottom:0; width:16px; display:none; background:var(--snd); }
+  .clip .hl { left:0; } .clip .hr { right:0; }
+  .clip.sel .hl, .clip.sel .hr { display:block; }
+  .clip .hl::after, .clip .hr::after { content:''; position:absolute; left:6px; top:35%; bottom:35%; width:3px; border-radius:2px; background:#111; }
+  #nlehead { position:absolute; left:50%; top:0; bottom:0; width:2px; margin-left:-1px; background:#ff2e88; pointer-events:none; z-index:3; box-shadow:0 0 8px rgba(255,46,136,.7); }
+  #nlelabels { position:absolute; left:0; top:22px; display:flex; flex-direction:column; gap:6px; pointer-events:none; z-index:3; }
+  #nlelabels span { height:52px; width:24px; display:grid; place-items:center; font:10px ui-monospace, Menlo, monospace; color:#aaa; background:rgba(12,12,17,.8); border-radius:0 6px 6px 0; }
+  #nleinsp { padding:8px 10px 0; display:flex; flex-direction:column; gap:8px; align-items:center; }
+  #nleinsp.off { opacity:.35; pointer-events:none; }
+  #nleinsp .row { flex-wrap:nowrap; gap:6px; }
+  #nleinsp .row button, #nleinsp .row select { padding:8px 10px; font-size:12.5px; }
+  #nleinsp .row select { padding-right:24px; }
+  #nleinsp .sliders { gap:6px; }
+  #nlefoot { display:flex; gap:10px; align-items:center; padding:8px 12px 4px; }
+  #nlefoot input { flex:1; }
+  #nlefoot .dxn { color:var(--dim); font-size:11px; }
+  #nlefoot button { padding:6px 12px; font-size:12px; }
+  #nlemsg { margin:0; min-height:1.2em; text-align:center; color:var(--dim); font-size:11.5px; padding:0 10px 6px; }
 </style>
 </head>
 <body>
@@ -354,13 +396,14 @@
     <button id="thgo" class="card tool" data-cat="snd"><i>✋</i><b>Hand theremin</b><span>Play a note in the air: height is pitch, a pinch is volume.</span></button>
     <button id="cmgo" class="card tool" data-cat="snd"><i>📼</i><b>Cassette mangler</b><span>Record a sound, then warp, chew and age it like old tape.</span></button>
     <button id="rtgo" class="card tool" data-cat="snd"><i>🌫</i><b>Room tone</b><span>Record a few seconds of a place and stretch it into a drone.</span></button>
-    <button id="vid" class="card tool" data-cat="vid"><i>🎬</i><b>Video mosh</b><span>Mosh a video or photo with another video's motion, or a song.</span></button>
+    <button id="vid" class="card tool" data-cat="vid"><i>🫠</i><b>Video mosh</b><span>Mosh a video or photo with another video's motion, or a song.</span></button>
     <button id="vsgo" class="card tool" data-cat="vid"><i>🎞</i><b>Video stacker</b><span>Layer your own videos with blends and a finish, then render.</span></button>
+    <button id="nlego" class="card tool" data-cat="vid"><i>🎬</i><b>Editor</b><span>Put your clips, photos and sounds together on a timeline.</span></button>
     <button id="wpgo" class="card tool" data-cat="txt"><i>🎲</i><b>Writing prompts</b><span>A random writing brief: form, length, genre and twists.</span></button>
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 80 · slit-scan sound</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 81 · editor</p>
 </div>
 
 
@@ -518,6 +561,33 @@
   </div>
   <div class="row"><select id="rtout" title="How long the saved drone is"><option value="30">save 30 s</option><option value="60">save 1 min</option><option value="120">save 2 min</option></select><button id="rtsave" disabled>⤓ Save WAV</button><button id="rtmenu">☰ Menu</button></div>
   <p id="rtmsg"></p>
+</div>
+<div id="nle" class="hide">
+  <div id="nlepv"><canvas id="nlec"></canvas></div>
+  <div id="nletop">
+    <button id="nlemenu" title="Back to the drawer">☰</button>
+    <select id="nleasp" title="The shape of the finished video"><option value="9:16">9:16</option><option value="16:9">16:9</option><option value="1:1">1:1</option><option value="4:5">4:5</option></select>
+    <label class="btnlike" id="nleaddb" title="Add videos, photos or sounds at the playhead">＋ Add<input type="file" id="nleadd" accept="video/*,image/*,audio/*" multiple hidden></label>
+    <button id="nleplay" title="Play / pause">▶</button>
+    <span id="nletime">0:00.0</span>
+    <button id="nleexp" title="Render the whole edit to a video file">● Export</button>
+  </div>
+  <div id="nletl">
+    <div id="nlescroll"><div id="nlecontent"><div id="nleruler"></div>
+      <div class="lane" data-lane="V2"></div><div class="lane" data-lane="V1"></div><div class="lane" data-lane="A1"></div><div class="lane" data-lane="A2"></div></div></div>
+    <div id="nlehead"></div>
+    <div id="nlelabels"><span>V2</span><span>V1</span><span>A1</span><span>A2</span></div>
+  </div>
+  <div id="nleinsp">
+    <div class="row" id="nlebtns"><button id="nlesplit" title="Cut the selected clip at the playhead">✂ Split</button><button id="nledup" title="Copy the clip right after itself">⧉ Copy</button><button id="nledel" title="Remove the clip">🗑</button><select id="nlefit" title="Fill the frame (crop) or fit inside it"><option value="cover">fill</option><option value="contain">fit</option></select><select id="nleblend" title="How V2 mixes over V1"><option value="source-over">normal</option><option value="screen">screen</option><option value="multiply">multiply</option><option value="overlay">overlay</option><option value="lighten">lighten</option><option value="darken">darken</option><option value="difference">difference</option><option value="lighter">add</option><option value="color-burn">colour burn</option></select></div>
+    <div class="sliders">
+      <div class="dxrow" id="nlevolr"><span class="dxn">volume</span><input id="nlevol" type="range" min="0" max="2" step="0.01" value="1"><output id="o_nlevol"></output></div>
+      <div class="dxrow" id="nleopr"><span class="dxn">opacity</span><input id="nleop" type="range" min="0" max="1" step="0.01" value="1"><output id="o_nleop"></output></div>
+      <div class="dxrow"><span class="dxn">fade</span><input id="nlefade" type="range" min="0" max="3" step="0.1" value="0" title="Fade in and out, in seconds"><output id="o_nlefade"></output></div>
+    </div>
+  </div>
+  <div id="nlefoot"><span class="dxn">zoom</span><input id="nlezoom" type="range" min="0" max="1" step="0.01" value="0.4"><button id="nlenew" title="Start a new, empty edit">New</button></div>
+  <p id="nlemsg"></p>
 </div>
 <div id="vsetup" class="screen hide">
   <h2>video mosh</h2>
@@ -5837,6 +5907,358 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
     b.disabled = false;
   };
   window.__rt = { P, use, get playing() { return !!G; }, get buf() { return loopBuf; } };
+})();
+
+// ---------- nonlinear editor ----------
+// Two picture tracks (V2 over V1) and two sound tracks. Clips are dragged and trimmed on a timeline that
+// scrolls under a fixed playhead. The project and its files are kept in IndexedDB, so it survives a reload.
+(() => {
+  const cv = $('nlec'), cx = cv.getContext('2d'), sc = $('nlescroll'), content = $('nlecontent');
+  const ASP = { '9:16':[720, 1280], '16:9':[1280, 720], '1:1':[960, 960], '4:5':[864, 1080] };
+  const VIS = ['V1', 'V2'], AUD = ['A1', 'A2'];
+  let P = { asp:'9:16', clips:[], zoom:0.4 }, SRC = {}, M = {}, sel = null, t = 0, playing = false, last = 0, on = false, raf = 0;
+  let master = null, lim = null, dest = null, rec = null, progScroll = false, saveT = 0, seekT = -1, nid = 1;
+  const msg = s => $('nlemsg').textContent = s;
+  const pps = () => 12 * Math.pow(25, P.zoom);                 // pixels per second
+  const pad = () => sc.clientWidth / 2;
+  const clen = c => c.out - c.in;
+  const cend = c => c.start + clen(c);
+  const total = () => P.clips.reduce((m, c) => Math.max(m, cend(c)), 0);
+  const fmtT = s => { const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
+  const uid = () => Date.now().toString(36) + (nid++).toString(36);
+
+  // ---- storage ----
+  let dbp = null;
+  function db() {
+    if (!dbp) dbp = new Promise((res, rej) => {
+      const r = indexedDB.open('pixelmosher-nle', 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore('blobs'); r.result.createObjectStore('proj'); };
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    return dbp;
+  }
+  const idb = async (store, mode, fn) => { const d = await db(); return new Promise((res, rej) => { const tx = d.transaction(store, mode), q = fn(tx.objectStore(store)); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }); };
+  function save() {
+    clearTimeout(saveT);
+    saveT = setTimeout(async () => {
+      try {
+        const srcs = {}; for (const c of P.clips) { const s = SRC[c.src]; srcs[c.src] = { kind:s.kind, name:s.name, dur:s.dur }; }
+        await idb('proj', 'readwrite', st => st.put({ ...P, srcs }, 'p'));
+        const keys = await idb('blobs', 'readonly', st => st.getAllKeys());
+        for (const k of keys || []) if (!srcs[k]) await idb('blobs', 'readwrite', st => st.delete(k));   // files no clip uses
+      } catch (e) { msg('Could not save the edit on this device: ' + e.message); }
+    }, 400);
+  }
+  async function load() {
+    try {
+      const p = await idb('proj', 'readonly', st => st.get('p'));
+      if (!p) return;
+      for (const [id, s] of Object.entries(p.srcs || {})) {
+        const blob = await idb('blobs', 'readonly', st => st.get(id));
+        if (blob) await makeSrc(id, blob, s.kind, s.name, s.dur);
+      }
+      P = { asp:p.asp || '9:16', zoom:p.zoom ?? 0.4, clips:(p.clips || []).filter(c => SRC[c.src]) };
+    } catch (e) { msg('Could not open the saved edit: ' + e.message); }
+  }
+
+  // ---- sources (files) and the media elements that play each clip ----
+  const kindOf = f => /^video/.test(f.type) ? 'video' : /^image/.test(f.type) ? 'image' : /^audio/.test(f.type) ? 'audio'
+    : /\.(mp4|mov|m4v|webm)$/i.test(f.name) ? 'video' : /\.(png|jpe?g|gif|webp|heic)$/i.test(f.name) ? 'image' : 'audio';
+  function makeSrc(id, blob, kind, name, dur) {
+    const s = SRC[id] = { id, kind, name, url:URL.createObjectURL(blob), dur:dur || 0, thumb:'', wave:'' };
+    return new Promise(res => {
+      if (kind === 'image') {
+        const im = new Image(); s.img = im;
+        im.onload = () => { s.dur = s.dur || 3600; s.thumb = s.url; res(s); }; im.onerror = () => res(s); im.src = s.url;
+        return;
+      }
+      const el = document.createElement(kind === 'audio' ? 'audio' : 'video');
+      el.muted = true; el.playsInline = true; el.setAttribute('playsinline', ''); el.preload = 'auto'; el.src = s.url;
+      el.onloadedmetadata = () => { if (isFinite(el.duration)) s.dur = el.duration; if (kind === 'audio') { res(s); waveOf(s, blob); } else el.currentTime = Math.min(0.2, s.dur / 2); };
+      el.onseeked = () => {                                  // a thumbnail from the first frames
+        try { const c = document.createElement('canvas'), h = 48, w = Math.max(1, Math.round(h * el.videoWidth / el.videoHeight)); c.width = w; c.height = h; c.getContext('2d').drawImage(el, 0, 0, w, h); s.thumb = c.toDataURL('image/jpeg', 0.6); } catch (e) {}
+        el.onseeked = null; el.removeAttribute('src'); el.load(); res(s); render();
+      };
+      el.onerror = () => res(s);
+      setTimeout(() => res(s), 8000);
+    });
+  }
+  async function waveOf(s, blob) {                         // a waveform picture for sound clips
+    try {
+      const b = await decodeBlob(blob), d = b.getChannelData(0), W = Math.min(4000, Math.max(200, Math.round(b.duration * 40))), H = 40;
+      const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = 'rgba(255,210,63,.8)';
+      const step = d.length / W; let pk = 1e-6; const v = new Float32Array(W);
+      for (let i = 0; i < W; i++) { let m = 0; for (let j = Math.floor(i * step), e = Math.floor((i + 1) * step); j < e; j += 4) m = Math.max(m, Math.abs(d[j])); v[i] = m; pk = Math.max(pk, m); }
+      for (let i = 0; i < W; i++) { const h = v[i] / pk * H * 0.9; x.fillRect(i, (H - h) / 2, 1, Math.max(1, h)); }
+      s.wave = c.toDataURL(); render();
+    } catch (e) {}
+  }
+  function audio() {
+    if (master) return;
+    const ctx = toyCtx();
+    master = ctx.createGain(); lim = ctx.createDynamicsCompressor(); lim.threshold.value = -6; lim.ratio.value = 10;
+    dest = ctx.createMediaStreamDestination();
+    master.connect(lim); lim.connect(ctx.destination); lim.connect(dest);
+  }
+  function media(c) {                                      // the element that plays a clip, made when first needed
+    let m = M[c.id];
+    if (m) return m;
+    const s = SRC[c.src];
+    if (s.kind === 'image') return M[c.id] = { img:s.img };
+    const el = document.createElement(s.kind === 'audio' ? 'audio' : 'video');
+    el.playsInline = true; el.setAttribute('playsinline', ''); el.preload = 'auto'; el.src = s.url; el.crossOrigin = 'anonymous';
+    document.body.appendChild(el);
+    m = M[c.id] = { el, g:null };
+    try { audio(); const ctx = toyCtx(), n = ctx.createMediaElementSource(el); m.g = ctx.createGain(); m.g.gain.value = 0; n.connect(m.g); m.g.connect(master); }
+    catch (e) { el.muted = true; }
+    return m;
+  }
+  function dropMedia(id) { const m = M[id]; if (m && m.el) { m.el.pause(); m.el.removeAttribute('src'); m.el.load(); m.el.remove(); if (m.g) m.g.disconnect(); } delete M[id]; }
+
+  // ---- placing clips ----
+  const laneOK = (c, lane) => (SRC[c.src].kind === 'audio') === AUD.includes(lane);
+  function settle(c) {                                     // no overlaps on a track: slide right past anything in the way
+    c.start = Math.max(0, c.start);
+    for (let k = 0; k < 50; k++) {
+      const hit = P.clips.find(o => o !== c && o.lane === c.lane && o.start < cend(c) - 1e-3 && cend(o) > c.start + 1e-3);
+      if (!hit) return; c.start = cend(hit);
+    }
+  }
+  function free(lane, s, len, skip) { return !P.clips.some(o => o !== skip && o.lane === lane && o.start < s + len - 1e-3 && cend(o) > s + 1e-3); }
+  async function addFiles(files) {
+    audio();
+    let at = t;
+    for (const f of files) {
+      const kind = kindOf(f), id = uid();
+      msg('Adding ' + f.name + '…');
+      try { await idb('blobs', 'readwrite', st => st.put(f, id)); } catch (e) { msg('Could not store ' + f.name + ': ' + e.message); }
+      const s = await makeSrc(id, f, kind, f.name.replace(/\.[^.]+$/, ''));
+      if (!s.dur) { msg('Could not read ' + f.name); continue; }
+      const len = kind === 'image' ? 3 : s.dur;
+      const lanes = kind === 'audio' ? AUD : VIS;
+      const c = { id:uid(), src:id, lane:lanes[0], start:at, in:0, out:len, vol:1, fade:0, op:1, blend:'source-over', fit:'cover' };
+      if (!free(lanes[0], at, len)) { if (free(lanes[1], at, len)) c.lane = lanes[1]; else c.start = P.clips.filter(o => o.lane === lanes[0]).reduce((m, o) => Math.max(m, cend(o)), 0); }
+      P.clips.push(c); settle(c); sel = c.id;
+      if (kind !== 'audio') at = cend(c);                  // several pictures in a row go one after another
+    }
+    msg(''); render(); save(); seek(t);
+  }
+
+  // ---- timeline drawing ----
+  function render() {
+    if (!on) return;
+    const k = pps(), p = pad(), W = Math.max(total() + 8, 20) * k + 2 * p;
+    content.style.width = W + 'px';
+    // ruler
+    const r = $('nleruler'), step = k > 90 ? 1 : k > 40 ? 2 : k > 18 ? 5 : k > 8 ? 10 : 30;
+    let h = ''; for (let s = 0; s * k < W - 2 * p; s += step) h += `<i style="left:${p + s * k}px">${fmtT(s).replace(/\.0$/, '')}</i>`;
+    r.innerHTML = h;
+    // clips
+    const have = new Set();
+    for (const c of P.clips) {
+      have.add(c.id);
+      let d = content.querySelector(`.clip[data-id="${c.id}"]`);
+      const s = SRC[c.src];
+      if (!d) { d = document.createElement('div'); d.className = 'clip'; d.dataset.id = c.id; d.innerHTML = '<b></b><div class="hl"></div><div class="hr"></div>'; }
+      const lane = content.querySelector(`.lane[data-lane="${c.lane}"]`);
+      if (d.parentNode !== lane) lane.appendChild(d);
+      d.style.left = (p + c.start * k) + 'px'; d.style.width = Math.max(6, clen(c) * k) + 'px';
+      d.classList.toggle('sel', c.id === sel); d.classList.toggle('aud', s.kind === 'audio');
+      d.querySelector('b').textContent = s.name;
+      if (s.kind === 'audio') {
+        if (s.wave) { d.style.backgroundImage = `url(${s.wave})`; d.style.backgroundSize = `${s.dur * k}px 70%`; d.style.backgroundPosition = `${-c.in * k}px 80%`; }
+      } else if (s.thumb) { d.style.backgroundImage = `url(${s.thumb})`; }
+    }
+    content.querySelectorAll('.clip').forEach(d => { if (!have.has(d.dataset.id)) d.remove(); });
+    insp();
+  }
+  function insp() {
+    const c = P.clips.find(x => x.id === sel), box = $('nleinsp');
+    box.classList.toggle('off', !c);
+    if (!c) return;
+    const kind = SRC[c.src].kind, vis = kind !== 'audio';
+    $('nlefit').style.display = vis ? '' : 'none'; $('nlefit').value = c.fit;
+    $('nleblend').style.display = c.lane === 'V2' ? '' : 'none'; $('nleblend').value = c.blend;
+    $('nlevolr').style.display = kind === 'image' ? 'none' : ''; $('nleopr').style.display = c.lane === 'V2' ? '' : 'none';
+    for (const [id, k, f] of [['nlevol', 'vol', v => Math.round(v * 100) + '%'], ['nleop', 'op', v => Math.round(v * 100) + '%'], ['nlefade', 'fade', v => v ? v.toFixed(1) + ' s' : 'none']]) {
+      $(id).value = c[k]; $('o_' + id).textContent = f(c[k]); fillRange($(id));
+    }
+  }
+
+  // ---- time: scrolling the timeline is scrubbing ----
+  let setAt = -1;
+  function setScroll() { sc.scrollLeft = t * pps(); setAt = sc.scrollLeft; }
+  sc.addEventListener('scroll', () => {
+    if (rec || Math.abs(sc.scrollLeft - setAt) < 1.5) return;     // our own scrolling, not a scrub
+    if (playing) pause();
+    seek(sc.scrollLeft / pps());
+  });
+  function seek(nt) { t = Math.max(0, nt); seekT = t; syncMedia(true); $('nletime').innerHTML = fmtT(t) + '<br>' + fmtT(total()); }
+  const env = (c, at) => { const lt = at - c.start, L = clen(c); return c.fade > 0 ? Math.max(0, Math.min(1, lt / c.fade, (L - lt) / c.fade)) : 1; };
+  function syncMedia(scrub) {
+    for (const c of P.clips) {
+      const s = SRC[c.src]; if (s.kind === 'image') continue;
+      const active = t >= c.start && t < cend(c), soon = t >= c.start - 1 && t < c.start;
+      let m = M[c.id];
+      if (!active && !soon) { if (m && m.el && !m.el.paused) m.el.pause(); if (m && m.g) m.g.gain.value = 0; continue; }
+      m = media(c);
+      const want = c.in + (active ? t - c.start : 0);
+      if (soon) { if (!m.el.paused) m.el.pause(); if (Math.abs(m.el.currentTime - want) > 0.05 && !m.el.seeking) m.el.currentTime = want; continue; }
+      if (m.g) m.g.gain.setTargetAtTime(playing ? c.vol * env(c, t) : 0, toyCtx().currentTime, 0.02);
+      if (playing) {
+        if (m.el.paused) { m.el.currentTime = want; m.el.play().catch(() => {}); }
+        else if (Math.abs(m.el.currentTime - want) > 0.3 && !m.el.seeking) m.el.currentTime = want;
+      } else {
+        if (!m.el.paused) m.el.pause();
+        if (scrub && Math.abs(m.el.currentTime - want) > 0.03) m.el.currentTime = want;
+      }
+    }
+  }
+  function draw() {
+    const [W, H] = ASP[P.asp];
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1; cx.fillStyle = '#000'; cx.fillRect(0, 0, W, H);
+    for (const lane of VIS) {
+      const c = P.clips.find(x => x.lane === lane && t >= x.start && t < cend(x));
+      if (!c) continue;
+      const s = SRC[c.src], m = s.kind === 'image' ? { img:s.img } : M[c.id];
+      const src = m && (m.img || m.el); if (!src) continue;
+      const sw = src.videoWidth || src.naturalWidth, sh = src.videoHeight || src.naturalHeight;
+      if (!sw || (src.readyState !== undefined && src.readyState < 2)) continue;
+      const k = c.fit === 'contain' ? Math.min(W / sw, H / sh) : Math.max(W / sw, H / sh), dw = sw * k, dh = sh * k;
+      cx.globalAlpha = env(c, t) * (lane === 'V2' ? c.op : 1);
+      cx.globalCompositeOperation = lane === 'V2' ? c.blend : 'source-over';
+      cx.drawImage(src, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    }
+    cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
+  }
+  function tick(now) {
+    if (!on) return;
+    raf = requestAnimationFrame(tick);
+    if (playing) {
+      t += Math.min(0.1, (now - last) / 1000); last = now;
+      const end = total();
+      if (t >= end) { t = end; if (rec) { rec.stop(); } pause(); }
+      else syncMedia(false);
+      setScroll();
+      $('nletime').innerHTML = rec ? `● ${Math.round(t / Math.max(end, 0.01) * 100)}%<br>keep open` : fmtT(t) + '<br>' + fmtT(end);
+    }
+    draw();
+  }
+  function play() {
+    if (!P.clips.length) return;
+    audio(); toyCtx();
+    if (t >= total() - 0.05) t = 0;
+    playing = true; last = performance.now(); $('nleplay').textContent = '❚❚'; syncMedia(false);
+  }
+  function pause() {
+    playing = false; $('nleplay').textContent = '▶';
+    for (const id in M) { const m = M[id]; if (m.el) m.el.pause(); if (m.g) m.g.gain.value = 0; }
+  }
+
+  // ---- touch: tap selects; a selected clip drags (middle) or trims (yellow ends) ----
+  let drag = null;
+  content.addEventListener('click', e => {
+    if (drag && drag.moved) return;
+    const d = e.target.closest('.clip');
+    sel = d ? d.dataset.id : null; render();
+  });
+  content.addEventListener('pointerdown', e => {
+    const d = e.target.closest('.clip.sel'); if (!d) return;
+    const c = P.clips.find(x => x.id === d.dataset.id); if (!c) return;
+    if (playing) pause();
+    const mode = e.target.classList.contains('hl') ? 'l' : e.target.classList.contains('hr') ? 'r' : 'm';
+    drag = { c, mode, x0:e.clientX, y0:e.clientY, s0:c.start, in0:c.in, out0:c.out, lane0:c.lane, moved:false, id:e.pointerId };
+    d.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  function snap(v, c) {
+    const th = 10 / pps(); let best = v, bd = th;
+    const pts = [0, t]; for (const o of P.clips) if (o !== c) pts.push(o.start, cend(o));
+    for (const p of pts) { const dd = Math.abs(p - v); if (dd < bd) { bd = dd; best = p; } }
+    return best;
+  }
+  content.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { c } = drag, dx = (e.clientX - drag.x0) / pps(), sd = SRC[c.src].dur;
+    if (Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) > 4) drag.moved = true;
+    if (drag.mode === 'm') {
+      let s = Math.max(0, drag.s0 + dx);
+      const se = snap(s, c), ee = snap(s + clen(c), c) - clen(c);
+      s = Math.abs(se - s) <= Math.abs(ee - s) ? se : ee; c.start = Math.max(0, s);
+      // up / down to the other track of the same kind
+      const el = document.elementsFromPoint(e.clientX, e.clientY).find(n => n.classList && n.classList.contains('lane'));
+      if (el && laneOK(c, el.dataset.lane)) c.lane = el.dataset.lane;
+    } else if (drag.mode === 'l') {
+      let ni = Math.max(0, Math.min(drag.out0 - 0.1, drag.in0 + dx));
+      const ns = snap(drag.s0 + (ni - drag.in0), c); ni = Math.max(0, Math.min(drag.out0 - 0.1, drag.in0 + (ns - drag.s0)));
+      c.in = ni; c.start = drag.s0 + (ni - drag.in0);
+    } else {
+      const ne = snap(drag.s0 + (drag.out0 - drag.in0) + dx, c);
+      c.out = Math.max(c.in + 0.1, Math.min(sd, c.in + (ne - c.start)));
+    }
+    render(); seek(t);
+  });
+  const endDrag = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const c = drag.c;
+    if (!free(c.lane, c.start, clen(c), c)) settle(c);
+    const moved = drag.moved;
+    setTimeout(() => { drag = null; }, 0);
+    if (moved) { render(); save(); seek(t); }
+  };
+  content.addEventListener('pointerup', endDrag); content.addEventListener('pointercancel', endDrag);
+
+  // ---- inspector ----
+  const selC = () => P.clips.find(x => x.id === sel);
+  $('nlesplit').onclick = () => {
+    const c = selC(); if (!c) return;
+    if (t <= c.start + 0.05 || t >= cend(c) - 0.05) { msg('Move the playhead inside the selected clip to split it.'); return; }
+    const c2 = { ...c, id:uid(), in:c.in + (t - c.start), start:t };
+    c.out = c.in + (t - c.start); P.clips.push(c2); sel = c2.id; render(); save(); msg('');
+  };
+  $('nledup').onclick = () => { const c = selC(); if (!c) return; const c2 = { ...c, id:uid(), start:cend(c) }; P.clips.push(c2); settle(c2); sel = c2.id; render(); save(); };
+  $('nledel').onclick = () => { const c = selC(); if (!c) return; P.clips = P.clips.filter(x => x !== c); dropMedia(c.id); sel = null; render(); save(); seek(t); };
+  $('nlefit').onchange = () => { const c = selC(); if (c) { c.fit = $('nlefit').value; save(); } };
+  $('nleblend').onchange = () => { const c = selC(); if (c) { c.blend = $('nleblend').value; save(); } };
+  for (const [id, k] of [['nlevol', 'vol'], ['nleop', 'op'], ['nlefade', 'fade']])
+    $(id).oninput = () => { const c = selC(); if (!c) return; c[k] = +$(id).value; insp(); save(); };
+  $('nlezoom').oninput = () => { P.zoom = +$('nlezoom').value; fillRange($('nlezoom')); render(); setScroll(); save(); };
+  $('nleasp').onchange = () => { P.asp = $('nleasp').value; save(); };
+  $('nleadd').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) { if (playing) pause(); addFiles(fs); } };
+  $('nleplay').onclick = () => playing ? pause() : play();
+  $('nlenew').onclick = () => {
+    if (P.clips.length && !confirm('Start a new edit? The clips on the timeline will be removed.')) return;
+    pause(); for (const id in M) dropMedia(id); P.clips = []; sel = null; t = 0; render(); setScroll(); save(); seek(0);
+  };
+  $('nleexp').onclick = () => {
+    const btn = $('nleexp');
+    if (rec) { rec.stop(); return; }
+    if (!P.clips.length) { msg('Add some clips first.'); return; }
+    if (!window.MediaRecorder || !cv.captureStream) { msg('Recording is not supported in this browser.'); return; }
+    pause(); audio(); seek(0); setScroll(); sel = null; render();
+    // a moment for the first clips to land on frame 0, then play it through in real time and record the canvas
+    setTimeout(() => {
+      try {
+        rec = toolRecorder(cv, dest.stream.getAudioTracks(), 'edit', () => {
+          rec = null; btn.classList.remove('on'); btn.textContent = '● Export'; pause(); msg('Saved.');
+        });
+      } catch (e) { msg('Could not export: ' + e.message); return; }
+      btn.classList.add('on'); btn.textContent = '■ Stop'; msg('Exporting in real time…'); play();
+    }, 500);
+  };
+  async function open() {
+    stopCams(); mode = null; on = true;
+    $('start').classList.add('hide'); $('nle').classList.remove('hide');
+    if (!P.clips.length && !Object.keys(SRC).length) await load();
+    $('nleasp').value = P.asp; $('nlezoom').value = P.zoom; fillRange($('nlezoom'));
+    render(); setScroll(); seek(t);
+    if (!P.clips.length) msg('＋ Add videos, photos and sounds. Scroll the timeline to move the playhead; tap a clip to select it, then drag it or its yellow ends.');
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+  }
+  $('nlego').onclick = open;
+  $('nlemenu').onclick = () => { if (rec) rec.stop(); pause(); on = false; cancelAnimationFrame(raf); $('nle').classList.add('hide'); $('start').classList.remove('hide'); };
+  addEventListener('resize', () => on && (render(), setScroll()));
+  window.__nle = { get P() { return P; }, get t() { return t; }, get playing() { return playing; }, get sel() { return sel; }, SRC, M, seek, play, pause, render };
 })();
 })();
 </script>
