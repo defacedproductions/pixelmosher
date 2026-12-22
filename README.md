@@ -107,6 +107,12 @@ frames for long spans so it stays light on the phone.
 lows last), so a matching pair lets you hear what you see. **depth** (and its **amount in**: a face, hand, sound or motion)
 stretches time. Select a sound node first and it's wired in after it for you.
 
+**Sound effect nodes** (**＋ Node → sound effects**): 🔁 stutter, 🧊 freeze, 🦷 crunch, 📼 tape slow, 🎚 pitch (± 12 semitones,
+the amount bends towards it), ⛪ reverb, 🔂 delay (time, feedback), 🌊 chorus, 🎛 filter (low pass, high pass or band pass, with
+resonance; the amount sweeps the cutoff) and ↔️ pan. Each has a **sound in**, a **sound out** and an **amount in**: wire a face,
+hand, another sound or a clip's motion into it to play the effect (blink to freeze, smile to open the filter, the bass to
+stutter). Chain them in any order. Select a sound node first and the effect is wired in after it.
+
 **🔤 Text** (**＋ Node → text**) lays any words you type over its **picture in** (or on black if nothing is wired). Pick the
 font (sans, serif, mono, impact, hand, typewriter), position, colour, size, an outline or a box behind it, and an
 animation: still, typewriter, scroll, bounce, shake or flicker. **opacity** sets how strong it is, and its **amount in**
