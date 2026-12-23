@@ -435,6 +435,7 @@
   .nnode.ctrl .port.out.a { background:#3ddc84; }
   .nnode.ctrl .nrow.band select { max-width:104px; }
   .nrow.band { justify-content:flex-end; gap:5px; height:26px; white-space:nowrap; }
+  .nrow.band.swap select { max-width:100%; width:100%; }
   .nrow.band select { font-size:10.5px; padding:2px 18px 2px 6px; width:auto; height:20px; background-position:right 4px center; }
   .nrow { position:relative; height:24px; display:flex; align-items:center; justify-content:space-between; padding:0 12px; font-size:10px; color:#9a9aa8; }
   .nrow:last-child { margin-bottom:6px; }
@@ -489,7 +490,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 105 · loop node</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 106 · swap effects</p>
 </div>
 
 
@@ -7049,6 +7050,24 @@ void main(){
     for (const n of G.nodes) { const r = RT[n.id]; if (!r || !r.loop || r.loopAt === stepN) continue;
       r.loop = null; if (r.au && r.au.bs) startBuf(r); }
   }
+  // ---- swap an effect node for another of its kind, keeping its wires, amount and keyframes
+  const NOSWAP = ['text', 'blend', 'loop'];
+  const canSwap = n => isAfx(n) || (isFx(n) && !NOSWAP.includes(n.p.fx));
+  function swapOpts(n) {
+    const o = (k, v) => `<option value="${k}">${v.join(' ')}</option>`;
+    if (isAfx(n)) { const e = Object.entries(AFX); return `<optgroup label="sound effects">${e.filter(([k]) => !k.startsWith('pre:')).map(([k, v]) => o(k, v)).join('')}</optgroup><optgroup label="sound presets">${e.filter(([k]) => k.startsWith('pre:')).map(([k, v]) => o(k, v)).join('')}</optgroup>`; }
+    const e = Object.entries(FX).filter(([k]) => !NOSWAP.includes(k));
+    return `<optgroup label="effects">${e.filter(([k]) => !k.startsWith('dx:')).map(([k, v]) => o(k, v)).join('')}</optgroup><optgroup label="looks">${e.filter(([k]) => k.startsWith('dx:')).map(([k, v]) => o(k, v)).join('')}</optgroup>`;
+  }
+  function swapFx(n, v) {
+    if (!n || !v || (isAfx(n) ? n.p.afx : n.p.fx) === v) return;
+    if (isAfx(n)) n.p.afx = v; else n.p.fx = v;
+    dropRT(n.id);                                         // rebuilt as the new effect on the next frame
+    for (const r of Object.values(RT)) if (r.au && r.au.ins && r.au.ins.has(n.id)) r.au.ins.delete(n.id);   // whatever it fed plugs into the new one
+    if (isAfx(n) && playing) nodeAudio(n);
+    after(); if (sel && sel.n === n.id) inspector();
+    hint('Now ' + nm(n.id) + '. Wires, amount and keyframes kept.');
+  }
   function fxStep(n, r, now) {
     const gl = g2, l = linksTo(n.id, 'v').slice(-1)[0], src = l && node(l.from), it = src && outTex(src);
     if (n.p.fx === 'text') return textStep(n, r, now, it);
@@ -7536,11 +7555,15 @@ void main(){
         else if (isSS(n)) { el.classList.add('gate', 'ss'); h += `<div class="nrow meter"><span class="nmv"></span><b><i></i></b></div>`; }
         else if (isGate(n)) { el.classList.add('gate'); h += `<div class="nrow meter"><span class="nmv"></span><b><i></i></b></div>`; }
         else if (P.out.includes('a')) h += `<div class="nrow band"><span>${isCtrl(n) ? 'reads' : 'moshes with'}</span><select data-band>${Object.entries(isCtrl(n) ? CTRLS[n.type] : BANDS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></div>`;
+        if (canSwap(n)) h += `<div class="nrow band swap"><select data-swap>${swapOpts(n)}</select></div>`;
         el.innerHTML = h; world.appendChild(el);
+        const sw = el.querySelector('select[data-swap]');
+        if (sw) sw.onchange = () => swapFx(node(el.dataset.id), sw.value);
         const bs = el.querySelector('select[data-band]');
         if (bs) bs.onchange = () => { const m = node(el.dataset.id); m.p.band = bs.value; save(); draw(); };
       }
       el.style.left = n.x + 'px'; el.style.top = n.y + 'px';
+      const swsel = el.querySelector('select[data-swap]'); if (swsel && document.activeElement !== swsel) swsel.value = isAfx(n) ? n.p.afx : n.p.fx;
       const bsel = el.querySelector('select[data-band]'); if (bsel && document.activeElement !== bsel) bsel.value = n.p.band || (isCtrl(n) ? CDEF[n.type] : 'all');
       el.classList.toggle('sel', sel && sel.n === n.id);
       const s = n.src && SRC[n.src];

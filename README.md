@@ -107,6 +107,10 @@ frames for long spans so it stays light on the phone.
 lows last), so a matching pair lets you hear what you see. **depth** (and its **amount in**: a face, hand, sound or motion)
 stretches time. Select a sound node first and it's wired in after it for you.
 
+**Swapping effects.** Every picture effect, look and sound effect / preset node has a dropdown on the node itself: pick
+another and it becomes that effect in place, keeping its wires, amount and keyframes (handy for trying looks quickly).
+Text, blend and loop nodes keep what they are.
+
 **Sound effect nodes** (**＋ Node → sound effects**): 🔁 stutter, 🧊 freeze, 🦷 crunch, 📼 tape slow, 🎚 pitch (± 12 semitones,
 the amount bends towards it), ⛪ reverb, 🔂 delay (time, feedback), 🌊 chorus, 🎛 filter (low pass, high pass or band pass, with
 resonance; the amount sweeps the cutoff) and ↔️ pan. Each has a **sound in**, a **sound out** and an **amount in**: wire a face,
