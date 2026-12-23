@@ -133,6 +133,11 @@ to the Output, or into an amount in, a gate in or a clip's video in (your voice 
 the Output the speakers stay quiet so they don't howl; plug in headphones and turn on **🎧 hear it**. Renders always
 include it. With no clip on the Output, ● Render records 10 seconds.
 
+**🔁 Loop** (**＋ Node → loop**) plays a short bit of a video over and over: wire a clip into its picture in (straight, or
+through effects) and set **in** and **out**. Its sound loops with it. **⇤ in here** / **out here ⇥** set them to the
+playhead; keyframe them to slide the loop along the clip. The loop shows as a pink band on the timeline. Added while
+you're looking at a clip, it loops the first quarter of it.
+
 **◐ Blend** (**＋ Node → blend**) puts one picture over another: **base in** (the bottom), **layer in** (on top) and
 **amount in** (the mix; wire a face, hand or sound to fade the layer in and out). Every blend mode from Double exposure and the
 Editor: normal, screen, add, lighten, multiply, darken, overlay, soft light, hard light, difference, exclusion, colour dodge,
