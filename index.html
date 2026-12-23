@@ -395,6 +395,11 @@
   #nmc { max-width:100%; max-height:100%; }
   #nmfps { position:absolute; top:8px; right:8px; padding:5px 24px 5px 9px; font-size:11.5px; background-color:rgba(10,10,14,.7); }
   #nmhint { position:absolute; inset:auto 12px 10px; margin:0; text-align:center; color:var(--dim); font-size:12px; pointer-events:none; }
+  #nmtl { position:relative; flex:0 0 30px; background:#0b0b10; border-top:1px solid var(--line); touch-action:none; cursor:ew-resize; }
+  #nmtl canvas { position:absolute; inset:0; width:100%; height:100%; }
+  .sliders .dxrow button.kf { flex:0 0 auto; width:30px; height:30px; padding:0; border-radius:8px; font-size:13px; color:#666; background:transparent; border:1px solid #333; }
+  .sliders .dxrow button.kf.anim { color:#ffd23f; border-color:#6b5a1a; }
+  .sliders .dxrow button.kf.on { color:#111; background:#ffd23f; border-color:#ffd23f; }
   #nmtop { display:flex; gap:6px; align-items:center; padding:7px 8px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
   #nmtop { gap:5px; }
   #nmtop button, #nmtop .btnlike { padding:8px 8px; font-size:12px; white-space:nowrap; flex:none; }
@@ -484,7 +489,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 103 · camera + mic nodes</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 104 · keyframes + timeline</p>
 </div>
 
 
@@ -673,6 +678,7 @@
 <div id="sendt" class="hide"><button id="sendts" class="hide" title="Save it to Photos or Files">📲 Save</button><button id="sendtb">🎬 Send to editor</button><button id="sendtx" title="Close">✕</button></div>
 <div id="nm" class="hide">
   <div id="nmpv"><canvas id="nmc"></canvas><p id="nmhint"></p><select id="nmfps" title="Frames per second: lower is choppier and closer to old video"><option value="60">60 fps</option><option value="30">30 fps</option><option value="25">25 fps</option><option value="24">24 fps</option><option value="15">15 fps</option><option value="12">12 fps</option><option value="8">8 fps</option></select></div>
+  <div id="nmtl" title="Timeline: drag to move through time. Diamonds are keyframes (bright: the selected node's)"><canvas></canvas></div>
   <div id="nmtop">
     <button id="nmmenu" title="Back to the drawer">☰</button>
     <button id="nmplay" title="Play / pause everything">▶</button>
@@ -7213,6 +7219,8 @@ void main(){
     if (!on) return;
     raf = requestAnimationFrame(tick);
     const iv = 1000 / (G.fps || 30);                    // the graph steps at the chosen frame rate
+    if (G.nodes.some(n => n.k)) { applyKeys(clock()); if (playing) kfUI(); }
+    if (now - (tlAt || 0) > 60) { tlAt = now; drawTL(); }
     if (playing && now - lastStep >= iv - 2) {
       lastStep = now - lastStep > iv * 2 ? now : lastStep + iv;   // keep an even beat, unless far behind
       try { step(now); show(); } catch (e) { console.error(e); }
@@ -7236,7 +7244,7 @@ void main(){
     $('nmtime').textContent = rec ? `● ${Math.round(Math.min(1, (now - t0) / 1000 / recEnd) * 100)}%` : fmtS(tm);
     if (rec && (now - t0) / 1000 >= recEnd) rec.stop();
   }
-  let wd = 0, stalls = 0;
+  let wd = 0, stalls = 0, tlAt = 0;
   function watchdog(now) {
     if (actx && actx.state !== 'running') { actx.resume(); if (!rec) hint('Sound went to sleep (the phone does this after calls or other apps): tap anywhere on the graph.', true); }
     for (const r of Object.values(RT)) {
@@ -7253,7 +7261,9 @@ void main(){
   $('nm').addEventListener('touchend', () => { if (playing && actx && actx.state !== 'running') actx.resume(); }, true);
   const fmtS = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const feedClip = id => { let n = node(id); for (let i = 0; i < 20 && isFx(n); i++) { const l = linksTo(n.id, 'v').slice(-1)[0]; n = l && node(l.from); } return n; };
-  function clock() { const l = linksTo('out', 'v')[0], f = l && feedClip(l.from), r = f && RT[f.id]; const el = (r && r.el) || Object.values(RT).map(x => x.el).find(Boolean); return el ? el.currentTime : 0; }
+  let fcAt = 0, fcT0 = 0;                                 // a clock of its own when no clip is playing (camera, mic, tones)
+  const freeClock = () => playing ? ((performance.now() - fcT0) / 1000) % length() : fcAt;
+  function clock() { const l = linksTo('out', 'v')[0], f = l && feedClip(l.from), r = f && RT[f.id]; const el = (r && r.el) || Object.values(RT).map(x => x.el).find(Boolean); return el ? el.currentTime : freeClock(); }
 
   // ---------- sound: each node → [glitch] → volume → bus; buses wired to Output are heard ----------
   function audioUp() {
@@ -7425,18 +7435,20 @@ void main(){
     if (playing) return;
     audioUp(); if (actx.state !== 'running') actx.resume();
     for (const n of G.nodes) { rt(n); nodeAudio(n); }
+    fcT0 = performance.now() - fcAt * 1000;
     playing = true; rewire(); startEls();
     for (const r of Object.values(RT)) if (r.au && r.au.buf) startBuf(r);
     $('nmplay').textContent = '❚❚';
     workletReady().then(upgradeGlitch);                  // the glitch processor may still be loading the first time
   }
   function pause() {
-    playing = false; for (const r of Object.values(RT)) { if (r.el) r.el.pause(); if (r.au) stopBuf(r.au); }
+    fcAt = freeClock(); playing = false; for (const r of Object.values(RT)) { if (r.el) r.el.pause(); if (r.au) stopBuf(r.au); }
     rewire(); $('nmplay').textContent = '▶';
   }
   function restart(go) {
     const was = playing; pause();
     for (const r of Object.values(RT)) { if (r.el) r.el.currentTime = 0; r.key = true; r.motion = {}; r.prev_raw = r.prev_out = null; }
+    fcAt = 0; fcT0 = performance.now(); applyKeys(0);
     if (was || go) play();
   }
   function length() {
@@ -7537,10 +7549,95 @@ void main(){
     const S_ = `${A}'s ${l.fp === 'a' ? bandName(node(l.from)) : ''}`;
     return { vv:`${A}'s motion moshes ${B}`, av:`${S_} pushes ${B}'s pixels`, va:`${A}'s motion glitches ${B}'s sound`, aa:`${S_} glitches ${B}'s sound` }[l.fp + l.tp];
   }
+  const SLF = {};                                         // each slider's number format, for keyframed ones moving by themselves
   function slider(id, label, v, min, max, step, fmt) {
-    return `<div class="dxrow"><span class="dxn">${label}</span><input type="range" data-k="${id}" min="${min}" max="${max}" step="${step}" value="${v}"><output>${fmt(v)}</output></div>`;
+    SLF[id] = fmt;
+    return `<div class="dxrow"><span class="dxn">${label}</span><input type="range" data-k="${id}" min="${min}" max="${max}" step="${step}" value="${v}"><output>${fmt(v)}</output><button class="kf" data-kf="${id}" title="Keyframe: set (or remove) this value at this moment">◆</button></div>`;
   }
-  function inspector() {
+  // ---------- keyframes: n.k = { param:[[seconds, value], ...] }, straight lines between them ----------
+  const KNEAR = 0.15;                                      // a key this close to the playhead counts as "here"
+  function kval(ks, t) {
+    if (t <= ks[0][0]) return ks[0][1]; const L = ks[ks.length - 1]; if (t >= L[0]) return L[1];
+    for (let i = 1; i < ks.length; i++) if (t <= ks[i][0]) { const a = ks[i - 1], b = ks[i], f = (t - a[0]) / Math.max(1e-6, b[0] - a[0]); return a[1] + (b[1] - a[1]) * f; }
+    return L[1];
+  }
+  function setKey(n, k, t, v) {
+    n.k = n.k || {}; const ks = n.k[k] = n.k[k] || [];
+    const i = ks.findIndex(x => Math.abs(x[0] - t) < KNEAR);
+    if (i >= 0) ks[i] = [ks[i][0], v]; else { ks.push([t, v]); ks.sort((a, b) => a[0] - b[0]); }
+  }
+  function applyKeys(t) {
+    for (const n of G.nodes) if (n.k) for (const k in n.k) {
+      const ks = n.k[k]; if (!ks || !ks.length) continue;
+      const v = kval(ks, t); if (n.p[k] === v) continue; n.p[k] = v;
+      if (k === 'vol') { const a = RT[n.id] && RT[n.id].au; if (a && a.vol && playing) a.vol.gain.setTargetAtTime(v, actx.currentTime, 0.03); }
+    }
+  }
+  function kfHook() {                                      // after the inspector is drawn: wire up its ◆ buttons
+    const n = sel && sel.n && node(sel.n), box = $('nmins'); if (!n) return;
+    box.querySelectorAll('button.kf').forEach(b => {
+      const k = b.dataset.kf;
+      b.onclick = () => {
+        const t = clock(), ks = n.k && n.k[k], i = ks ? ks.findIndex(x => Math.abs(x[0] - t) < KNEAR) : -1;
+        if (i >= 0) { ks.splice(i, 1); if (!ks.length) delete n.k[k]; if (n.k && !Object.keys(n.k).length) delete n.k; hint('Keyframe removed.', true); }
+        else { const el = box.querySelector(`input[data-k="${k}"]`); setKey(n, k, t, n.p[k] != null ? +n.p[k] : +el.value); hint('Keyframe set at ' + t.toFixed(1) + ' s. Move the playhead, change the slider, and another is set there.', true); }
+        save(); inspector(); drawTL();
+      };
+    });
+    box.querySelectorAll('input[type=range]').forEach(el => el.addEventListener('input', () => {   // an animated slider: moving it sets a key here
+      const k = el.dataset.k; if (n.k && n.k[k] && n.k[k].length) { setKey(n, k, clock(), +el.value); save(); kfUI(); drawTL(); }
+    }));
+    const nk = n.k ? Object.values(n.k).reduce((a, ks) => a + ks.length, 0) : 0;
+    if (nk) { const d = document.createElement('div'); d.className = 'row'; d.innerHTML = `<span class="dxn" id="nmkn" style="align-self:center"></span><button id="nmkclr">✕ Clear keyframes</button>`; box.appendChild(d);
+      $('nmkclr').onclick = () => { delete n.k; save(); inspector(); drawTL(); }; }
+    kfUI();
+  }
+  function kfUI() {                                        // ◆ state, and animated sliders following the playhead
+    const n = sel && sel.n && node(sel.n), box = $('nmins'); if (!n) return; const t = clock();
+    if ($('nmkn')) { const nk = n.k ? Object.values(n.k).reduce((a, ks) => a + ks.length, 0) : 0; $('nmkn').textContent = `◆ ${nk} keyframe${nk === 1 ? '' : 's'}`; }
+    box.querySelectorAll('button.kf').forEach(b => { const ks = n.k && n.k[b.dataset.kf]; b.classList.toggle('anim', !!(ks && ks.length)); b.classList.toggle('on', !!(ks && ks.some(x => Math.abs(x[0] - t) < KNEAR))); });
+    if (n.k) for (const k in n.k) { const el = box.querySelector(`input[data-k="${k}"]`); if (!el || kfDrag === el) continue;
+      if (+el.value !== n.p[k]) { el.value = n.p[k]; if (SLF[k]) el.nextElementSibling.textContent = SLF[k](n.p[k]); fillRange(el); } }
+  }
+  let kfDrag = null;
+  document.addEventListener('pointerdown', e => { if (e.target.matches && e.target.matches('#nmins input[type=range]')) kfDrag = e.target; }, true);
+  document.addEventListener('pointerup', () => { kfDrag = null; }, true);
+  // ---------- the timeline strip ----------
+  function drawTL() {
+    const c = document.querySelector('#nmtl canvas'); if (!c || !on) return;
+    const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr); if (!W) return;
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    const x = c.getContext('2d'), L = length(), P = 10 * dpr, X = t => P + (W - 2 * P) * Math.min(1, t / L);
+    x.clearRect(0, 0, W, H);
+    x.fillStyle = '#1a1a22'; x.fillRect(P, H / 2 - 2 * dpr, W - 2 * P, 4 * dpr);
+    x.fillStyle = '#444'; const stepS = L > 60 ? 10 : L > 20 ? 5 : 1;
+    for (let s = 0; s <= L + 1e-6; s += stepS) x.fillRect(X(s), H - 6 * dpr, dpr, 5 * dpr);
+    x.fillStyle = '#666'; x.font = `${9 * dpr}px ui-monospace, monospace`; x.textBaseline = 'top'; x.fillText(fmtS(L), W - P - x.measureText(fmtS(L)).width, 2 * dpr);
+    const selId = sel && sel.n, dia = (xx, r, fill) => { x.beginPath(); x.moveTo(xx, H / 2 - r); x.lineTo(xx + r, H / 2); x.lineTo(xx, H / 2 + r); x.lineTo(xx - r, H / 2); x.closePath(); x.fillStyle = fill; x.fill(); };
+    for (const n of G.nodes) if (n.k && n.id !== selId) for (const k in n.k) for (const [t] of n.k[k]) dia(X(t), 4 * dpr, '#6c6c7a');
+    const sn = selId && node(selId); if (sn && sn.k) for (const k in sn.k) for (const [t] of sn.k[k]) dia(X(t), 6 * dpr, '#ffd23f');
+    const ph = X(clock() % L); x.fillStyle = '#ff2e88'; x.fillRect(ph - dpr, 2 * dpr, 2 * dpr, H - 4 * dpr);
+  }
+  {
+    const tl = $('nmtl'); let down = false;
+    const tAt = e => { const r = tl.getBoundingClientRect(), P = 10, L = length(); let t = Math.max(0, Math.min(1, (e.clientX - r.left - P) / (r.width - 2 * P))) * L;
+      const sn = sel && sel.n && node(sel.n);                // snap to a keyframe of the selected node under your thumb
+      if (sn && sn.k) { let best = null; for (const k in sn.k) for (const [kt] of sn.k[k]) { const dx = Math.abs(kt - t) / L * (r.width - 2 * P); if (dx < 14 && (!best || dx < best[1])) best = [kt, dx]; } if (best) t = best[0]; }
+      return Math.min(t, L - 0.001); };
+    tl.addEventListener('pointerdown', e => { down = true; try { tl.setPointerCapture(e.pointerId); } catch (_) {} seek(tAt(e), false); });
+    tl.addEventListener('pointermove', e => { if (down) seek(tAt(e), false); });
+    tl.addEventListener('pointerup', e => { if (!down) return; down = false; seek(tAt(e), true); });
+    tl.addEventListener('pointercancel', () => { down = false; });
+  }
+  function seek(t, final) {                                // move every clip (and the free clock) to t
+    for (const r of Object.values(RT)) if (r.el && isFinite(r.el.duration) && r.el.duration > 0) r.el.currentTime = t % r.el.duration;
+    fcAt = t; fcT0 = performance.now() - t * 1000;
+    if (final && playing) for (const r of Object.values(RT)) if (r.au && r.au.buf && r.el) startBuf(r);
+    applyKeys(t); kfUI(); drawTL();
+    if (!playing) lastStep = 0;                            // redraw the stills now
+  }
+  function inspector() { inspector0(); kfHook(); }
+  function inspector0() {
     const box = $('nmins');
     if (sel && sel.l != null && G.links[sel.l]) {
       const l = G.links[sel.l];
@@ -7837,7 +7934,7 @@ void main(){
   document.addEventListener('visibilitychange', () => { if (on && playing && !document.hidden) { if (actx) actx.resume(); startEls(); } });
   $('nmmenu').onclick = () => exit(false);
   $('vid').onclick = open;
-  window.__nm = { dropRT, CAM, MIC, spkGain:() => spk && spk.gain.value.toFixed(2), get videoSyncs() { return videoSyncs; }, get bufStarts() { return bufStarts; }, bandVal, get stalls() { return stalls; }, get master() { return master; }, get actx() { return actx; }, get stepN() { return stepN; }, get RT2() { return RT; }, get G() { return G; }, RT, SRC, connect, after, play, pause, restart, get playing() { return playing; }, motionOf, node, meaning };
+  window.__nm = { seek, clock, dropRT, CAM, MIC, spkGain:() => spk && spk.gain.value.toFixed(2), get videoSyncs() { return videoSyncs; }, get bufStarts() { return bufStarts; }, bandVal, get stalls() { return stalls; }, get master() { return master; }, get actx() { return actx; }, get stepN() { return stepN; }, get RT2() { return RT; }, get G() { return G; }, RT, SRC, connect, after, play, pause, restart, get playing() { return playing; }, motionOf, node, meaning };
 })();
 })();
 </script>

@@ -119,6 +119,13 @@ flutter, hiss), 🐌 slowed + reverb, 🤖 robot, 👾 8-bit console, 🌊 under
 🔊 dub echo and 👻 ghost. **amount** blends from the dry sound to the full preset (amount in works like the other effects:
 the newsreel comes in when you raise your brows).
 
+**Keyframes and the timeline.** The strip under the picture is the timeline: drag it to move through time (it snaps onto
+the selected node's keyframes). Every slider in a node's settings has a **◆** button: tap it to set a keyframe of that value
+at the playhead (tap again on a keyframe to remove it). Once a slider has a keyframe, moving it anywhere else in time sets
+another there, and in between the value glides from one to the next. Move a slider while it plays and you record its
+movement. Diamonds on the timeline show every keyframe (bright yellow: the selected node's); **✕ Clear keyframes** removes a
+node's. Graphs with no clips (camera, mic) run on a clock of their own, as long as a render (10 s).
+
 **Live nodes** (**＋ Node → live**): **📷 camera** is the live camera as a picture (front or back, mirror), with a video in
 so it can be moshed like a clip (wire it into itself to mosh yourself), and on through effects, looks, blends and
 slit-scan. Face and hand nodes read the same camera. **🎙 microphone** is your mic as a sound: through effects and presets
