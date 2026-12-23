@@ -119,6 +119,13 @@ flutter, hiss), 🐌 slowed + reverb, 🤖 robot, 👾 8-bit console, 🌊 under
 🔊 dub echo and 👻 ghost. **amount** blends from the dry sound to the full preset (amount in works like the other effects:
 the newsreel comes in when you raise your brows).
 
+**Live nodes** (**＋ Node → live**): **📷 camera** is the live camera as a picture (front or back, mirror), with a video in
+so it can be moshed like a clip (wire it into itself to mosh yourself), and on through effects, looks, blends and
+slit-scan. Face and hand nodes read the same camera. **🎙 microphone** is your mic as a sound: through effects and presets
+to the Output, or into an amount in, a gate in or a clip's video in (your voice pushes the pixels). While the mic reaches
+the Output the speakers stay quiet so they don't howl; plug in headphones and turn on **🎧 hear it**. Renders always
+include it. With no clip on the Output, ● Render records 10 seconds.
+
 **◐ Blend** (**＋ Node → blend**) puts one picture over another: **base in** (the bottom), **layer in** (on top) and
 **amount in** (the mix; wire a face, hand or sound to fade the layer in and out). Every blend mode from Double exposure and the
 Editor: normal, screen, add, lighten, multiply, darken, overlay, soft light, hard light, difference, exclusion, colour dodge,
