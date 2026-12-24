@@ -502,7 +502,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 110 · projects</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 111 · face/hand on clips</p>
 </div>
 
 
@@ -6495,7 +6495,7 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
   const cvn = $('nmc'), g2 = cvn.getContext('webgl2', { preserveDrawingBuffer:true, antialias:false });
   const world = $('nmworld'), wires = $('nmwires'), graph = $('nmg');
   const NW = 156, NWO = 124, HEAD = 28, ROW = 24, MW_ = 192, MH_ = 144, BLK = 8, GW_ = MW_ / BLK, GH_ = MH_ / BLK, RANGE = 6;
-  const PORTS = { afx:{ in:['v', 'a'], out:['a'] }, sslit:{ in:['v', 'a'], out:['a'] }, gate:{ in:['v', 'a'], out:['a'] }, face:{ in:[], out:['a'] }, hand:{ in:[], out:['a'] }, value:{ in:['v', 'a'], out:['a'] }, fx:{ in:['v', 'a'], out:['v'] }, video:{ in:['v', 'a'], out:['v', 'a'] }, image:{ in:['v'], out:['v'] }, cam:{ in:['v'], out:['v'] }, mic:{ in:['a'], out:['a'] }, audio:{ in:['a'], out:['a'] }, tone:{ in:['a'], out:['a'] }, out:{ in:['v', 'a'], out:[] } };
+  const PORTS = { afx:{ in:['v', 'a'], out:['a'] }, sslit:{ in:['v', 'a'], out:['a'] }, gate:{ in:['v', 'a'], out:['a'] }, face:{ in:['v'], out:['a'] }, hand:{ in:['v'], out:['a'] }, value:{ in:['v', 'a'], out:['a'] }, fx:{ in:['v', 'a'], out:['v'] }, video:{ in:['v', 'a'], out:['v', 'a'] }, image:{ in:['v'], out:['v'] }, cam:{ in:['v'], out:['v'] }, mic:{ in:['a'], out:['a'] }, audio:{ in:['a'], out:['a'] }, tone:{ in:['a'], out:['a'] }, out:{ in:['v', 'a'], out:[] } };
   const ICON = { afx:'🔊', sslit:'⏳', gate:'🚪', video:'🎞', image:'🖼', audio:'🎵', tone:'∿', cam:'📷', mic:'🎙', out:'📺', face:'🙂', hand:'✋', value:'🔢' };
   const FX = { 'dx:gothic':['🥀', 'Southern gothic'], 'dx:film':['🎞', 'classic film'], 'dx:noir':['🕶', 'noir'], 'dx:dream':['☁️', 'dreamy'],
     'dx:wetplate':['🧪', 'wet plate'], 'dx:tintype':['🟫', 'tintype'], 'dx:dag':['🪞', 'daguerreotype'], 'dx:riso':['🖨', 'risograph'],
@@ -6799,20 +6799,26 @@ void main(){
   };
   const CTRLS = { face:FACE, hand:HAND }, CDEF = { face:'smile', hand:'pinch' };
   const CAM = { stream:null, v:null, cv:document.createElement('canvas'), w:{}, st:{}, busy:{}, sent:{}, res:{}, at:{} };
-  const ctrlNeeds = () => new Set(G.nodes.filter(isCam).map(n => n.type));
-  const camWanted = () => ctrlNeeds().size > 0 || G.nodes.some(n => n.type === 'cam');
-  const camFacing = () => { const c = G.nodes.find(n => n.type === 'cam'); return c && c.p.facing === 'environment' ? 'environment' : 'user'; };
-  async function camUp() {
-    const need = ctrlNeeds(); if (!camWanted() || !on) return;
-    if (CAM.stream && CAM.facing !== camFacing() && !CAM.opening) camDown();      // switch front ↔ back
+  const watchSrc = n => { const l = linksTo(n.id, 'v').slice(-1)[0]; return l ? l.from : null; };          // a face/hand node watches a picture, or the camera
+  const tkey = n => n.type + ':' + (watchSrc(n) || 'cam');
+  const ctrlNeeds = () => new Set(G.nodes.filter(isCam).map(tkey));
+  const camWanted = () => G.nodes.some(n => isCam(n) && !watchSrc(n)) || G.nodes.some(n => n.type === 'cam');
+  function trackersUp() {                                 // one tracker per (face or hand, what it watches); stop the unused ones
+    const need = ctrlNeeds();
+    for (const k of Object.keys(CAM.w)) if (!need.has(k)) { try { CAM.w[k].terminate(); } catch (e) {} delete CAM.w[k]; delete CAM.st[k]; delete CAM.res[k]; delete CAM.at[k]; CAM.busy[k] = false; }
     for (const k of need) if (!CAM.w[k]) {
       CAM.st[k] = 'loading';
-      try { CAM.w[k] = new Worker(k === 'face' ? 'vendor/face-worker.js' : 'vendor/hands-worker.js', { type:'module' }); }
+      try { CAM.w[k] = new Worker(k.startsWith('face') ? 'vendor/face-worker.js' : 'vendor/hands-worker.js', { type:'module' }); }
       catch (e) { CAM.st[k] = 'error'; continue; }
       CAM.w[k].onmessage = e => { const d = e.data; if (d.ready) { CAM.st[k] = 'ready'; return; } CAM.busy[k] = false;
         if (d.error) { if (!d.t) CAM.st[k] = 'error'; return; } CAM.res[k] = d; if (d.face || d.hand) CAM.at[k] = performance.now(); };
       CAM.w[k].onerror = () => { CAM.st[k] = 'error'; };
     }
+  }
+  const camFacing = () => { const c = G.nodes.find(n => n.type === 'cam'); return c && c.p.facing === 'environment' ? 'environment' : 'user'; };
+  async function camUp() {
+    if (!on) return; trackersUp(); if (!camWanted()) return;
+    if (CAM.stream && CAM.facing !== camFacing() && !CAM.opening) camDown();      // switch front ↔ back
     if (CAM.stream || CAM.opening) return;                // one camera, even if asked twice at once
     CAM.opening = true;
     try {
@@ -6829,19 +6835,39 @@ void main(){
     if (CAM.stream) CAM.stream.getTracks().forEach(t => t.stop()); CAM.stream = null;
     if (CAM.v) { CAM.v.srcObject = null; CAM.v.remove(); CAM.v = null; }
   }
+  let trackFB = null;
+  function frameOf(id) {                                  // a node's picture, upright, about 320 px, on CAM.cv
+    const d = node(id), r = d && RT[d.id]; if (!r) return false;
+    const raw = !isFx(d) && !isMoshed(d) ? srcEl(r) : null, [sw, sh] = raw ? srcWH(r) : [r.W, r.H];
+    if (!sw || !sh || (raw && r.el && r.el.readyState < 2)) return false;
+    const sc = 320 / Math.max(sw, sh), w = Math.round(sw * sc), h = Math.round(sh * sc);
+    if (CAM.cv.width !== w || CAM.cv.height !== h) { CAM.cv.width = w; CAM.cv.height = h; }
+    const cx = CAM.cv.getContext('2d');
+    if (raw) { cx.drawImage(raw, 0, 0, w, h); return true; }
+    const o = outTex(d); if (!o) return false;              // a moshed or effected picture: read it back from the GPU
+    const gl = g2; if (!trackFB || trackFB.w !== w || trackFB.h !== h) { if (trackFB) { gl.deleteTexture(trackFB.t); gl.deleteFramebuffer(trackFB.f); } trackFB = mkFB(w, h); trackFB.w = w; trackFB.h = h; trackFB.buf = new Uint8ClampedArray(w * h * 4); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, trackFB.f); gl.viewport(0, 0, w, h); gl.useProgram(PB.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.t);
+    gl.uniform1i(PB.u.uT, 0); gl.uniform1i(PB.u.uFbo, o.fbo ? 1 : 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, trackFB.buf); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const img = cx.createImageData(w, h), rb = w * 4;
+    for (let y = 0; y < h; y++) img.data.set(trackFB.buf.subarray((h - 1 - y) * rb, (h - y) * rb), y * rb);   // GPU rows are bottom-up
+    cx.putImageData(img, 0, 0); return true;
+  }
   function camSend(now) {                                 // a small frame to each tracker that's free, ~12 a second
-    const v = CAM.v; if (!v || !v.videoWidth) return;
     for (const k of ctrlNeeds()) {
       if (CAM.st[k] !== 'ready' || (CAM.busy[k] && now - CAM.sent[k] < 2500) || now - (CAM.sent[k] || 0) < 80) continue;
-      const sc = 320 / Math.max(v.videoWidth, v.videoHeight), w = Math.round(v.videoWidth * sc), h = Math.round(v.videoHeight * sc);
-      if (CAM.cv.width !== w || CAM.cv.height !== h) { CAM.cv.width = w; CAM.cv.height = h; }
-      CAM.cv.getContext('2d').drawImage(v, 0, 0, w, h);
+      const src = k.slice(k.indexOf(':') + 1);
+      if (src === 'cam') { const v = CAM.v; if (!v || !v.videoWidth) continue;
+        const sc = 320 / Math.max(v.videoWidth, v.videoHeight), w = Math.round(v.videoWidth * sc), h = Math.round(v.videoHeight * sc);
+        if (CAM.cv.width !== w || CAM.cv.height !== h) { CAM.cv.width = w; CAM.cv.height = h; }
+        CAM.cv.getContext('2d').drawImage(v, 0, 0, w, h); }
+      else if (!frameOf(src)) continue;
       CAM.busy[k] = true; CAM.sent[k] = now;
       createImageBitmap(CAM.cv).then(b => CAM.w[k].postMessage({ bitmap:b, t:now }, [b])).catch(() => { CAM.busy[k] = false; });
     }
   }
   function ctrlRaw(n) {
-    const k = n.type, r = CAM.res[k], fresh = r && performance.now() - (CAM.at[k] || 0) < 400;
+    const tk = tkey(n), k = n.type, r = CAM.res[tk], fresh = r && performance.now() - (CAM.at[tk] || 0) < 400;
     if (!fresh) return 0;
     const opt = CTRLS[k][n.p.band] || CTRLS[k][CDEF[k]];
     try { return k === 'face' ? opt[1](r.bs || {}, r.lm || {}) : r.lm ? opt[1](r, r.lm) : 0; } catch (e) { return 0; }
@@ -6898,11 +6924,11 @@ void main(){
     return r.cv = (r.cv || 0) + (v - (r.cv || 0)) * k;
   }
   function ctrlStatus(n) {
-    const k = n.type;
-    if (!CAM.stream) return 'no camera';
+    const k = tkey(n);
+    if (!watchSrc(n) && !CAM.stream) return 'no camera';
     if (CAM.st[k] === 'loading' || !CAM.st[k]) return 'loading…';
     if (CAM.st[k] === 'error') return 'tracker failed';
-    if (performance.now() - (CAM.at[k] || 0) > 400) return k === 'face' ? 'no face' : 'no hand';
+    if (performance.now() - (CAM.at[k] || 0) > 400) return n.type === 'face' ? 'no face' : 'no hand';
     return Math.round(ctrlVal(n) * 100) + '%';
   }
   // which part of a node's sound drives what it's wired to
@@ -7352,7 +7378,7 @@ void main(){
     }
     else if (!playing && now - lastStep > 250) { lastStep = now; for (const n of order()) { if (isFx(n)) fxStep(n, rt(n), now); else uploadRaw(n, rt(n)); } }   // paused: keep the stills fresh
     if (!playing) show();
-    if (CAM.stream) { camSend(now);
+    if (G.nodes.some(isCam)) { camSend(now);
       for (const n of G.nodes) if (isCam(n)) { const el = world.querySelector(`.nnode[data-id="${n.id}"]`); if (!el) continue;
         const st = ctrlStatus(n), v = /%$/.test(st) ? ctrlVal(n) : 0; el.querySelector('.nmv').textContent = st; el.querySelector('.nrow.meter i').style.width = (v * 100).toFixed(1) + '%'; } }
     for (const n of G.nodes) if (isAfx(n)) { const el = world.querySelector(`.nnode[data-id="${n.id}"]`), r = RT[n.id]; if (!el) continue;
@@ -7363,7 +7389,6 @@ void main(){
     for (const n of G.nodes) if (isGate(n)) { const el = world.querySelector(`.nnode[data-id="${n.id}"]`), r = RT[n.id]; if (!el) continue;
       const i = el.querySelector('.nrow.meter i'), v = r && playing ? r.gv || 0 : 0; i.style.width = (v * 100).toFixed(1) + '%'; i.classList.toggle('open', !!(r && r.open && playing));
       el.querySelector('.nmv').textContent = !playing ? 'paused' : !linksTo(n.id, 'v').length ? (n.p.idleOpen ? 'open (no gate in)' : 'shut (no gate in)') : r && r.open ? 'OPEN' : 'shut'; }
-    if (!CAM.stream && G.nodes.some(isCam)) for (const el of world.querySelectorAll('.nnode.ctrl:not(.val) .nmv')) el.textContent = 'no camera';
     for (const n of G.nodes) if (isVal(n)) { const el = world.querySelector(`.nnode[data-id="${n.id}"]`); if (!el) continue;
       const v = ctrlVal(n), at = valAttr(n); el.querySelector('.nmv').textContent = Math.round(v * 100) + '%'; el.querySelector('.nrow.meter i').style.width = (v * 100).toFixed(1) + '%'; }
     if (playing && now - (wd || 0) > 500) { wd = now; watchdog(now); syncBufs(); }
@@ -7618,7 +7643,7 @@ void main(){
         let h = `<div class="nh"><span>${ICON[k] || ''} ${n.type === 'out' ? 'Output' : ''}</span></div>`;
         if (isCtrl(n)) el.classList.add('ctrl'); if (isVal(n)) el.classList.add('val');
         for (const p of isBlend(n) ? ['v', 'b', 'a'] : ['v', 'a']) {
-          if (p === 'v' && isCtrl(n) && !isVal(n)) { h += `<div class="nrow meter"><span class="nmv"></span><b><i></i></b></div>`; continue; }
+          if (p === 'v' && isCtrl(n) && !isVal(n)) { h += `<div class="nrow meter"><span class="port in v" data-p="v" title="picture in: watch a clip instead of the camera"></span><span class="nmv"></span><b><i></i></b></div>`; continue; }
           const i = P.in.includes(p), o = P.out.includes(p);
           h += `<div class="nrow">${i ? `<span class="port in ${p}" data-p="${p}"></span><span>${isVal(n) ? { v:'picture in', a:'sound in' }[p] : isBlend(n) ? { v:'base in', b:'layer in', a:'amount in' }[p] : n.type === 'out' ? LBL.out[p] : isFx(n) ? LBL.fx[p] : isGate(n) && p === 'v' ? 'gate in' : (isSS(n) || isAfx(n)) && p === 'v' ? 'amount in' : LBL.in[p]}</span>` : '<span></span>'}${o ? `<span>${isCtrl(n) ? 'control out' : LBL.o[p]}</span><span class="port out ${p}" data-p="${p}"></span>` : ''}</div>`;
         }
@@ -7672,10 +7697,11 @@ void main(){
     wires.innerHTML = svg;
     inspector();
   }
-  const nm = id => { const n = node(id); return !n ? '?' : isAfx(n) ? 'the ' + AFX[n.p.afx][1] : isSS(n) ? 'the sound slit-scan' : isGate(n) ? 'the gate' : isFx(n) && n.p.fx === 'text' ? `the text “${(n.p.text ?? 'your text').replace(/\s+/g, ' ').slice(0, 24)}”` : n.type === 'value' ? 'the value' : n.type === 'face' ? 'your face' : n.type === 'hand' ? 'your hand' : n.type === 'out' ? 'Output' : n.type === 'tone' ? 'the tone' : n.type === 'cam' ? 'the camera' : n.type === 'mic' ? 'the mic' : isFx(n) ? 'the ' + FX[n.p.fx][1] : SRC[n.src] ? SRC[n.src].name : '?'; };
+  const nm = id => { const n = node(id); return !n ? '?' : isAfx(n) ? 'the ' + AFX[n.p.afx][1] : isSS(n) ? 'the sound slit-scan' : isGate(n) ? 'the gate' : isFx(n) && n.p.fx === 'text' ? `the text “${(n.p.text ?? 'your text').replace(/\s+/g, ' ').slice(0, 24)}”` : n.type === 'value' ? 'the value' : n.type === 'face' ? (watchSrc(n) ? 'the face in ' + nm(watchSrc(n)) : 'your face') : n.type === 'hand' && watchSrc(n) ? 'the hand in ' + nm(watchSrc(n)) : n.type === 'hand' ? 'your hand' : n.type === 'out' ? 'Output' : n.type === 'tone' ? 'the tone' : n.type === 'cam' ? 'the camera' : n.type === 'mic' ? 'the mic' : isFx(n) ? 'the ' + FX[n.p.fx][1] : SRC[n.src] ? SRC[n.src].name : '?'; };
   function meaning(l) {
     const A = nm(l.from), B = nm(l.to);
     if (l.to === 'out') return l.tp === 'v' ? `you see ${A}` : `you hear ${A}`;
+    if (isCam(node(l.to))) return `${A} is watched for a ${node(l.to).type}`;
     if (isVal(node(l.to))) { const at = valAttr(node(l.to)); return isCtrl(node(l.from)) ? `${A} drives the value` : `${A}'s ${(PICA[at] || BANDS[at])[0]} drives the value`; }
     if (isVal(node(l.from))) { const t = node(l.to), V = `the value (${pct(node(l.from))})`;
       return isAfx(t) ? `${V} sets the ${AFX[t.p.afx][1]}` : isSS(t) ? `${V} sets how far back ${B} reaches` : isGate(t) ? `${V} holds ${B} ${ctrlVal(node(l.from)) >= (t.p.th ?? 0.3) ? 'open' : 'shut'}`
@@ -7857,7 +7883,7 @@ void main(){
     if (isCtrl(n)) {
       box.innerHTML = `<h3>${n.type === 'face' ? '🙂 Face' : '✋ Hand'} · ${bandName(n)}</h3><div class="sliders">${slider('sens', 'sensitivity', n.p.sens ?? 1, 0.3, 4, 0.01, v => (+v).toFixed(2) + '×')}</div>
         <div class="row"><button id="nminv" class="${n.p.inv ? 'on' : ''}" title="High when you do it less">⇅ Flip</button><button id="nmdel">🗑 Delete node</button></div>
-        <p class="note">Uses the front camera (only to read your ${n.type}; it isn't recorded). Pick what it reads on the node, then wire its <b>control out</b> into an effect's <b>amount in</b>, a clip's <b>sound in</b> (glitches that sound) or <b>video in</b> (pushes those pixels). The green bar shows what it's reading: raise <b>sensitivity</b> if it barely moves.</p>`;
+        <p class="note">${watchSrc(n) ? `Watches ${nm(watchSrc(n))} for a ${n.type} (unwire its picture in to use the camera again).` : `Uses the front camera (only to read your ${n.type}; it isn't recorded). Or wire a clip's video out into its <b>picture in</b> (the dot by the meter) to read the ${n.type} in that clip.`} Pick what it reads on the node, then wire its <b>control out</b> into an effect's <b>amount in</b>, a clip's <b>sound in</b> (glitches that sound) or <b>video in</b> (pushes those pixels). The green bar shows what it's reading: raise <b>sensitivity</b> if it barely moves.</p>`;
       box.querySelectorAll('input[type=range]').forEach(el => { fillRange(el); el.oninput = () => { n.p.sens = +el.value; el.nextElementSibling.textContent = (+el.value).toFixed(2) + '×'; fillRange(el); save(); }; });
       $('nminv').onclick = () => { n.p.inv = !n.p.inv; save(); inspector(); };
       $('nmdel').onclick = () => { G.nodes = G.nodes.filter(x => x !== n); G.links = G.links.filter(l => l.from !== n.id && l.to !== n.id); dropRT(n.id); sel = null; after(); if (!camWanted()) camDown(); if (!G.nodes.some(x => x.type === 'mic')) micDown(); rewire(); };
@@ -7936,6 +7962,7 @@ void main(){
   function nameText(n) { const el = world.querySelector(`.nnode[data-id="${n.id}"] .nh span`); if (el) el.textContent = '🔤 ' + ((n.p.text || '').split('\n')[0].slice(0, 18) || 'text'); }
   function after() {
     draw(); rewire(); save(); hintNow();
+    if (on) { trackersUp(); if (camWanted() && !CAM.stream) camUp(); }
     if (CAM.stream && !camWanted()) camDown();             // nothing uses the camera or mic any more: let them go
     if (MIC.stream && !G.nodes.some(n => n.type === 'mic')) micDown();
   }
@@ -7959,6 +7986,7 @@ void main(){
     if (isVal(b) && tp === 'v' && fp !== 'v') return 'The value\'s picture in reads a picture: wire a video out into it (a sound goes in its sound in).';
     if (isVal(b) && tp === 'a' && fp !== 'a') return 'The value\'s sound in reads a sound or a control: wire a picture into its picture in.';
     if (isVal(b) && from === to) return 'It can\'t read itself.';
+    if (isCam(b) && tp === 'v' && fp !== 'v') return 'It watches a picture for a ' + b.type + ': wire a video out into it.';
     if (G.links.some(l => l.from === from && l.fp === fp && l.to === to && l.tp === tp)) return 'already wired';
     if (isFx(b) && tp === 'v' && fp === 'a') return 'An effect\'s picture in takes a picture: wire a sound into its amount in instead.';
     if (isProc(b) && tp === 'a' && isCtrl(a)) return isGate(b) ? 'A control opens the gate: wire it into the gate in.' : 'A control sets the amount: wire it into the amount in.';
@@ -7971,6 +7999,7 @@ void main(){
     const w = why(from, fp, to, tp), b = node(to);
     if (w) { if (w.length > 15) hint(w, true); return false; }
     if (isFx(b) && (tp === 'v' || tp === 'b')) G.links = G.links.filter(l => !(l.to === to && l.tp === tp));
+    if (isCam(b) && tp === 'v') G.links = G.links.filter(l => !(l.to === to && l.tp === 'v'));
     if (isVal(b)) { G.links = G.links.filter(l => !(l.to === to)); b.p.attr = tp === 'v' ? (b.p.attr in PICA ? b.p.attr : 'bright') : (b.p.attr in BANDS ? b.p.attr : 'all'); }   // a value reads one thing
     if (to === 'out' && tp === 'v') G.links = G.links.filter(l => !(l.to === 'out' && l.tp === 'v'));
     G.links.push({ from, fp, to, tp });
@@ -7990,7 +8019,7 @@ void main(){
     tip.hidden = false; tip.style.left = (e.clientX - r.left) + 'px'; tip.style.top = (e.clientY - r.top - 46) + 'px';
     if (!ip) { tip.className = ''; tip.textContent = 'drop on an input'; wireDrag.ok = null; return; }
     const to = ip.closest('.nnode').dataset.id, n = node(to), w = why(wireDrag.src, wireDrag.fp, to, ip.dataset.p);
-    const pname = isBlend(n) ? { v:'base in', b:'layer in', a:'amount in' }[ip.dataset.p] : n.type === 'out' ? (ip.dataset.p === 'v' ? 'picture' : 'sound') : isFx(n) ? (ip.dataset.p === 'v' ? 'picture in' : 'amount in') : PN[ip.dataset.p];
+    const pname = isCam(n) ? 'picture in' : isBlend(n) ? { v:'base in', b:'layer in', a:'amount in' }[ip.dataset.p] : n.type === 'out' ? (ip.dataset.p === 'v' ? 'picture' : 'sound') : isFx(n) ? (ip.dataset.p === 'v' ? 'picture in' : 'amount in') : PN[ip.dataset.p];
     wireDrag.ok = !w; tip.className = w ? 'no' : 'ok'; ip.classList.toggle('no', !!w);
     tip.textContent = (w ? '✕ ' : '→ ') + nm(to) + ' · ' + pname + (w === 'already wired' ? ' (already)' : '');
   }

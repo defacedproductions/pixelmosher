@@ -148,6 +148,10 @@ brightness, darkness, motion, red, green, blue, colour or contrast of a picture;
 beats of a sound; or a face, hand or another value. **low** / **high** set the range it sends out, plus **sensitivity**,
 **smoothing** and **⇅ flip**.
 
+**Face and hand on clips.** Face and hand nodes have a **picture in** (the dot by their meter): wire a clip's video out
+into it, or an effect's, and they read the face or hand in that picture instead of the camera (a smile in a recorded clip
+opening a gate, a fist in the footage crunching the sound). Unwire it and they use the camera again.
+
 **Live nodes** (**＋ Node → live**): **📷 camera** is the live camera as a picture (front or back, mirror), with a video in
 so it can be moshed like a clip (wire it into itself to mosh yourself), and on through effects, looks, blends and
 slit-scan. Face and hand nodes read the same camera. **🎙 microphone** is your mic as a sound: through effects and presets
