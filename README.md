@@ -150,7 +150,8 @@ beats of a sound; or a face, hand or another value. **low** / **high** set the r
 
 **Face and hand on clips.** Face and hand nodes have a **picture in** (the dot by their meter): wire a clip's video out
 into it, or an effect's, and they read the face or hand in that picture instead of the camera (a smile in a recorded clip
-opening a gate, a fist in the footage crunching the sound). Unwire it and they use the camera again.
+opening a gate, a fist in the footage crunching the sound). Added while a clip is selected or on the Output, they watch
+it straight away. The camera is only used (and asked for) when you tap **📷 Use camera** in the node's settings.
 
 **Live nodes** (**＋ Node → live**): **📷 camera** is the live camera as a picture (front or back, mirror), with a video in
 so it can be moshed like a clip (wire it into itself to mosh yourself), and on through effects, looks, blends and

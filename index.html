@@ -502,7 +502,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 111 · face/hand on clips</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 112 · camera only on request</p>
 </div>
 
 
@@ -6801,8 +6801,9 @@ void main(){
   const CAM = { stream:null, v:null, cv:document.createElement('canvas'), w:{}, st:{}, busy:{}, sent:{}, res:{}, at:{} };
   const watchSrc = n => { const l = linksTo(n.id, 'v').slice(-1)[0]; return l ? l.from : null; };          // a face/hand node watches a picture, or the camera
   const tkey = n => n.type + ':' + (watchSrc(n) || 'cam');
-  const ctrlNeeds = () => new Set(G.nodes.filter(isCam).map(tkey));
-  const camWanted = () => G.nodes.some(n => isCam(n) && !watchSrc(n)) || G.nodes.some(n => n.type === 'cam');
+  const usesCam = n => isCam(n) && !watchSrc(n) && !!n.p.useCam;                     // the camera only when asked for
+  const ctrlNeeds = () => new Set(G.nodes.filter(n => isCam(n) && (watchSrc(n) || n.p.useCam)).map(tkey));
+  const camWanted = () => G.nodes.some(usesCam) || G.nodes.some(n => n.type === 'cam');
   function trackersUp() {                                 // one tracker per (face or hand, what it watches); stop the unused ones
     const need = ctrlNeeds();
     for (const k of Object.keys(CAM.w)) if (!need.has(k)) { try { CAM.w[k].terminate(); } catch (e) {} delete CAM.w[k]; delete CAM.st[k]; delete CAM.res[k]; delete CAM.at[k]; CAM.busy[k] = false; }
@@ -6925,6 +6926,7 @@ void main(){
   }
   function ctrlStatus(n) {
     const k = tkey(n);
+    if (!watchSrc(n) && !n.p.useCam) return 'wire a clip in';
     if (!watchSrc(n) && !CAM.stream) return 'no camera';
     if (CAM.st[k] === 'loading' || !CAM.st[k]) return 'loading…';
     if (CAM.st[k] === 'error') return 'tracker failed';
@@ -7882,10 +7884,11 @@ void main(){
     }
     if (isCtrl(n)) {
       box.innerHTML = `<h3>${n.type === 'face' ? '🙂 Face' : '✋ Hand'} · ${bandName(n)}</h3><div class="sliders">${slider('sens', 'sensitivity', n.p.sens ?? 1, 0.3, 4, 0.01, v => (+v).toFixed(2) + '×')}</div>
-        <div class="row"><button id="nminv" class="${n.p.inv ? 'on' : ''}" title="High when you do it less">⇅ Flip</button><button id="nmdel">🗑 Delete node</button></div>
-        <p class="note">${watchSrc(n) ? `Watches ${nm(watchSrc(n))} for a ${n.type} (unwire its picture in to use the camera again).` : `Uses the front camera (only to read your ${n.type}; it isn't recorded). Or wire a clip's video out into its <b>picture in</b> (the dot by the meter) to read the ${n.type} in that clip.`} Pick what it reads on the node, then wire its <b>control out</b> into an effect's <b>amount in</b>, a clip's <b>sound in</b> (glitches that sound) or <b>video in</b> (pushes those pixels). The green bar shows what it's reading: raise <b>sensitivity</b> if it barely moves.</p>`;
+        <div class="row">${watchSrc(n) ? '' : `<button id="nmucam" class="${n.p.useCam ? 'on' : ''}" title="Read your ${n.type} with the front camera">📷 Use camera</button>`}<button id="nminv" class="${n.p.inv ? 'on' : ''}" title="High when you do it less">⇅ Flip</button><button id="nmdel">🗑 Delete node</button></div>
+        <p class="note">${watchSrc(n) ? `Watches ${nm(watchSrc(n))} for a ${n.type}.` : n.p.useCam ? `Reads your ${n.type} with the front camera (it isn't recorded). Or wire a clip's video out into its <b>picture in</b> (the dot by the meter) to read the ${n.type} in that clip instead.` : `Wire a clip's video out (or an effect's) into its <b>picture in</b>, the dot by the meter, to read the ${n.type} in that clip. Or tap 📷 Use camera to read yours live. The camera is only asked for when you do.`} Pick what it reads on the node, then wire its <b>control out</b> into an effect's <b>amount in</b>, a clip's <b>sound in</b> (glitches that sound) or <b>video in</b> (pushes those pixels). The green bar shows what it's reading: raise <b>sensitivity</b> if it barely moves.</p>`;
       box.querySelectorAll('input[type=range]').forEach(el => { fillRange(el); el.oninput = () => { n.p.sens = +el.value; el.nextElementSibling.textContent = (+el.value).toFixed(2) + '×'; fillRange(el); save(); }; });
       $('nminv').onclick = () => { n.p.inv = !n.p.inv; save(); inspector(); };
+      if ($('nmucam')) $('nmucam').onclick = () => { n.p.useCam = !n.p.useCam; after(); if (n.p.useCam) camUp(); else if (!camWanted()) camDown(); inspector(); };
       $('nmdel').onclick = () => { G.nodes = G.nodes.filter(x => x !== n); G.links = G.links.filter(l => l.from !== n.id && l.to !== n.id); dropRT(n.id); sel = null; after(); if (!camWanted()) camDown(); if (!G.nodes.some(x => x.type === 'mic')) micDown(); rewire(); };
       return;
     }
@@ -8162,7 +8165,11 @@ void main(){
       if (t) { connect(n.id, 'a', t.id, isFx(t) ? 'a' : 'v'); after(); sel = { n:n.id }; draw(); }
       hint(t ? 'The value is wired into ' + nm(t.id) + '. Set it below.' : 'Wire its control out into an effect\'s amount in.', true); return;
     }
-    if (isCtrl(n)) { camUp(); hint('Wire its control out into an effect\'s amount in, or a clip\'s sound in or video in.'); }
+    if (isCtrl(n)) {                                      // watch the selected picture, or what's on the Output; the camera only on request
+      const pv = selN && selN.id !== n.id && portsOf(selN).out.includes('v') ? selN.id : (linksTo('out', 'v')[0] || {}).from;
+      if (pv) { connect(pv, 'v', n.id, 'v'); after(); hint('It reads the ' + n.type + ' in ' + nm(pv) + '. Wire its control out into an effect\'s amount in. (📷 Use camera in its settings to read yours instead.)', true); }
+      else hint('Wire a clip into its picture in (the dot by the meter), or tap 📷 Use camera below. Then wire its control out into an effect\'s amount in.', true);
+    }
     if (n.p.fx === 'loop') { const l = linksTo('out', 'v')[0]; if (l) { connect(l.from, 'v', n.id, 'v'); connect(n.id, 'v', 'out', 'v'); after(); } hint(loopSrc(n) ? 'Looping the first quarter of ' + nm(loopSrc(n).id) + '. Set in and out below.' : 'Wire a video clip into the loop\'s picture in.', true); }
     else if (n.p.fx === 'blend') { const l = linksTo('out', 'v')[0]; if (l) { connect(l.from, 'v', n.id, 'v'); connect(n.id, 'v', 'out', 'v'); after(); } hint('Wire a second picture into the blend\'s layer in, then pick a mode below.', true); }
     else if (n.p.fx === 'text') { const l = linksTo('out', 'v')[0]; if (l) { connect(l.from, 'v', n.id, 'v'); connect(n.id, 'v', 'out', 'v'); after(); } hint('Type in the box below. The text is laid over what you were seeing; tap a wire to change that.'); }
