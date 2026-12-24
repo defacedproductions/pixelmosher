@@ -447,6 +447,7 @@
   .port.hot.no { box-shadow:0 0 0 3px #ff4d4d, 0 0 14px 6px rgba(255,60,60,.7); }
   .port.pulse { animation:nmpulse .9s ease-out; }
   @keyframes nmpulse { 0% { box-shadow:0 0 0 0 #fff, 0 0 0 0 rgba(255,255,255,.9); transform:scale(2); } 100% { box-shadow:0 0 0 2px transparent, 0 0 18px 14px rgba(255,255,255,0); transform:scale(1); } }
+  #nmfit { position:absolute; right:8px; bottom:8px; z-index:4; height:30px; min-width:52px; padding:0 10px; border-radius:15px; font-size:12px; background:rgba(20,20,26,.85); }
   #nmtip { position:absolute; z-index:5; pointer-events:none; transform:translate(-50%, -100%); padding:5px 10px; border-radius:12px; font-size:12px; white-space:nowrap;
     background:rgba(10,10,14,.92); border:1px solid #444; color:#ddd; }
   #nmtip.ok { border-color:#3ddc84; color:#3ddc84; } #nmtip.no { border-color:#ff4d4d; color:#ff8080; }
@@ -490,7 +491,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 108 · value inputs</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 109 · pinch zoom</p>
 </div>
 
 
@@ -689,7 +690,7 @@
     <select id="nmnew" title="Add a tone or an effect node"><option value="">＋ Node</option><option value="tone">∿ test tone</option><optgroup label="live"><option value="cam">📷 camera</option><option value="mic">🎙 microphone</option></optgroup><optgroup label="effects"><option value="slit">⏳ slit-scan</option><option value="sort">▤ pixel sort</option><option value="rgb">🌈 RGB split</option><option value="crunch">▦ video crunch</option><option value="bleed">≋ colour bleed</option><option value="tear">⚡ tear</option><option value="vhs">📼 VHS</option><option value="corrupt">▚ block corrupt</option></optgroup><option value="text">🔤 text</option><option value="blend">◐ blend</option><option value="loop">🔁 loop</option><option value="gate">🚪 sound gate</option><option value="sslit">⏳ sound slit-scan</option><optgroup label="sound effects"><option value="af:stutter">🔁 stutter</option><option value="af:freeze">🧊 freeze</option><option value="af:crunch">🦷 crunch</option><option value="af:tape">📼 tape slow</option><option value="af:pitch">🎚 pitch</option><option value="af:reverb">⛪ reverb</option><option value="af:delay">🔂 delay</option><option value="af:chorus">🌊 chorus</option><option value="af:filter">🎛 filter</option><option value="af:pan">↔️ pan</option></optgroup><optgroup label="sound presets"><option value="af:pre:newsreel">📽 newsreel voice</option><option value="af:pre:garth">🦇 Garth Fader</option><option value="af:pre:phone">📞 telephone</option><option value="af:pre:walkie">📟 walkie-talkie</option><option value="af:pre:am">📻 AM radio</option><option value="af:pre:tape">📼 worn cassette</option><option value="af:pre:slowed">🐌 slowed + reverb</option><option value="af:pre:robot">🤖 robot</option><option value="af:pre:bit">👾 8-bit console</option><option value="af:pre:underwater">🌊 underwater</option><option value="af:pre:wall">🧱 party next door</option><option value="af:pre:cathedral">⛪ cathedral</option><option value="af:pre:stadium">🏟 stadium PA</option><option value="af:pre:dub">🔊 dub echo</option><option value="af:pre:ghost">👻 ghost</option></optgroup><optgroup label="controls"><option value="value">🔢 value</option><option value="face">🙂 face expression (camera)</option><option value="hand">✋ hand (camera)</option></optgroup><optgroup label="looks"><option value="dx:gothic">Southern gothic</option><option value="dx:film">classic film</option><option value="dx:noir">noir</option><option value="dx:dream">dreamy</option><option value="dx:wetplate">wet plate</option><option value="dx:tintype">tintype</option><option value="dx:dag">daguerreotype</option><option value="dx:riso">risograph</option><option value="dx:xerox">photocopy zine</option><option value="dx:bleach">bleach bypass</option></optgroup></select>
     <button id="nmrec" title="Render what the output shows, with its sound">● Render</button>
   </div>
-  <div id="nmg"><div id="nmtip" hidden></div><div id="nmworld"><svg id="nmwires" width="1" height="1"></svg></div></div>
+  <div id="nmg"><div id="nmtip" hidden></div><button id="nmfit" title="Zoom: tap to fit every node on screen, again for 100%">100%</button><div id="nmworld"><svg id="nmwires" width="1" height="1"></svg></div></div>
   <div id="nmins"></div>
 </div>
 <div id="vsetup" class="screen hide">
@@ -6525,7 +6526,7 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
       const g = await idb('graph', 'readonly', st => st.get('g'));
       if (g) {
         for (const [id, s] of Object.entries(g.srcs || {})) { const b = await idb('blobs', 'readonly', st => st.get(id)); if (b) mkSrc(id, b, s.kind, s.name); }
-        G = { nodes:g.nodes.filter(n => n.type !== 'clip' || SRC[n.src]), links:g.links || [], pan:g.pan || [20, 16], fps:g.fps || 30 };
+        G = { nodes:g.nodes.filter(n => n.type !== 'clip' || SRC[n.src]), links:g.links || [], pan:g.pan || [20, 16], zoom:g.zoom || 1, fps:g.fps || 30 };
         G.links = G.links.filter(l => node(l.from) && node(l.to));
       }
     } catch (e) { hint('Could not open the saved graph: ' + e.message); }
@@ -7587,7 +7588,7 @@ void main(){
   const LBL = { out:{ v:'picture', a:'sound' }, in:{ v:'video in', a:'sound in' }, o:{ v:'video out', a:'sound out' }, fx:{ v:'picture in', a:'amount in' } };
   function draw() {
     if (!on) return;
-    world.style.transform = `translate(${G.pan[0]}px,${G.pan[1]}px)`;
+    setView();
     const have = new Set();
     for (const n of G.nodes) {
       have.add(n.id);
@@ -7975,8 +7976,38 @@ void main(){
     wireDrag.ok = !w; tip.className = w ? 'no' : 'ok'; ip.classList.toggle('no', !!w);
     tip.textContent = (w ? '✕ ' : '→ ') + nm(to) + ' · ' + pname + (w === 'already wired' ? ' (already)' : '');
   }
-  const wpt = e => { const r = graph.getBoundingClientRect(); return [e.clientX - r.left - G.pan[0], e.clientY - r.top - G.pan[1]]; };
+  const Z = () => G.zoom || 1;
+  const wpt = e => { const r = graph.getBoundingClientRect(); return [(e.clientX - r.left - G.pan[0]) / Z(), (e.clientY - r.top - G.pan[1]) / Z()]; };
+  function setView() { world.style.transform = `translate(${G.pan[0]}px,${G.pan[1]}px) scale(${Z()})`; $('nmfit').textContent = Math.round(Z() * 100) + '%'; }
+  function zoomAt(z, cx, cy) {                            // zoom about a point on screen, keeping what's under it in place
+    z = Math.max(0.25, Math.min(1.6, z)); const r = graph.getBoundingClientRect(), wx = (cx - r.left - G.pan[0]) / Z(), wy = (cy - r.top - G.pan[1]) / Z();
+    G.zoom = z; G.pan = [cx - r.left - wx * z, cy - r.top - wy * z]; setView();
+  }
+  function fitAll() {                                     // every node on screen (or back to 100% if already fitted)
+    const ns = G.nodes; if (!ns.length) return;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const n of ns) { const el = world.querySelector(`.nnode[data-id="${n.id}"]`), w = el ? el.offsetWidth : NW, h = el ? el.offsetHeight : 100; x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + w); y1 = Math.max(y1, n.y + h); }
+    const W = graph.clientWidth, H = graph.clientHeight, pad = 16;
+    let z = Math.max(0.25, Math.min(1, (W - pad * 2) / (x1 - x0), (H - pad * 2) / (y1 - y0)));
+    if (Math.abs(z - Z()) < 0.02 && z < 0.999) { const r = graph.getBoundingClientRect(); zoomAt(1, r.left + W / 2, r.top + H / 2); save(); return; }
+    G.zoom = z; G.pan = [(W - (x1 - x0) * z) / 2 - x0 * z, (H - (y1 - y0) * z) / 2 - y0 * z]; setView(); save();
+  }
+  $('nmfit').addEventListener('pointerdown', e => e.stopPropagation());
+  $('nmfit').onclick = e => { e.stopPropagation(); fitAll(); };
+  graph.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || e.metaKey) zoomAt(Z() * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY); else { G.pan = [G.pan[0] - e.deltaX, G.pan[1] - e.deltaY]; setView(); } clearTimeout(zSave); zSave = setTimeout(save, 400); }, { passive:false });
+  for (const ev of ['gesturestart', 'gesturechange']) graph.addEventListener(ev, e => e.preventDefault());   // Safari: the graph zooms, not the page
+  let zSave = 0, pinch = null, pinchTail = false; const pts = new Map();
   graph.addEventListener('pointerdown', e => {
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 2) {                                 // a second finger: pinch to zoom (drop whatever the first finger started)
+      if (wireDrag) { if (wireDrag.pulled) G.links.push(wireDrag.pulled); wireDrag = null; $('nmtip').hidden = true; world.querySelectorAll('.port.hot').forEach(x => x.classList.remove('hot', 'no')); draw(); }
+      nodeDrag = null; panDrag = null;
+      const [a, b] = [...pts.values()], r = graph.getBoundingClientRect(), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      pinch = { d0:Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0:Z(), wx:(mx - r.left - G.pan[0]) / Z(), wy:(my - r.top - G.pan[1]) / Z() };
+      try { graph.setPointerCapture(e.pointerId); } catch (_) {}
+      return;
+    }
+    if (pinch || pts.size > 2) return;
     const t = e.target, port = t.closest('.port'), nel = t.closest('.nnode'), hit = t.closest('path.hit');
     if (t.closest('select')) return;
     graph.setPointerCapture(e.pointerId);
@@ -7986,13 +8017,20 @@ void main(){
     }
     if (port && port.classList.contains('in')) {                      // pull the newest wire off this input
       const n = node(nel.dataset.id), p = port.dataset.p, ls = linksTo(n.id, p);
-      if (ls.length) { const l = ls[ls.length - 1]; G.links.splice(G.links.indexOf(l), 1); const a = node(l.from); wireDrag = { from:portXY(a, 'out', l.fp), to:wpt(e), src:a.id, fp:l.fp, was:true }; draw(); }
+      if (ls.length) { const l = ls[ls.length - 1]; G.links.splice(G.links.indexOf(l), 1); const a = node(l.from); wireDrag = { from:portXY(a, 'out', l.fp), to:wpt(e), src:a.id, fp:l.fp, was:true, pulled:l }; draw(); }
       return;
     }
     if (nel) { const n = node(nel.dataset.id), [x, y] = wpt(e); nodeDrag = { n, dx:x - n.x, dy:y - n.y, x0:e.clientX, y0:e.clientY, moved:false }; return; }
     panDrag = { x0:e.clientX, y0:e.clientY, p0:[...G.pan], moved:false, hit:hit ? +hit.dataset.l : null };
   });
   graph.addEventListener('pointermove', e => {
+    if (pts.has(e.pointerId)) pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pinch) {
+      if (pts.size < 2) return;
+      const [a, b] = [...pts.values()], r = graph.getBoundingClientRect(), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      const z = Math.max(0.25, Math.min(1.6, pinch.z0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d0));
+      G.zoom = z; G.pan = [mx - r.left - pinch.wx * z, my - r.top - pinch.wy * z]; setView(); return;
+    }
     if (wireDrag) {
       world.querySelectorAll('.port.hot').forEach(p => p.classList.remove('hot', 'no'));
       const ip = nearIn(e); if (ip) ip.classList.add('hot');
@@ -8005,10 +8043,13 @@ void main(){
       if (nodeDrag.moved) { const [x, y] = wpt(e); nodeDrag.n.x = Math.round(x - nodeDrag.dx); nodeDrag.n.y = Math.round(y - nodeDrag.dy); draw(); }
     } else if (panDrag) {
       if (Math.abs(e.clientX - panDrag.x0) + Math.abs(e.clientY - panDrag.y0) > 5) panDrag.moved = true;
-      if (panDrag.moved) { G.pan = [panDrag.p0[0] + e.clientX - panDrag.x0, panDrag.p0[1] + e.clientY - panDrag.y0]; world.style.transform = `translate(${G.pan[0]}px,${G.pan[1]}px)`; }
+      if (panDrag.moved) { G.pan = [panDrag.p0[0] + e.clientX - panDrag.x0, panDrag.p0[1] + e.clientY - panDrag.y0]; setView(); }
     }
   });
   const up = e => {
+    pts.delete(e.pointerId);
+    if (pinch) { if (pts.size < 2) { pinch = null; pinchTail = pts.size > 0; save(); } return; }
+    if (pinchTail) { if (!pts.size) pinchTail = false; return; }   // the last finger of a pinch lifting: not a tap
     if (wireDrag) {
       const ip = nearIn(e), [x1, y1] = wireDrag.from, [x2, y2] = wpt(e), dx = Math.max(40, Math.abs(x2 - x1) / 2);
       world.querySelectorAll('.port.hot').forEach(x => x.classList.remove('hot', 'no')); $('nmtip').hidden = true;
@@ -8030,7 +8071,7 @@ void main(){
   graph.addEventListener('pointerup', up); graph.addEventListener('pointercancel', up);
 
   // ---------- adding nodes ----------
-  function spot() { const c = G.nodes.filter(n => n.type !== 'out').length; return [Math.max(10, 16 - G.pan[0] + (c % 2) * 30), Math.max(10, 14 - G.pan[1] + c * 118 % (Math.max(200, graph.clientHeight - 100)))]; }
+  function spot() { const c = G.nodes.filter(n => n.type !== 'out').length, z = G.zoom || 1; return [Math.round((16 - G.pan[0]) / z + (c % 2) * 30), Math.round((14 - G.pan[1]) / z + c * 118 % (Math.max(200, graph.clientHeight / z - 100)))]; }
   $('nmadd').onchange = async e => {
     const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
     for (const f of fs) {

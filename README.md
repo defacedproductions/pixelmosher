@@ -123,6 +123,9 @@ flutter, hiss), 🐌 slowed + reverb, 🤖 robot, 👾 8-bit console, 🌊 under
 🔊 dub echo and 👻 ghost. **amount** blends from the dry sound to the full preset (amount in works like the other effects:
 the newsreel comes in when you raise your brows).
 
+**Zoom.** Pinch the graph with two fingers to zoom out (down to 25%) or in, around your fingers; the zoom button in the
+corner fits every node on screen (tap again for 100%). On a computer, pinch the trackpad or ctrl + scroll.
+
 **Keyframes and the timeline.** The strip under the picture is the timeline: drag it to move through time (it snaps onto
 the selected node's keyframes). Every slider in a node's settings has a **◆** button: tap it to set a keyframe of that value
 at the playhead (tap again on a keyframe to remove it). Once a slider has a keyframe, moving it anywhere else in time sets
