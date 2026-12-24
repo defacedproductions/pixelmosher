@@ -134,6 +134,10 @@ node's. Graphs with no clips (camera, mic) run on a clock of their own, as long 
 in, gate in, or a clip's sound in / video in. Wired into an amount in it scales the effect exactly (the effect's own slider
 is the maximum), so one value can turn several effects at once. Quick buttons for 0, 25, 50, 75 and 100%; keyframe it (◆)
 to make it move. Added with an effect selected, it wires itself into that effect's amount in.
+It also has a **picture in** and a **sound in**: wire something in and it **reads** it instead (pick on the node):
+brightness, darkness, motion, red, green, blue, colour or contrast of a picture; loudness, sub, bass, mids, treble, air or
+beats of a sound; or a face, hand or another value. **low** / **high** set the range it sends out, plus **sensitivity**,
+**smoothing** and **⇅ flip**.
 
 **Live nodes** (**＋ Node → live**): **📷 camera** is the live camera as a picture (front or back, mirror), with a video in
 so it can be moshed like a clip (wire it into itself to mosh yourself), and on through effects, looks, blends and

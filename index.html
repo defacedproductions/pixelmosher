@@ -490,7 +490,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 107 · value node</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 108 · value inputs</p>
 </div>
 
 
@@ -6481,7 +6481,7 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
   const cvn = $('nmc'), g2 = cvn.getContext('webgl2', { preserveDrawingBuffer:true, antialias:false });
   const world = $('nmworld'), wires = $('nmwires'), graph = $('nmg');
   const NW = 156, NWO = 124, HEAD = 28, ROW = 24, MW_ = 192, MH_ = 144, BLK = 8, GW_ = MW_ / BLK, GH_ = MH_ / BLK, RANGE = 6;
-  const PORTS = { afx:{ in:['v', 'a'], out:['a'] }, sslit:{ in:['v', 'a'], out:['a'] }, gate:{ in:['v', 'a'], out:['a'] }, face:{ in:[], out:['a'] }, hand:{ in:[], out:['a'] }, value:{ in:[], out:['a'] }, fx:{ in:['v', 'a'], out:['v'] }, video:{ in:['v', 'a'], out:['v', 'a'] }, image:{ in:['v'], out:['v'] }, cam:{ in:['v'], out:['v'] }, mic:{ in:['a'], out:['a'] }, audio:{ in:['a'], out:['a'] }, tone:{ in:['a'], out:['a'] }, out:{ in:['v', 'a'], out:[] } };
+  const PORTS = { afx:{ in:['v', 'a'], out:['a'] }, sslit:{ in:['v', 'a'], out:['a'] }, gate:{ in:['v', 'a'], out:['a'] }, face:{ in:[], out:['a'] }, hand:{ in:[], out:['a'] }, value:{ in:['v', 'a'], out:['a'] }, fx:{ in:['v', 'a'], out:['v'] }, video:{ in:['v', 'a'], out:['v', 'a'] }, image:{ in:['v'], out:['v'] }, cam:{ in:['v'], out:['v'] }, mic:{ in:['a'], out:['a'] }, audio:{ in:['a'], out:['a'] }, tone:{ in:['a'], out:['a'] }, out:{ in:['v', 'a'], out:[] } };
   const ICON = { afx:'🔊', sslit:'⏳', gate:'🚪', video:'🎞', image:'🖼', audio:'🎵', tone:'∿', cam:'📷', mic:'🎙', out:'📺', face:'🙂', hand:'✋', value:'🔢' };
   const FX = { 'dx:gothic':['🥀', 'Southern gothic'], 'dx:film':['🎞', 'classic film'], 'dx:noir':['🕶', 'noir'], 'dx:dream':['☁️', 'dreamy'],
     'dx:wetplate':['🧪', 'wet plate'], 'dx:tintype':['🟫', 'tintype'], 'dx:dag':['🪞', 'daguerreotype'], 'dx:riso':['🖨', 'risograph'],
@@ -6740,7 +6740,7 @@ void main(){
   const isCtrl = n => n && (n.type === 'face' || n.type === 'hand' || n.type === 'value');
   const isCam = n => n && (n.type === 'face' || n.type === 'hand');          // controls that need the camera
   const isVal = n => n && n.type === 'value';
-  const pct = n => Math.round(c01(n.p.value ?? 0.5) * 100) + '%';
+  const pct = n => valDriven(n) ? (PICA[valAttr(n)] || BANDS[valAttr(n)])[0] : Math.round(c01(n.p.value ?? 0.5) * 100) + '%';
   const isGate = n => n && n.type === 'gate';
   const isSS = n => n && n.type === 'sslit';
   const isAfx = n => n && n.type === 'afx';
@@ -6827,8 +6827,50 @@ void main(){
     const opt = CTRLS[k][n.p.band] || CTRLS[k][CDEF[k]];
     try { return k === 'face' ? opt[1](r.bs || {}, r.lm || {}) : r.lm ? opt[1](r, r.lm) : 0; } catch (e) { return 0; }
   }
+  // ---- what a value node reads from what's wired into it
+  const PICA = { bright:['brightness'], dark:['darkness'], motion:['motion'], red:['red'], green:['green'], blue:['blue'], sat:['colour'], contrast:['contrast'] };
+  const valDriven = n => linksTo(n.id, 'v').length + linksTo(n.id, 'a').length > 0;
+  function valAttr(n) {                                   // what it reads, fitted to what's wired
+    const a = n.p.attr || 'bright', pic = a in PICA, hasV = linksTo(n.id, 'v').length, hasA = linksTo(n.id, 'a').length;
+    if (pic && !hasV && hasA) return 'all'; if (!pic && !hasA && hasV) return 'bright'; return a;
+  }
+  let tiny = null, tinyBuf = null;
+  function picStats(d) {                                  // mean colour, brightness, saturation and contrast of a node's picture
+    const r = RT[d.id]; if (!r) return null; if (r.ps && r.psN === stepN && r.psT && performance.now() - r.psT < 30) return r.ps;
+    const o = outTex(d); if (!o) return null;
+    const gl = g2, TW = 24, TH = 18; if (!tiny) { tiny = mkFB(TW, TH); tinyBuf = new Uint8Array(TW * TH * 4); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, tiny.f); gl.viewport(0, 0, TW, TH); gl.useProgram(PB.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.t);
+    gl.uniform1i(PB.u.uT, 0); gl.uniform1i(PB.u.uFbo, o.fbo ? 1 : 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.readPixels(0, 0, TW, TH, gl.RGBA, gl.UNSIGNED_BYTE, tinyBuf); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    let R_ = 0, G_ = 0, B_ = 0, L = 0, L2 = 0, S = 0; const N = TW * TH;
+    for (let i = 0; i < tinyBuf.length; i += 4) { const rr = tinyBuf[i] / 255, gg = tinyBuf[i + 1] / 255, bb = tinyBuf[i + 2] / 255, l = 0.3 * rr + 0.59 * gg + 0.11 * bb, mx = Math.max(rr, gg, bb), mn = Math.min(rr, gg, bb);
+      R_ += rr; G_ += gg; B_ += bb; L += l; L2 += l * l; S += mx > 0 ? (mx - mn) / mx : 0; }
+    L /= N; const sd = Math.sqrt(Math.max(0, L2 / N - L * L)), sum = R_ + G_ + B_ || 1;
+    r.ps = { bright:L, dark:1 - L, red:c01((R_ / sum - 1 / 3) * 3 + 0.5 * (R_ / N)), green:c01((G_ / sum - 1 / 3) * 3 + 0.5 * (G_ / N)), blue:c01((B_ / sum - 1 / 3) * 3 + 0.5 * (B_ / N)), sat:S / N, contrast:c01(sd * 3) };
+    r.psN = stepN; r.psT = performance.now(); return r.ps;
+  }
+  function valRead(n) {                                   // 0–1 from the wired picture or sound
+    const at = valAttr(n);
+    if (at in PICA) {
+      const l = linksTo(n.id, 'v').slice(-1)[0], d = l && node(l.from); if (!d) return 0;
+      if (at === 'motion') return c01(motionOf(d, !isMoshed(d) && !isFx(d) ? 'raw' : 'out').mag * 1.5);
+      const st = picStats(d); return st ? st[at] : 0;
+    }
+    let m = 0; for (const l of linksTo(n.id, 'a')) { const d = node(l.from); if (d) m = Math.max(m, isCtrl(d) ? ctrlVal(d) : bandVal(d, at)); }
+    return m;
+  }
   function ctrlVal(n) {                                   // smoothed, scaled by sensitivity, optionally flipped
-    if (isVal(n)) return c01(n.p.value ?? 0.5);           // a value node: just its number (keyframes move it)
+    if (isVal(n)) {
+      if (!valDriven(n)) return c01(n.p.value ?? 0.5);    // a value node: just its number (keyframes move it)
+      const r = rt(n), now = performance.now(); if (r.busy) return r.cv || 0;
+      if (r.cvT && now - r.cvT < 12) return r.cv;
+      r.busy = true; let x; try { x = c01(valRead(n) * (n.p.sens ?? 1)); } finally { r.busy = false; }
+      if (n.p.inv) x = 1 - x;
+      const dt = Math.min(0.2, (now - (r.cvT || now)) / 1000); r.cvT = now;
+      const sm = n.p.smooth ?? 0.2, k = sm <= 0.001 ? 1 : 1 - Math.exp(-dt / (sm * 0.5));
+      r.raw = (r.raw ?? x) + (x - (r.raw ?? x)) * k;
+      const lo = n.p.lo ?? 0, hi = n.p.hi ?? 1; return r.cv = lo + (hi - lo) * r.raw;
+    }
     const r = rt(n), now = performance.now();
     if (r.cvT && now - r.cvT < 12) return r.cv;
     const dt = Math.min(0.2, (now - (r.cvT || now)) / 1000); r.cvT = now;
@@ -6848,12 +6890,15 @@ void main(){
   const BANDS = { all:['loudness', 0, 0], sub:['sub', 25, 70], bass:['bass', 60, 250], mids:['mids', 250, 2000], treble:['treble', 2000, 8000], air:['air', 8000, 18000], beats:['beats', 40, 160] };
   const bandName = n => isVal(n) ? 'value' : isCtrl(n) ? (CTRLS[n.type][n.p.band] || CTRLS[n.type][CDEF[n.type]])[0] : (BANDS[n.p.band || 'all'] || BANDS.all)[0];
   function spec(a) { if (a.specStep !== stepN) { a.an.getByteFrequencyData(a.fb); a.specStep = stepN; } return a.fb; }
-  function bandVal(n) {                                   // 0–1, self-levelling so quiet bands still move things
+  function bandVal(n, band) {                             // 0–1, self-levelling so quiet bands still move things
     if (isCtrl(n)) return ctrlVal(n);
     const a = rt(n).au; if (!a || !a.an) return 0;
-    if (a.bvStep === stepN) return a.bv; a.bvStep = stepN;
-    const b = n.p.band || 'all';
-    if (b === 'all') { a.an.getFloatTimeDomainData(a.td); let s = 0; for (const v of a.td) s += v * v; return a.bv = c01(Math.sqrt(s / a.td.length) * 4); }
+    const b = band || n.p.band || 'all'; a.bvc = a.bvc || {};
+    if (a.bvc[b] && a.bvc[b][0] === stepN) return a.bvc[b][1];
+    const v = bandRead(a, b); a.bvc[b] = [stepN, v]; return v;
+  }
+  function bandRead(a, b) {
+    if (b === 'all') { a.an.getFloatTimeDomainData(a.td); let s = 0; for (const v of a.td) s += v * v; return c01(Math.sqrt(s / a.td.length) * 4); }
     const fb = spec(a), hz = actx.sampleRate / 2 / fb.length, [, lo, hi] = BANDS[b];
     const i0 = Math.max(1, Math.floor(lo / hz)), i1 = Math.max(i0 + 1, Math.min(fb.length, Math.ceil(hi / hz)));
     let sum = 0, mx = 0; for (let i = i0; i < i1; i++) { sum += fb[i]; if (fb[i] > mx) mx = fb[i]; }
@@ -6861,9 +6906,9 @@ void main(){
     a.pk = a.pk || {}; const pk = a.pk[b] = Math.max(e, (a.pk[b] || 0) * 0.997, 0.45);   // levels loud bands, leaves quiet ones quiet
     if (b === 'beats') {                                    // a hit when the bass jumps, then a quick decay
       const jump = e - (a.lastBass || 0); a.lastBass = e;
-      a.beat = jump > pk * 0.12 && e > pk * 0.5 ? 1 : (a.beat || 0) * 0.78; return a.bv = a.beat;
+      a.beat = jump > pk * 0.12 && e > pk * 0.5 ? 1 : (a.beat || 0) * 0.78; return a.beat;
     }
-    return a.bv = c01(Math.pow(c01((e - 0.12) / (pk - 0.12)), 1.4));   // below the noise floor counts as nothing
+    return c01(Math.pow(c01((e - 0.12) / (pk - 0.12)), 1.4));   // below the noise floor counts as nothing
   }
   const level = bandVal;
   // video nodes in an order where every picture is made before anything that uses it
@@ -7301,7 +7346,7 @@ void main(){
       el.querySelector('.nmv').textContent = !playing ? 'paused' : !linksTo(n.id, 'v').length ? (n.p.idleOpen ? 'open (no gate in)' : 'shut (no gate in)') : r && r.open ? 'OPEN' : 'shut'; }
     if (!CAM.stream && G.nodes.some(isCam)) for (const el of world.querySelectorAll('.nnode.ctrl:not(.val) .nmv')) el.textContent = 'no camera';
     for (const n of G.nodes) if (isVal(n)) { const el = world.querySelector(`.nnode[data-id="${n.id}"]`); if (!el) continue;
-      el.querySelector('.nmv').textContent = pct(n); el.querySelector('.nrow.meter i').style.width = (c01(n.p.value ?? 0.5) * 100).toFixed(1) + '%'; }
+      const v = ctrlVal(n), at = valAttr(n); el.querySelector('.nmv').textContent = Math.round(v * 100) + '%'; el.querySelector('.nrow.meter i').style.width = (v * 100).toFixed(1) + '%'; }
     if (playing && now - (wd || 0) > 500) { wd = now; watchdog(now); syncBufs(); }
     const tm = clock();
     $('nmtime').textContent = rec ? `● ${Math.round(Math.min(1, (now - t0) / 1000 / recEnd) * 100)}%` : fmtS(tm);
@@ -7554,23 +7599,25 @@ void main(){
         let h = `<div class="nh"><span>${ICON[k] || ''} ${n.type === 'out' ? 'Output' : ''}</span></div>`;
         if (isCtrl(n)) el.classList.add('ctrl'); if (isVal(n)) el.classList.add('val');
         for (const p of isBlend(n) ? ['v', 'b', 'a'] : ['v', 'a']) {
-          if (p === 'v' && isCtrl(n)) { h += `<div class="nrow meter"><span class="nmv"></span><b><i></i></b></div>`; continue; }
+          if (p === 'v' && isCtrl(n) && !isVal(n)) { h += `<div class="nrow meter"><span class="nmv"></span><b><i></i></b></div>`; continue; }
           const i = P.in.includes(p), o = P.out.includes(p);
-          h += `<div class="nrow">${i ? `<span class="port in ${p}" data-p="${p}"></span><span>${isBlend(n) ? { v:'base in', b:'layer in', a:'amount in' }[p] : n.type === 'out' ? LBL.out[p] : isFx(n) ? LBL.fx[p] : isGate(n) && p === 'v' ? 'gate in' : (isSS(n) || isAfx(n)) && p === 'v' ? 'amount in' : LBL.in[p]}</span>` : '<span></span>'}${o ? `<span>${isCtrl(n) ? 'control out' : LBL.o[p]}</span><span class="port out ${p}" data-p="${p}"></span>` : ''}</div>`;
+          h += `<div class="nrow">${i ? `<span class="port in ${p}" data-p="${p}"></span><span>${isVal(n) ? { v:'picture in', a:'sound in' }[p] : isBlend(n) ? { v:'base in', b:'layer in', a:'amount in' }[p] : n.type === 'out' ? LBL.out[p] : isFx(n) ? LBL.fx[p] : isGate(n) && p === 'v' ? 'gate in' : (isSS(n) || isAfx(n)) && p === 'v' ? 'amount in' : LBL.in[p]}</span>` : '<span></span>'}${o ? `<span>${isCtrl(n) ? 'control out' : LBL.o[p]}</span><span class="port out ${p}" data-p="${p}"></span>` : ''}</div>`;
         }
         if (isAfx(n)) { el.classList.add('gate', 'afx'); h += `<div class="nrow meter"><span class="nmv"></span><b><i></i></b></div>`; }
         else if (isSS(n)) { el.classList.add('gate', 'ss'); h += `<div class="nrow meter"><span class="nmv"></span><b><i></i></b></div>`; }
         else if (isGate(n)) { el.classList.add('gate'); h += `<div class="nrow meter"><span class="nmv"></span><b><i></i></b></div>`; }
-        else if (isVal(n)) {}
+        else if (isVal(n)) h += `<div class="nrow band"><span>reads</span><select data-attr><optgroup label="picture">${Object.entries(PICA).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</optgroup><optgroup label="sound">${Object.entries(BANDS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</optgroup></select></div><div class="nrow meter"><span class="nmv"></span><b><i></i></b></div>`;
         else if (P.out.includes('a')) h += `<div class="nrow band"><span>${isCtrl(n) ? 'reads' : 'moshes with'}</span><select data-band>${Object.entries(isCtrl(n) ? CTRLS[n.type] : BANDS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></div>`;
         if (canSwap(n)) h += `<div class="nrow band swap"><select data-swap>${swapOpts(n)}</select></div>`;
         el.innerHTML = h; world.appendChild(el);
+        const sa = el.querySelector('select[data-attr]'); if (sa) sa.onchange = () => { const m = node(el.dataset.id); m.p.attr = sa.value; save(); draw(); if (sel && sel.n === m.id) inspector(); };
         const sw = el.querySelector('select[data-swap]');
         if (sw) sw.onchange = () => swapFx(node(el.dataset.id), sw.value);
         const bs = el.querySelector('select[data-band]');
         if (bs) bs.onchange = () => { const m = node(el.dataset.id); m.p.band = bs.value; save(); draw(); };
       }
       el.style.left = n.x + 'px'; el.style.top = n.y + 'px';
+      const asel = el.querySelector('select[data-attr]'); if (asel) { if (document.activeElement !== asel) asel.value = valAttr(n); asel.closest('.nrow').style.display = valDriven(n) ? '' : 'none'; }
       const swsel = el.querySelector('select[data-swap]'); if (swsel && document.activeElement !== swsel) swsel.value = isAfx(n) ? n.p.afx : n.p.fx;
       const bsel = el.querySelector('select[data-band]'); if (bsel && document.activeElement !== bsel) bsel.value = n.p.band || (isCtrl(n) ? CDEF[n.type] : 'all');
       el.classList.toggle('sel', sel && sel.n === n.id);
@@ -7610,8 +7657,9 @@ void main(){
   function meaning(l) {
     const A = nm(l.from), B = nm(l.to);
     if (l.to === 'out') return l.tp === 'v' ? `you see ${A}` : `you hear ${A}`;
+    if (isVal(node(l.to))) { const at = valAttr(node(l.to)); return isCtrl(node(l.from)) ? `${A} drives the value` : `${A}'s ${(PICA[at] || BANDS[at])[0]} drives the value`; }
     if (isVal(node(l.from))) { const t = node(l.to), V = `the value (${pct(node(l.from))})`;
-      return isAfx(t) ? `${V} sets the ${AFX[t.p.afx][1]}` : isSS(t) ? `${V} sets how far back ${B} reaches` : isGate(t) ? `${V} holds ${B} ${c01(node(l.from).p.value ?? 0.5) >= (t.p.th ?? 0.3) ? 'open' : 'shut'}`
+      return isAfx(t) ? `${V} sets the ${AFX[t.p.afx][1]}` : isSS(t) ? `${V} sets how far back ${B} reaches` : isGate(t) ? `${V} holds ${B} ${ctrlVal(node(l.from)) >= (t.p.th ?? 0.3) ? 'open' : 'shut'}`
         : isBlend(t) ? `${V} sets the blend's mix` : isFx(t) ? `${V} sets how strong ${B} is` : l.tp === 'v' ? `${V} pushes ${B}'s pixels` : `${V} glitches ${B}'s sound`; }
     if (isAfx(node(l.to))) { const T = AFX[node(l.to).p.afx][1]; return l.tp === 'a' ? `${A}'s sound goes through the ${T}` : l.fp === 'v' ? `${A}'s motion sets the ${T}` : `${A}'s ${bandName(node(l.from))} sets the ${T}`; }
     if (isSS(node(l.to))) return l.tp === 'a' ? `${A}'s sound goes through ${B}` : l.fp === 'v' ? `${A}'s motion sets how far back ${B} reaches` : `${A}'s ${bandName(node(l.from))} sets how far back ${B} reaches`;
@@ -7767,10 +7815,20 @@ void main(){
       $('nmdel').onclick = () => { G.nodes = G.nodes.filter(x => x !== n); G.links = G.links.filter(l => l.from !== n.id && l.to !== n.id); dropRT(n.id); sel = null; after(); };
       return;
     }
+    if (isVal(n) && valDriven(n)) {
+      const at = valAttr(n), src = linksTo(n.id, at in PICA ? 'v' : 'a').slice(-1)[0];
+      box.innerHTML = `<h3>🔢 Value · ${src ? nm(src.from) + '\'s ' : ''}${(PICA[at] || BANDS[at])[0]}</h3><div class="sliders">${slider('lo', 'low', n.p.lo ?? 0, 0, 1, 0.001, v => Math.round(v * 100) + '%')}${slider('hi', 'high', n.p.hi ?? 1, 0, 1, 0.001, v => Math.round(v * 100) + '%')}${slider('sens', 'sensitivity', n.p.sens ?? 1, 0.2, 5, 0.01, v => (+v).toFixed(2) + '×')}${slider('smooth', 'smoothing', n.p.smooth ?? 0.2, 0, 2, 0.01, v => (+v).toFixed(2) + ' s')}</div>
+        <div class="row"><button id="nminv" class="${n.p.inv ? 'on' : ''}" title="High when there's less of it">⇅ Flip</button><button id="nmdel">🗑 Delete</button></div>
+        <p class="note">Reads what's wired in (pick what on the node: brightness, darkness, motion, red, green, blue, colour or contrast of a picture; loudness, a band or beats of a sound; or a face, hand or another value) and sends it out between <b>low</b> and <b>high</b>. Raise <b>sensitivity</b> if it barely moves; <b>smoothing</b> slows it down. Remove the wire to set it by hand again.</p>`;
+      box.querySelectorAll('input[type=range]').forEach(el => { fillRange(el); el.oninput = () => { const k = el.dataset.k; n.p[k] = +el.value; el.nextElementSibling.textContent = SLF[k](el.value); fillRange(el); save(); }; });
+      $('nminv').onclick = () => { n.p.inv = !n.p.inv; save(); inspector(); };
+      $('nmdel').onclick = () => { G.nodes = G.nodes.filter(x => x !== n); G.links = G.links.filter(l => l.from !== n.id && l.to !== n.id); dropRT(n.id); sel = null; after(); };
+      return;
+    }
     if (isVal(n)) {
       box.innerHTML = `<h3>🔢 Value</h3><div class="sliders">${slider('value', 'value', n.p.value ?? 0.5, 0, 1, 0.001, v => Math.round(v * 100) + '%')}</div>
         <div class="row"><button data-v="0">0%</button><button data-v="0.25">25%</button><button data-v="0.5">50%</button><button data-v="0.75">75%</button><button data-v="1">100%</button><button id="nmdel">🗑</button></div>
-        <p class="note">A number for any <b>amount in</b>, <b>gate in</b>, or a clip's sound in / video in. Wire one value into several effects to turn them all with one slider. Keyframe it (◆) to make it move over time. Wired into an amount in, the effect's own slider becomes its maximum.</p>`;
+        <p class="note">A number for any <b>amount in</b>, <b>gate in</b>, or a clip's sound in / video in. Wire one value into several effects to turn them all with one slider. Keyframe it (◆) to make it move over time. Wired into an amount in, the effect's own slider becomes its maximum. Wire a picture or a sound into its own inputs to drive it by brightness, motion, colour, loudness, bass and more.</p>`;
       const setV = v => { n.p.value = v; const ks = n.k && n.k.value; if (ks && ks.length) setKey(n, 'value', clock(), v); save(); draw(); };
       box.querySelectorAll('input[type=range]').forEach(el => { fillRange(el); el.oninput = () => { n.p.value = +el.value; el.nextElementSibling.textContent = Math.round(el.value * 100) + '%'; fillRange(el); save(); draw(); }; });
       box.querySelectorAll('button[data-v]').forEach(b => b.onclick = () => { setV(+b.dataset.v); inspector(); });
@@ -7879,6 +7937,9 @@ void main(){
     const a = node(from), b = node(to); if (!a || !b) return 'gone';
     if (!portsOf(a).out.includes(fp) || !portsOf(b).in.includes(tp)) return 'not here';
     if (tp === 'b' && fp !== 'v') return 'The layer in takes a picture: wire a video out into it.';
+    if (isVal(b) && tp === 'v' && fp !== 'v') return 'The value\'s picture in reads a picture: wire a video out into it (a sound goes in its sound in).';
+    if (isVal(b) && tp === 'a' && fp !== 'a') return 'The value\'s sound in reads a sound or a control: wire a picture into its picture in.';
+    if (isVal(b) && from === to) return 'It can\'t read itself.';
     if (G.links.some(l => l.from === from && l.fp === fp && l.to === to && l.tp === tp)) return 'already wired';
     if (isFx(b) && tp === 'v' && fp === 'a') return 'An effect\'s picture in takes a picture: wire a sound into its amount in instead.';
     if (isProc(b) && tp === 'a' && isCtrl(a)) return isGate(b) ? 'A control opens the gate: wire it into the gate in.' : 'A control sets the amount: wire it into the amount in.';
@@ -7891,6 +7952,7 @@ void main(){
     const w = why(from, fp, to, tp), b = node(to);
     if (w) { if (w.length > 15) hint(w, true); return false; }
     if (isFx(b) && (tp === 'v' || tp === 'b')) G.links = G.links.filter(l => !(l.to === to && l.tp === tp));
+    if (isVal(b)) { G.links = G.links.filter(l => !(l.to === to)); b.p.attr = tp === 'v' ? (b.p.attr in PICA ? b.p.attr : 'bright') : (b.p.attr in BANDS ? b.p.attr : 'all'); }   // a value reads one thing
     if (to === 'out' && tp === 'v') G.links = G.links.filter(l => !(l.to === 'out' && l.tp === 'v'));
     G.links.push({ from, fp, to, tp });
     if (tp === 'v' && to !== 'out') rt(b).key = true;
@@ -8043,7 +8105,7 @@ void main(){
   document.addEventListener('visibilitychange', () => { if (on && playing && !document.hidden) { if (actx) actx.resume(); startEls(); } });
   $('nmmenu').onclick = () => exit(false);
   $('vid').onclick = open;
-  window.__nm = { fxAmount, seek, clock, dropRT, CAM, MIC, spkGain:() => spk && spk.gain.value.toFixed(2), get videoSyncs() { return videoSyncs; }, get bufStarts() { return bufStarts; }, bandVal, get stalls() { return stalls; }, get master() { return master; }, get actx() { return actx; }, get stepN() { return stepN; }, get RT2() { return RT; }, get G() { return G; }, RT, SRC, connect, after, play, pause, restart, get playing() { return playing; }, motionOf, node, meaning };
+  window.__nm = { ctrlVal, fxAmount, seek, clock, dropRT, CAM, MIC, spkGain:() => spk && spk.gain.value.toFixed(2), get videoSyncs() { return videoSyncs; }, get bufStarts() { return bufStarts; }, bandVal, get stalls() { return stalls; }, get master() { return master; }, get actx() { return actx; }, get stepN() { return stepN; }, get RT2() { return RT; }, get G() { return G; }, RT, SRC, connect, after, play, pause, restart, get playing() { return playing; }, motionOf, node, meaning };
 })();
 })();
 </script>
