@@ -453,6 +453,17 @@
   #nmtip.ok { border-color:#3ddc84; color:#3ddc84; } #nmtip.no { border-color:#ff4d4d; color:#ff8080; }
   #nmwires path.glow { fill:none; pointer-events:none; stroke-linecap:round; }
   .port { transition:transform .12s; }
+  #nmproj { position:relative; } #nmproj.dot::after { content:''; position:absolute; top:5px; right:5px; width:7px; height:7px; border-radius:50%; background:#ff2e88; }
+  #nmpp { position:fixed; left:0; right:0; bottom:0; top:12vh; z-index:20; background:#111116; border-top:1px solid var(--line); border-radius:16px 16px 0 0; padding:12px 12px calc(12px + env(safe-area-inset-bottom)); overflow:auto; box-shadow:0 -10px 40px rgba(0,0,0,.6); font-size:13px; color:#ddd; }
+  #nmpp[hidden] { display:none; }
+  #nmpp .pph { display:flex; justify-content:space-between; align-items:center; font-size:16px; margin-bottom:6px; }
+  #nmpp .ppcur { margin:4px 0 10px; color:#aaa; } #nmpp .ppcur .chg { color:#ff2e88; }
+  #nmpp .ppbar { flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  #nmpp .ppi { display:flex; gap:10px; align-items:center; padding:8px; border:1px solid #26262e; border-radius:12px; margin-bottom:8px; background:#16161c; }
+  #nmpp .ppi.cur { border-color:#ff2e88; }
+  #nmpp .ppt { flex:0 0 72px; height:46px; border-radius:6px; overflow:hidden; background:#000; } #nmpp .ppt img { width:100%; height:100%; object-fit:cover; display:block; }
+  #nmpp .ppn { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px; } #nmpp .ppn b { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #nmpp .ppn span { color:#888; font-size:11px; }
+  #nmpp .ppb { display:flex; gap:4px; } #nmpp .ppb button { width:34px; height:34px; padding:0; }
   #nmins { flex:0 0 auto; max-height:34vh; overflow:auto; padding:8px 12px 10px; border-top:1px solid var(--line); font-size:12.5px; color:#cfcfd8; }
   #nmins h3 { margin:0 0 6px; font-size:13px; font-weight:normal; color:#fff; }
   #nmins .routes { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:3px; }
@@ -491,7 +502,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 109 · pinch zoom</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 110 · projects</p>
 </div>
 
 
@@ -683,6 +694,7 @@
   <div id="nmtl" title="Timeline: drag to move through time. Diamonds are keyframes (bright: the selected node's)"><canvas></canvas></div>
   <div id="nmtop">
     <button id="nmmenu" title="Back to the drawer">☰</button>
+    <button id="nmproj" title="Projects">📁</button>
     <button id="nmplay" title="Play / pause everything">▶</button>
     <button id="nmrst" title="Back to the start, fresh picture">⏮</button>
     <span id="nmtime">0:00</span>
@@ -692,6 +704,7 @@
   </div>
   <div id="nmg"><div id="nmtip" hidden></div><button id="nmfit" title="Zoom: tap to fit every node on screen, again for 100%">100%</button><div id="nmworld"><svg id="nmwires" width="1" height="1"></svg></div></div>
   <div id="nmins"></div>
+  <div id="nmpp" hidden></div>
 </div>
 <div id="vsetup" class="screen hide">
   <h2>video mosh</h2>
@@ -6505,19 +6518,23 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
   let hintAt = 0;
   const hint = (s, sticky) => { $('nmhint').textContent = s; if (sticky) hintAt = performance.now(); };
 
+  let saving = false;
   // ---------- storage (graph + files in IndexedDB) ----------
   let dbp = null;
   const db = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open('pixelmosher-nodes', 1);
     r.onupgradeneeded = () => { r.result.createObjectStore('blobs'); r.result.createObjectStore('graph'); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
   const idb = async (store, mode, fn) => { const d = await db(); return new Promise((res, rej) => { const tx = d.transaction(store, mode), q = fn(tx.objectStore(store)); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }); };
-  function save() {
+  function save(quiet) {
+    if (quiet !== true && !saving) { dirty = true; projLabel(); }
     clearTimeout(saveT);
     saveT = setTimeout(async () => {
       try {
         const srcs = {}; for (const n of G.nodes) if (n.src && SRC[n.src]) srcs[n.src] = { kind:SRC[n.src].kind, name:SRC[n.src].name };
-        await idb('graph', 'readwrite', st => st.put({ ...G, srcs }, 'g'));
+        await idb('graph', 'readwrite', st => st.put({ ...G, srcs, dirty }, 'g'));
+        const keep = new Set(Object.keys(srcs));                 // clips used by saved projects stay too
+        for (const k of await idb('graph', 'readonly', st => st.getAllKeys())) if (String(k).startsWith('p:')) { const r = await idb('graph', 'readonly', st => st.get(k)); for (const id of Object.keys((r && r.graph && r.graph.srcs) || {})) keep.add(id); }
         const keys = await idb('blobs', 'readonly', st => st.getAllKeys());
-        for (const k of keys || []) if (!srcs[k]) await idb('blobs', 'readwrite', st => st.delete(k));
+        for (const k of keys || []) if (!keep.has(k)) await idb('blobs', 'readwrite', st => st.delete(k));
       } catch (e) { hint('Could not save the graph: ' + e.message); }
     }, 400);
   }
@@ -6526,7 +6543,8 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
       const g = await idb('graph', 'readonly', st => st.get('g'));
       if (g) {
         for (const [id, s] of Object.entries(g.srcs || {})) { const b = await idb('blobs', 'readonly', st => st.get(id)); if (b) mkSrc(id, b, s.kind, s.name); }
-        G = { nodes:g.nodes.filter(n => n.type !== 'clip' || SRC[n.src]), links:g.links || [], pan:g.pan || [20, 16], zoom:g.zoom || 1, fps:g.fps || 30 };
+        G = { nodes:g.nodes.filter(n => n.type !== 'clip' || SRC[n.src]), links:g.links || [], pan:g.pan || [20, 16], zoom:g.zoom || 1, fps:g.fps || 30, proj:g.proj || null };
+        dirty = !!g.dirty;
         G.links = G.links.filter(l => node(l.from) && node(l.to));
       }
     } catch (e) { hint('Could not open the saved graph: ' + e.message); }
@@ -7989,12 +8007,12 @@ void main(){
     for (const n of ns) { const el = world.querySelector(`.nnode[data-id="${n.id}"]`), w = el ? el.offsetWidth : NW, h = el ? el.offsetHeight : 100; x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + w); y1 = Math.max(y1, n.y + h); }
     const W = graph.clientWidth, H = graph.clientHeight, pad = 16;
     let z = Math.max(0.25, Math.min(1, (W - pad * 2) / (x1 - x0), (H - pad * 2) / (y1 - y0)));
-    if (Math.abs(z - Z()) < 0.02 && z < 0.999) { const r = graph.getBoundingClientRect(); zoomAt(1, r.left + W / 2, r.top + H / 2); save(); return; }
-    G.zoom = z; G.pan = [(W - (x1 - x0) * z) / 2 - x0 * z, (H - (y1 - y0) * z) / 2 - y0 * z]; setView(); save();
+    if (Math.abs(z - Z()) < 0.02 && z < 0.999) { const r = graph.getBoundingClientRect(); zoomAt(1, r.left + W / 2, r.top + H / 2); save(true); return; }
+    G.zoom = z; G.pan = [(W - (x1 - x0) * z) / 2 - x0 * z, (H - (y1 - y0) * z) / 2 - y0 * z]; setView(); save(true);
   }
   $('nmfit').addEventListener('pointerdown', e => e.stopPropagation());
   $('nmfit').onclick = e => { e.stopPropagation(); fitAll(); };
-  graph.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || e.metaKey) zoomAt(Z() * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY); else { G.pan = [G.pan[0] - e.deltaX, G.pan[1] - e.deltaY]; setView(); } clearTimeout(zSave); zSave = setTimeout(save, 400); }, { passive:false });
+  graph.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || e.metaKey) zoomAt(Z() * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY); else { G.pan = [G.pan[0] - e.deltaX, G.pan[1] - e.deltaY]; setView(); } clearTimeout(zSave); zSave = setTimeout(() => save(true), 400); }, { passive:false });
   for (const ev of ['gesturestart', 'gesturechange']) graph.addEventListener(ev, e => e.preventDefault());   // Safari: the graph zooms, not the page
   let zSave = 0, pinch = null, pinchTail = false; const pts = new Map();
   graph.addEventListener('pointerdown', e => {
@@ -8048,7 +8066,7 @@ void main(){
   });
   const up = e => {
     pts.delete(e.pointerId);
-    if (pinch) { if (pts.size < 2) { pinch = null; pinchTail = pts.size > 0; save(); } return; }
+    if (pinch) { if (pts.size < 2) { pinch = null; pinchTail = pts.size > 0; save(true); } return; }
     if (pinchTail) { if (!pts.size) pinchTail = false; return; }   // the last finger of a pinch lifting: not a tap
     if (wireDrag) {
       const ip = nearIn(e), [x1, y1] = wireDrag.from, [x2, y2] = wpt(e), dx = Math.max(40, Math.abs(x2 - x1) / 2);
@@ -8065,8 +8083,8 @@ void main(){
       } else if (!wireDrag.was) flashes.push({ at:performance.now(), col:'#888', d:`M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}` });
       wireDrag = null; after(); return;
     }
-    if (nodeDrag) { if (!nodeDrag.moved) sel = { n:nodeDrag.n.id }; nodeDrag = null; draw(); save(); return; }
-    if (panDrag) { if (!panDrag.moved) sel = panDrag.hit != null ? { l:panDrag.hit } : null; panDrag = null; draw(); save(); }
+    if (nodeDrag) { const mv = nodeDrag.moved; if (!mv) sel = { n:nodeDrag.n.id }; nodeDrag = null; draw(); save(!mv); return; }
+    if (panDrag) { if (!panDrag.moved) sel = panDrag.hit != null ? { l:panDrag.hit } : null; panDrag = null; draw(); save(true); }
   };
   graph.addEventListener('pointerup', up); graph.addEventListener('pointercancel', up);
 
@@ -8144,6 +8162,84 @@ void main(){
   }
   $('nmfps').onchange = () => { G.fps = +$('nmfps').value; save(); };
   document.addEventListener('visibilitychange', () => { if (on && playing && !document.hidden) { if (actx) actx.resume(); startEls(); } });
+  // ---------- projects: named copies of the graph (and its files) kept on the phone, and .pixelmosher files ----------
+  let dirty = false;
+  const graphRec = () => { const srcs = {}; for (const n of G.nodes) if (n.src && SRC[n.src]) srcs[n.src] = { kind:SRC[n.src].kind, name:SRC[n.src].name }; return { ...JSON.parse(JSON.stringify(G)), srcs }; };
+  async function applyGraph(g) {                          // replace what's on screen with another graph
+    if (rec) rec.stop(); pause();
+    for (const id of Object.keys(RT)) dropRT(id);
+    for (const s of Object.values(SRC)) try { URL.revokeObjectURL(s.url); } catch (e) {}
+    SRC = {};
+    for (const [id, s] of Object.entries(g.srcs || {})) { const b = await idb('blobs', 'readonly', st => st.get(id)); if (b) mkSrc(id, b, s.kind, s.name); }
+    G = { nodes:(g.nodes || []).filter(n => n.type !== 'clip' || SRC[n.src]), links:g.links || [], pan:g.pan || [20, 16], zoom:g.zoom || 1, fps:g.fps || 30, proj:g.proj || null };
+    G.links = G.links.filter(l => node(l.from) && node(l.to));
+    if (!G.nodes.some(n => n.type === 'out')) G.nodes.push({ id:'out', type:'out', x:Math.max(190, graph.clientWidth - NWO - 50), y:30, p:{} });
+    world.querySelectorAll('.nnode').forEach(el => el.remove());
+    sel = null; $('nmfps').value = G.fps; restart(false); after(); inspector(); camUp(); projLabel();
+  }
+  const projList = async () => { const ks = (await idb('graph', 'readonly', st => st.getAllKeys())).filter(k => String(k).startsWith('p:'));
+    const out = []; for (const k of ks) { const r = await idb('graph', 'readonly', st => st.get(k)); if (r) out.push({ id:k, ...r }); } return out.sort((a, b) => b.at - a.at); };
+  function snapThumb() { try { show(); const c = document.createElement('canvas'), w = 160, h = Math.round(160 * cvn.height / cvn.width) || 90; c.width = w; c.height = h; c.getContext('2d').drawImage(cvn, 0, 0, w, h); return c.toDataURL('image/jpeg', 0.6); } catch (e) { return ''; } }
+  function projLabel() { const b = $('nmproj'); if (b) b.title = G.proj ? 'Project: ' + G.proj.name + (dirty ? ' (changed)' : '') : 'Projects'; if (b) b.classList.toggle('dot', dirty && !!G.proj); }
+  async function saveProject(asNew) {
+    let id = G.proj && G.proj.id, name = G.proj && G.proj.name;
+    if (asNew || !id) { name = prompt('Name this project', asNew && name ? name + ' copy' : 'Mosh ' + new Date().toLocaleDateString()); if (!name) return false; id = 'p:' + uid(); }
+    G.proj = { id, name };
+    await idb('graph', 'readwrite', st => st.put({ name, at:Date.now(), thumb:snapThumb(), graph:graphRec() }, id));
+    dirty = false; save(true); projLabel(); hint('Saved “' + name + '”.', true); return true;
+  }
+  const okToLeave = () => !dirty || G.nodes.length < 2 || confirm(G.proj ? `Your changes to “${G.proj.name}” aren't saved. Carry on anyway?` : 'This graph isn\'t saved as a project. Carry on anyway?');
+  async function openProject(id) {
+    if (!okToLeave()) return; const r = await idb('graph', 'readonly', st => st.get(id)); if (!r) return;
+    await applyGraph({ ...r.graph, proj:{ id, name:r.name } }); dirty = false; save(true); projLabel(); closeProj(); hint('Opened “' + r.name + '”.', true);
+  }
+  async function exportProject(id) {
+    const r = id ? await idb('graph', 'readonly', st => st.get(id)) : { name:'node mosh', graph:graphRec() };
+    const files = [], blobs = [];
+    for (const [sid, s] of Object.entries(r.graph.srcs || {})) { const b = await idb('blobs', 'readonly', st => st.get(sid)); if (!b) continue; files.push({ id:sid, kind:s.kind, name:s.name, type:b.type, size:b.size }); blobs.push(b); }
+    const head = new TextEncoder().encode(JSON.stringify({ v:1, name:r.name, thumb:r.thumb || '', graph:{ ...r.graph, proj:null }, files })), len = new Uint8Array(4); new DataView(len.buffer).setUint32(0, head.length);
+    const fname = (r.name || 'project').replace(/[^\w\- ]+/g, '').trim() + '.pixelmosher';
+    const f = new File([new TextEncoder().encode('PMOSH1\n'), len, head, ...blobs], fname, { type:'application/octet-stream' });
+    try { if (navigator.canShare && navigator.canShare({ files:[f] })) { await navigator.share({ files:[f], title:r.name }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = fname; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }
+  async function importProject(file) {
+    try {
+      const buf = await file.arrayBuffer(), u8 = new Uint8Array(buf);
+      if (new TextDecoder().decode(u8.slice(0, 7)) !== 'PMOSH1\n') throw new Error('that isn\'t a .pixelmosher project file');
+      const hl = new DataView(buf, 7, 4).getUint32(0), head = JSON.parse(new TextDecoder().decode(u8.slice(11, 11 + hl)));
+      let off = 11 + hl; const map = {}, srcs = {};
+      for (const f of head.files) { const nid_ = uid(); map[f.id] = nid_; await idb('blobs', 'readwrite', st => st.put(new Blob([u8.slice(off, off + f.size)], { type:f.type }), nid_)); off += f.size; srcs[nid_] = { kind:f.kind, name:f.name }; }
+      const g = head.graph; g.srcs = srcs; for (const n of g.nodes || []) if (n.src) n.src = map[n.src] || n.src;
+      const id = 'p:' + uid(), name = head.name || file.name.replace(/\.pixelmosher$/, '');
+      await idb('graph', 'readwrite', st => st.put({ name, at:Date.now(), thumb:head.thumb || '', graph:g }, id));
+      hint('Imported “' + name + '”.', true); await renderProj(); if (confirm(`Open “${name}” now?`)) await openProject(id);
+    } catch (e) { alert('Could not import: ' + e.message); }
+  }
+  function closeProj() { $('nmpp').hidden = true; }
+  async function renderProj() {
+    const box = $('nmpp'), ps = await projList(), esc = t => String(t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+    box.innerHTML = `<div class="pph"><b>Projects</b><button data-a="close">✕</button></div>
+      <div class="ppcur">${G.proj ? `Working on <b>${esc(G.proj.name)}</b>${dirty ? ' · <span class="chg">unsaved changes</span>' : ' · saved'}` : 'This graph isn\'t saved as a project yet.'}</div>
+      <div class="row ppbar"><button data-a="save">💾 ${G.proj ? 'Save' : 'Save as project'}</button>${G.proj ? '<button data-a="saveas">Save as…</button>' : ''}<button data-a="new">＋ New</button><label class="btnlike">⬆ Import<input type="file" id="nmpimp" hidden></label>${G.nodes.length > 1 ? '<button data-a="exportcur">⬇ Export</button>' : ''}</div>
+      <div class="pplist">${ps.length ? ps.map(p => `<div class="ppi${G.proj && G.proj.id === p.id ? ' cur' : ''}" data-id="${esc(p.id)}"><div class="ppt" data-a="open">${p.thumb ? `<img src="${p.thumb}">` : ''}</div><div class="ppn" data-a="open"><b>${esc(p.name)}</b><span>${new Date(p.at).toLocaleString([], { dateStyle:'medium', timeStyle:'short' })} · ${(p.graph.nodes || []).length - 1} nodes</span></div><div class="ppb"><button data-a="rename" title="Rename">✎</button><button data-a="dup" title="Duplicate">⧉</button><button data-a="export" title="Export as a file (share, AirDrop, Files)">⬇</button><button data-a="del" title="Delete">🗑</button></div></div>`).join('') : '<p class="note">No saved projects yet. 💾 saves this graph, its clips included, under a name.</p>'}</div>
+      <p class="note">Projects live in this browser on this phone. ⬇ Export makes a .pixelmosher file (clips included) to keep in Files, send, or ⬆ Import on another device.</p>`;
+    $('nmpimp').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importProject(f); };
+    box.onclick = async e => {
+      const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, it = b.closest('.ppi'), id = it && it.dataset.id;
+      if (a === 'close') return closeProj();
+      if (a === 'save') { if (await saveProject(false)) renderProj(); }
+      if (a === 'saveas') { if (await saveProject(true)) renderProj(); }
+      if (a === 'new') { if (!okToLeave()) return; await applyGraph({ nodes:[], links:[] }); dirty = false; save(true); closeProj(); hint('A new, empty graph. ＋ Clip to start.', true); }
+      if (a === 'exportcur') { if (G.proj && !dirty) exportProject(G.proj.id); else exportProject(null); }
+      if (a === 'open') openProject(id);
+      if (a === 'export') exportProject(id);
+      if (a === 'rename') { const r = await idb('graph', 'readonly', st => st.get(id)), n = prompt('Rename project', r.name); if (!n) return; r.name = n; await idb('graph', 'readwrite', st => st.put(r, id)); if (G.proj && G.proj.id === id) { G.proj.name = n; save(true); } renderProj(); }
+      if (a === 'dup') { const r = await idb('graph', 'readonly', st => st.get(id)); await idb('graph', 'readwrite', st => st.put({ ...r, name:r.name + ' copy', at:Date.now() }, 'p:' + uid())); renderProj(); }
+      if (a === 'del') { const r = await idb('graph', 'readonly', st => st.get(id)); if (!confirm(`Delete “${r.name}”? Its clips go too, unless something else uses them.`)) return; await idb('graph', 'readwrite', st => st.delete(id)); if (G.proj && G.proj.id === id) { G.proj = null; dirty = true; } save(); renderProj(); }
+    };
+  }
+  $('nmproj').onclick = () => { $('nmpp').hidden = false; renderProj(); };
   $('nmmenu').onclick = () => exit(false);
   $('vid').onclick = open;
   window.__nm = { ctrlVal, fxAmount, seek, clock, dropRT, CAM, MIC, spkGain:() => spk && spk.gain.value.toFixed(2), get videoSyncs() { return videoSyncs; }, get bufStarts() { return bufStarts; }, bandVal, get stalls() { return stalls; }, get master() { return master; }, get actx() { return actx; }, get stepN() { return stepN; }, get RT2() { return RT; }, get G() { return G; }, RT, SRC, connect, after, play, pause, restart, get playing() { return playing; }, motionOf, node, meaning };

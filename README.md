@@ -123,6 +123,12 @@ flutter, hiss), 🐌 slowed + reverb, 🤖 robot, 👾 8-bit console, 🌊 under
 🔊 dub echo and 👻 ghost. **amount** blends from the dry sound to the full preset (amount in works like the other effects:
 the newsreel comes in when you raise your brows).
 
+**Projects** (**📁** in the top bar). **💾 Save** keeps the graph, its clips, keyframes and settings under a name (a dot on 📁
+means unsaved changes); **Save as…** makes a new copy; **＋ New** starts empty. The list shows each project with a picture:
+tap to open, ✎ rename, ⧉ duplicate, 🗑 delete. Projects live in the browser on this device; **⬇ Export** makes a
+.pixelmosher file with the clips inside (share it, AirDrop it, keep it in Files) and **⬆ Import** opens one, on any
+device. Opening, new or importing asks first if there are unsaved changes.
+
 **Zoom.** Pinch the graph with two fingers to zoom out (down to 25%) or in, around your fingers; the zoom button in the
 corner fits every node on screen (tap again for 100%). On a computer, pinch the trackpad or ctrl + scroll.
 
