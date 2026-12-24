@@ -130,6 +130,11 @@ another there, and in between the value glides from one to the next. Move a slid
 movement. Diamonds on the timeline show every keyframe (bright yellow: the selected node's); **✕ Clear keyframes** removes a
 node's. Graphs with no clips (camera, mic) run on a clock of their own, as long as a render (10 s).
 
+**🔢 Value** (**＋ Node → controls → value**) is a number (0–100%) with a green **control out**: wire it into any amount
+in, gate in, or a clip's sound in / video in. Wired into an amount in it scales the effect exactly (the effect's own slider
+is the maximum), so one value can turn several effects at once. Quick buttons for 0, 25, 50, 75 and 100%; keyframe it (◆)
+to make it move. Added with an effect selected, it wires itself into that effect's amount in.
+
 **Live nodes** (**＋ Node → live**): **📷 camera** is the live camera as a picture (front or back, mirror), with a video in
 so it can be moshed like a clip (wire it into itself to mosh yourself), and on through effects, looks, blends and
 slit-scan. Face and hand nodes read the same camera. **🎙 microphone** is your mic as a sound: through effects and presets
