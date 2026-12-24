@@ -502,7 +502,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 113 · mix node</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 114 · duplicate nodes</p>
 </div>
 
 
@@ -7840,7 +7840,22 @@ void main(){
     applyKeys(t); kfUI(); drawTL();
     if (!playing) lastStep = 0;                            // redraw the stills now
   }
-  function inspector() { inspector0(); kfHook(); }
+  function inspector() { inspector0(); kfHook(); dupHook(); }
+  function dupHook() {                                     // ⧉ Duplicate, next to Delete, for every node but the Output
+    const n = sel && sel.n && node(sel.n), box = $('nmins'); if (!n || n.type === 'out' || $('nmdup')) return;
+    const b = document.createElement('button'); b.id = 'nmdup'; b.textContent = '⧉ Duplicate'; b.title = 'A copy of this node, with the same settings, keyframes and inputs';
+    const del = $('nmdel'); if (del) del.before(b); else { const r = document.createElement('div'); r.className = 'row'; r.appendChild(b); box.appendChild(r); }
+    b.onclick = () => duplicate(n);
+  }
+  function duplicate(n) {
+    const c = JSON.parse(JSON.stringify(n)); c.id = uid(); c.x = n.x + 28; c.y = n.y + 28;
+    G.nodes.push(c);
+    for (const l of G.links.filter(l => l.to === n.id)) G.links.push({ from:l.from === n.id ? c.id : l.from, fp:l.fp, to:c.id, tp:l.tp });   // same inputs
+    sel = { n:c.id };
+    if (playing) { rt(c); nodeAudio(c); }
+    after(); inspector();
+    hint('Duplicated ' + nm(n.id) + ': same settings and inputs. Wire its output where you want it.', true);
+  }
   function inspector0() {
     const box = $('nmins');
     if (sel && sel.l != null && G.links[sel.l]) {

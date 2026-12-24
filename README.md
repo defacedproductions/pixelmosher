@@ -107,6 +107,10 @@ frames for long spans so it stays light on the phone.
 lows last), so a matching pair lets you hear what you see. **depth** (and its **amount in**: a face, hand, sound or motion)
 stretches time. Select a sound node first and it's wired in after it for you.
 
+**Duplicating.** Select any node (not the Output) and tap **⧉ Duplicate**: a copy appears just below it with the same
+settings, keyframes and input wires; wire its output where you want it. A duplicated clip plays on its own, so it can loop
+or mosh a different part of the same video.
+
 **Swapping effects.** Every picture effect, look and sound effect / preset node has a dropdown on the node itself: pick
 another and it becomes that effect in place, keeping its wires, amount and keyframes (handy for trying looks quickly).
 Text, blend and loop nodes keep what they are.
