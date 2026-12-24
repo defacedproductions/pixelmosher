@@ -442,7 +442,7 @@
   .port { position:absolute; top:5px; width:14px; height:14px; border-radius:50%; border:2px solid #0b0b10; }
   .port::before { content:''; position:absolute; inset:-11px; }
   .port.in { left:-8px; } .port.out { right:-8px; }
-  .port.v, .port.b { background:#ff2e88; } .port.a { background:#ffd23f; }
+  .port.v, .port.b { background:#ff2e88; } .port.b.snd { background:#ffd23f; } .port.a { background:#ffd23f; }
   .port.hot { box-shadow:0 0 0 3px #fff, 0 0 14px 6px rgba(255,255,255,.7); transform:scale(1.5); }
   .port.hot.no { box-shadow:0 0 0 3px #ff4d4d, 0 0 14px 6px rgba(255,60,60,.7); }
   .port.pulse { animation:nmpulse .9s ease-out; }
@@ -502,7 +502,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 112 · camera only on request</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 113 · mix node</p>
 </div>
 
 
@@ -699,7 +699,7 @@
     <button id="nmrst" title="Back to the start, fresh picture">⏮</button>
     <span id="nmtime">0:00</span>
     <label class="btnlike" title="Add videos, photos or sounds as nodes">＋ Clip<input type="file" id="nmadd" accept="video/*,image/*,audio/*" multiple hidden></label>
-    <select id="nmnew" title="Add a tone or an effect node"><option value="">＋ Node</option><option value="tone">∿ test tone</option><optgroup label="live"><option value="cam">📷 camera</option><option value="mic">🎙 microphone</option></optgroup><optgroup label="effects"><option value="slit">⏳ slit-scan</option><option value="sort">▤ pixel sort</option><option value="rgb">🌈 RGB split</option><option value="crunch">▦ video crunch</option><option value="bleed">≋ colour bleed</option><option value="tear">⚡ tear</option><option value="vhs">📼 VHS</option><option value="corrupt">▚ block corrupt</option></optgroup><option value="text">🔤 text</option><option value="blend">◐ blend</option><option value="loop">🔁 loop</option><option value="gate">🚪 sound gate</option><option value="sslit">⏳ sound slit-scan</option><optgroup label="sound effects"><option value="af:stutter">🔁 stutter</option><option value="af:freeze">🧊 freeze</option><option value="af:crunch">🦷 crunch</option><option value="af:tape">📼 tape slow</option><option value="af:pitch">🎚 pitch</option><option value="af:reverb">⛪ reverb</option><option value="af:delay">🔂 delay</option><option value="af:chorus">🌊 chorus</option><option value="af:filter">🎛 filter</option><option value="af:pan">↔️ pan</option></optgroup><optgroup label="sound presets"><option value="af:pre:newsreel">📽 newsreel voice</option><option value="af:pre:garth">🦇 Garth Fader</option><option value="af:pre:phone">📞 telephone</option><option value="af:pre:walkie">📟 walkie-talkie</option><option value="af:pre:am">📻 AM radio</option><option value="af:pre:tape">📼 worn cassette</option><option value="af:pre:slowed">🐌 slowed + reverb</option><option value="af:pre:robot">🤖 robot</option><option value="af:pre:bit">👾 8-bit console</option><option value="af:pre:underwater">🌊 underwater</option><option value="af:pre:wall">🧱 party next door</option><option value="af:pre:cathedral">⛪ cathedral</option><option value="af:pre:stadium">🏟 stadium PA</option><option value="af:pre:dub">🔊 dub echo</option><option value="af:pre:ghost">👻 ghost</option></optgroup><optgroup label="controls"><option value="value">🔢 value</option><option value="face">🙂 face expression (camera)</option><option value="hand">✋ hand (camera)</option></optgroup><optgroup label="looks"><option value="dx:gothic">Southern gothic</option><option value="dx:film">classic film</option><option value="dx:noir">noir</option><option value="dx:dream">dreamy</option><option value="dx:wetplate">wet plate</option><option value="dx:tintype">tintype</option><option value="dx:dag">daguerreotype</option><option value="dx:riso">risograph</option><option value="dx:xerox">photocopy zine</option><option value="dx:bleach">bleach bypass</option></optgroup></select>
+    <select id="nmnew" title="Add a tone or an effect node"><option value="">＋ Node</option><option value="tone">∿ test tone</option><optgroup label="live"><option value="cam">📷 camera</option><option value="mic">🎙 microphone</option></optgroup><optgroup label="effects"><option value="slit">⏳ slit-scan</option><option value="sort">▤ pixel sort</option><option value="rgb">🌈 RGB split</option><option value="crunch">▦ video crunch</option><option value="bleed">≋ colour bleed</option><option value="tear">⚡ tear</option><option value="vhs">📼 VHS</option><option value="corrupt">▚ block corrupt</option></optgroup><option value="text">🔤 text</option><option value="blend">◐ blend</option><option value="loop">🔁 loop</option><option value="gate">🚪 sound gate</option><option value="mix">🎚 mix (A/B, ducking)</option><option value="sslit">⏳ sound slit-scan</option><optgroup label="sound effects"><option value="af:stutter">🔁 stutter</option><option value="af:freeze">🧊 freeze</option><option value="af:crunch">🦷 crunch</option><option value="af:tape">📼 tape slow</option><option value="af:pitch">🎚 pitch</option><option value="af:reverb">⛪ reverb</option><option value="af:delay">🔂 delay</option><option value="af:chorus">🌊 chorus</option><option value="af:filter">🎛 filter</option><option value="af:pan">↔️ pan</option></optgroup><optgroup label="sound presets"><option value="af:pre:newsreel">📽 newsreel voice</option><option value="af:pre:garth">🦇 Garth Fader</option><option value="af:pre:phone">📞 telephone</option><option value="af:pre:walkie">📟 walkie-talkie</option><option value="af:pre:am">📻 AM radio</option><option value="af:pre:tape">📼 worn cassette</option><option value="af:pre:slowed">🐌 slowed + reverb</option><option value="af:pre:robot">🤖 robot</option><option value="af:pre:bit">👾 8-bit console</option><option value="af:pre:underwater">🌊 underwater</option><option value="af:pre:wall">🧱 party next door</option><option value="af:pre:cathedral">⛪ cathedral</option><option value="af:pre:stadium">🏟 stadium PA</option><option value="af:pre:dub">🔊 dub echo</option><option value="af:pre:ghost">👻 ghost</option></optgroup><optgroup label="controls"><option value="value">🔢 value</option><option value="face">🙂 face expression (camera)</option><option value="hand">✋ hand (camera)</option></optgroup><optgroup label="looks"><option value="dx:gothic">Southern gothic</option><option value="dx:film">classic film</option><option value="dx:noir">noir</option><option value="dx:dream">dreamy</option><option value="dx:wetplate">wet plate</option><option value="dx:tintype">tintype</option><option value="dx:dag">daguerreotype</option><option value="dx:riso">risograph</option><option value="dx:xerox">photocopy zine</option><option value="dx:bleach">bleach bypass</option></optgroup></select>
     <button id="nmrec" title="Render what the output shows, with its sound">● Render</button>
   </div>
   <div id="nmg"><div id="nmtip" hidden></div><button id="nmfit" title="Zoom: tap to fit every node on screen, again for 100%">100%</button><div id="nmworld"><svg id="nmwires" width="1" height="1"></svg></div></div>
@@ -6495,8 +6495,8 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
   const cvn = $('nmc'), g2 = cvn.getContext('webgl2', { preserveDrawingBuffer:true, antialias:false });
   const world = $('nmworld'), wires = $('nmwires'), graph = $('nmg');
   const NW = 156, NWO = 124, HEAD = 28, ROW = 24, MW_ = 192, MH_ = 144, BLK = 8, GW_ = MW_ / BLK, GH_ = MH_ / BLK, RANGE = 6;
-  const PORTS = { afx:{ in:['v', 'a'], out:['a'] }, sslit:{ in:['v', 'a'], out:['a'] }, gate:{ in:['v', 'a'], out:['a'] }, face:{ in:['v'], out:['a'] }, hand:{ in:['v'], out:['a'] }, value:{ in:['v', 'a'], out:['a'] }, fx:{ in:['v', 'a'], out:['v'] }, video:{ in:['v', 'a'], out:['v', 'a'] }, image:{ in:['v'], out:['v'] }, cam:{ in:['v'], out:['v'] }, mic:{ in:['a'], out:['a'] }, audio:{ in:['a'], out:['a'] }, tone:{ in:['a'], out:['a'] }, out:{ in:['v', 'a'], out:[] } };
-  const ICON = { afx:'🔊', sslit:'⏳', gate:'🚪', video:'🎞', image:'🖼', audio:'🎵', tone:'∿', cam:'📷', mic:'🎙', out:'📺', face:'🙂', hand:'✋', value:'🔢' };
+  const PORTS = { mix:{ in:['a', 'b', 'v'], out:['a'] }, afx:{ in:['v', 'a'], out:['a'] }, sslit:{ in:['v', 'a'], out:['a'] }, gate:{ in:['v', 'a'], out:['a'] }, face:{ in:['v'], out:['a'] }, hand:{ in:['v'], out:['a'] }, value:{ in:['v', 'a'], out:['a'] }, fx:{ in:['v', 'a'], out:['v'] }, video:{ in:['v', 'a'], out:['v', 'a'] }, image:{ in:['v'], out:['v'] }, cam:{ in:['v'], out:['v'] }, mic:{ in:['a'], out:['a'] }, audio:{ in:['a'], out:['a'] }, tone:{ in:['a'], out:['a'] }, out:{ in:['v', 'a'], out:[] } };
+  const ICON = { mix:'🎚', afx:'🔊', sslit:'⏳', gate:'🚪', video:'🎞', image:'🖼', audio:'🎵', tone:'∿', cam:'📷', mic:'🎙', out:'📺', face:'🙂', hand:'✋', value:'🔢' };
   const FX = { 'dx:gothic':['🥀', 'Southern gothic'], 'dx:film':['🎞', 'classic film'], 'dx:noir':['🕶', 'noir'], 'dx:dream':['☁️', 'dreamy'],
     'dx:wetplate':['🧪', 'wet plate'], 'dx:tintype':['🟫', 'tintype'], 'dx:dag':['🪞', 'daguerreotype'], 'dx:riso':['🖨', 'risograph'],
     'dx:xerox':['📠', 'photocopy zine'], 'dx:bleach':['🧴', 'bleach bypass'],
@@ -6763,7 +6763,8 @@ void main(){
   const isGate = n => n && n.type === 'gate';
   const isSS = n => n && n.type === 'sslit';
   const isAfx = n => n && n.type === 'afx';
-  const isProc = n => isGate(n) || isSS(n) || isAfx(n);
+  const isMix = n => n && n.type === 'mix';
+  const isProc = n => isGate(n) || isSS(n) || isAfx(n) || isMix(n);
   const AFX = { stutter:['🔁', 'stutter'], freeze:['🧊', 'freeze'], crunch:['🦷', 'crunch'], tape:['📼', 'tape slow'], pitch:['🎚', 'pitch'],
     reverb:['⛪', 'reverb'], delay:['🔂', 'delay'], chorus:['🌊', 'chorus'], filter:['🎛', 'filter'], pan:['↔️', 'pan'],
     'pre:newsreel':['📽', 'newsreel voice'], 'pre:garth':['🦇', 'Garth Fader'], 'pre:phone':['📞', 'telephone'], 'pre:walkie':['📟', 'walkie-talkie'], 'pre:am':['📻', 'AM radio'], 'pre:tape':['📼', 'worn cassette'], 'pre:slowed':['🐌', 'slowed + reverb'], 'pre:robot':['🤖', 'robot'], 'pre:bit':['👾', '8-bit console'], 'pre:underwater':['🌊', 'underwater'], 'pre:wall':['🧱', 'party next door'], 'pre:cathedral':['⛪', 'cathedral'], 'pre:stadium':['🏟', 'stadium PA'], 'pre:dub':['🔊', 'dub echo'], 'pre:ghost':['👻', 'ghost'] };
@@ -7159,7 +7160,7 @@ void main(){
     if (!n || !v || (isAfx(n) ? n.p.afx : n.p.fx) === v) return;
     if (isAfx(n)) n.p.afx = v; else n.p.fx = v;
     dropRT(n.id);                                         // rebuilt as the new effect on the next frame
-    for (const r of Object.values(RT)) if (r.au && r.au.ins && r.au.ins.has(n.id)) r.au.ins.delete(n.id);   // whatever it fed plugs into the new one
+    for (const r of Object.values(RT)) if (r.au) { if (r.au.ins && r.au.ins.has(n.id)) r.au.ins.delete(n.id); if (r.au.insB && r.au.insB.has(n.id)) r.au.insB.delete(n.id); }   // whatever it fed plugs into the new one
     if (isAfx(n) && playing) nodeAudio(n);
     after(); if (sel && sel.n === n.id) inspector();
     hint('Now ' + nm(n.id) + '. Wires, amount and keyframes kept.');
@@ -7293,6 +7294,18 @@ void main(){
     if (!gP || !window.AudioWorkletNode) { if (!a.thru) { a.inp.connect(a.out); a.thru = true; } return; }
     try { a.gl = new AudioWorkletNode(actx, 'glitch', { outputChannelCount:[2] }); if (a.thru) { a.inp.disconnect(a.out); a.thru = false; } a.inp.connect(a.gl); a.gl.connect(a.out); } catch (e) {}
   }
+  // ---- mix: equal-power crossfade A → B; A dips while B is loud (ducking)
+  function mixStep(n) {
+    const r = rt(n), a = r.au; if (!a) return; const now = actx.currentTime;
+    let x = c01(n.p.x ?? 0.5); if (linksTo(n.id, 'v').length) x *= ampIn(n);
+    a.anB.getFloatTimeDomainData(a.tdB); let sq = 0; for (const v of a.tdB) sq += v * v;
+    const lvl = c01(Math.sqrt(sq / a.tdB.length) * 5), duck = c01(n.p.duck ?? 0);
+    const target = 1 - duck * lvl, rel = Math.max(0.03, n.p.rel ?? 0.4);
+    r.dkv = target < (r.dkv ?? 1) ? target : (r.dkv ?? 1) + (target - (r.dkv ?? 1)) * (1 - Math.exp(-(1 / 30) / (rel / 3)));   // fast down, slower back up
+    a.dk.gain.setTargetAtTime(r.dkv, now, target < (r.dkv ?? 1) ? 0.01 : 0.03);
+    a.gA.gain.setTargetAtTime(Math.cos(x * Math.PI / 2), now, 0.02); a.gB.gain.setTargetAtTime(Math.sin(x * Math.PI / 2), now, 0.02);
+    r.gv = x; r.duckNow = 1 - r.dkv;
+  }
   function afxAmt(n) { let v = n.p.amount ?? 0.6; if (linksTo(n.id, 'v').length) v *= ampIn(n); return v; }
   function afxStep(n) {
     const r = rt(n), a = r.au; if (!a) return;
@@ -7349,7 +7362,7 @@ void main(){
       if (isMoshed(n)) moshStep(n, r, now);
     }
     unloop();
-    for (const n of G.nodes) if (isGate(n)) gateStep(n, now); else if (isSS(n)) sslitStep(n); else if (isAfx(n)) afxStep(n);
+    for (const n of G.nodes) if (isGate(n)) gateStep(n, now); else if (isSS(n)) sslitStep(n); else if (isAfx(n)) afxStep(n); else if (isMix(n)) mixStep(n);
     // sound glitches from whatever is wired into each sound in
     for (const n of G.nodes) {
       const r = RT[n.id]; if (!r || !r.au || !r.au.gl || isProc(n)) continue;
@@ -7383,6 +7396,10 @@ void main(){
     if (G.nodes.some(isCam)) { camSend(now);
       for (const n of G.nodes) if (isCam(n)) { const el = world.querySelector(`.nnode[data-id="${n.id}"]`); if (!el) continue;
         const st = ctrlStatus(n), v = /%$/.test(st) ? ctrlVal(n) : 0; el.querySelector('.nmv').textContent = st; el.querySelector('.nrow.meter i').style.width = (v * 100).toFixed(1) + '%'; } }
+    for (const n of G.nodes) if (isMix(n)) { const el = world.querySelector(`.nnode[data-id="${n.id}"]`), r = RT[n.id]; if (!el) continue;
+      const x = r && playing ? r.gv ?? 0.5 : (n.p.x ?? 0.5), dk = r && playing ? r.duckNow || 0 : 0;
+      el.querySelector('.nrow.meter i').style.width = (x * 100).toFixed(1) + '%';
+      el.querySelector('.nmv').textContent = `A ${Math.round(Math.cos(x * Math.PI / 2) ** 2 * 100)} · B ${Math.round(Math.sin(x * Math.PI / 2) ** 2 * 100)}` + (dk > 0.05 ? ` · duck ${Math.round(dk * 100)}%` : ''); }
     for (const n of G.nodes) if (isAfx(n)) { const el = world.querySelector(`.nnode[data-id="${n.id}"]`), r = RT[n.id]; if (!el) continue;
       const d = r && playing ? r.gv ?? 0 : (n.p.amount ?? 0.6); el.querySelector('.nrow.meter i').style.width = (d * 100).toFixed(1) + '%';
       el.querySelector('.nmv').textContent = n.p.afx === 'freeze' ? (d > 0.5 ? 'FROZEN' : 'running') : n.p.afx === 'pan' ? (d < 0.45 ? 'left ' : d > 0.55 ? 'right ' : 'centre ') + Math.round(Math.abs(d * 2 - 1) * 100) + '%' : Math.round(d * 100) + '%'; }
@@ -7430,7 +7447,7 @@ void main(){
   let spk = null;
   function soundReachesOut(id, seen = new Set()) {         // does this node's sound get to the Output, through any chain?
     if (seen.has(id)) return false; seen.add(id);
-    return G.links.some(l => l.from === id && l.fp === 'a' && l.tp === 'a' && (l.to === 'out' || (isProc(node(l.to)) && soundReachesOut(l.to, seen))));
+    return G.links.some(l => l.from === id && l.fp === 'a' && (l.tp === 'a' || (l.tp === 'b' && isMix(node(l.to)))) && (l.to === 'out' || (isProc(node(l.to)) && soundReachesOut(l.to, seen))));
   }
   // ---- the microphone: one stream, shared by every mic node
   const MIC = { stream:null, opening:false };
@@ -7454,6 +7471,14 @@ void main(){
   function nodeAudio(n) {
     const r = rt(n); if (r.au) return r.au;
     const k = kindN(n);
+    if (k === 'mix') {                                    // two sounds: A and B, crossfaded, A ducking under B
+      const ctx = actx, a = r.au = { ins:new Set(), insB:new Set() }, g = v => { const x = ctx.createGain(); x.gain.value = v; return x; };
+      a.inp = g(1); a.inpB = g(1); a.dk = g(1); a.gA = g(Math.SQRT1_2); a.gB = g(Math.SQRT1_2); a.vol = g(0); a.bus = g(1);
+      const sum = g(1); a.inp.connect(a.dk); a.dk.connect(a.gA); a.gA.connect(sum); a.inpB.connect(a.gB); a.gB.connect(sum); sum.connect(a.vol); a.vol.connect(a.bus);
+      a.anB = ctx.createAnalyser(); a.anB.fftSize = 1024; a.tdB = new Float32Array(a.anB.fftSize); a.inpB.connect(a.anB);
+      a.an = ctx.createAnalyser(); a.an.fftSize = 2048; a.fb = new Uint8Array(a.an.frequencyBinCount); a.td = new Float32Array(a.an.fftSize); a.bus.connect(a.an);
+      return a;
+    }
     if (k === 'afx') {                                    // one sound effect: sound in → effect → volume → sound out
       const ctx = actx, a = r.au = { ins:new Set(), last:{} }, t = n.p.afx;
       a.inp = ctx.createGain(); a.vol = ctx.createGain(); a.vol.gain.value = 0; a.bus = ctx.createGain(); a.vol.connect(a.bus);
@@ -7566,6 +7591,11 @@ void main(){
         const want = new Set(linksTo(n.id, 'a').map(l => l.from).filter(id => { const d = node(id); return d && !isCtrl(d); }));
         for (const id of a.ins) if (!want.has(id)) { const s2 = RT[id] && RT[id].au; if (s2) try { s2.bus.disconnect(a.inp); } catch (e) {} a.ins.delete(id); }
         for (const id of want) if (!a.ins.has(id)) { const d = node(id), s2 = d && (RT[id] && RT[id].au || nodeAudio(d)); if (s2) { s2.bus.connect(a.inp); a.ins.add(id); } }
+        if (a.insB) {                                     // a mix's B in
+          const wB = new Set(linksTo(n.id, 'b').map(l => l.from).filter(id => { const d = node(id); return d && !isCtrl(d); }));
+          for (const id of a.insB) if (!wB.has(id)) { const s2 = RT[id] && RT[id].au; if (s2) try { s2.bus.disconnect(a.inpB); } catch (e) {} a.insB.delete(id); }
+          for (const id of wB) if (!a.insB.has(id)) { const d = node(id), s2 = d && (RT[id] && RT[id].au || nodeAudio(d)); if (s2) { s2.bus.connect(a.inpB); a.insB.add(id); } }
+        }
       }
       const wantGl = !!a.gl && !isProc(n) && linksTo(n.id, 'a').length > 0;           // clean path unless its sound in is wired
       if (wantGl !== !!a.viaGl && a.src) { try { a.src.disconnect(); } catch (e) {} a.src.connect(wantGl ? a.gl : a.vol); a.viaGl = wantGl; }
@@ -7628,7 +7658,8 @@ void main(){
   };
 
   // ---------- the graph view ----------
-  const portY = (n, p) => HEAD + ROW * (p === 'v' ? 0 : p === 'b' ? 1 : isBlend(n) ? 2 : 1) + ROW / 2;
+  const rowsOf = n => isBlend(n) ? ['v', 'b', 'a'] : isMix(n) ? ['a', 'b', 'v'] : ['v', 'a'];
+  const portY = (n, p) => HEAD + ROW * Math.max(0, rowsOf(n).indexOf(p)) + ROW / 2;
   const portXY = (n, side, p) => [n.x + (side === 'out' ? (n.type === 'out' ? NWO : NW) : 0), n.y + portY(n, p)];
   const LBL = { out:{ v:'picture', a:'sound' }, in:{ v:'video in', a:'sound in' }, o:{ v:'video out', a:'sound out' }, fx:{ v:'picture in', a:'amount in' } };
   function draw() {
@@ -7644,12 +7675,13 @@ void main(){
         el = document.createElement('div'); el.className = 'nnode' + (n.type === 'out' ? ' out' : ''); el.dataset.id = n.id; el.dataset.k = k;
         let h = `<div class="nh"><span>${ICON[k] || ''} ${n.type === 'out' ? 'Output' : ''}</span></div>`;
         if (isCtrl(n)) el.classList.add('ctrl'); if (isVal(n)) el.classList.add('val');
-        for (const p of isBlend(n) ? ['v', 'b', 'a'] : ['v', 'a']) {
+        for (const p of rowsOf(n)) {
           if (p === 'v' && isCtrl(n) && !isVal(n)) { h += `<div class="nrow meter"><span class="port in v" data-p="v" title="picture in: watch a clip instead of the camera"></span><span class="nmv"></span><b><i></i></b></div>`; continue; }
           const i = P.in.includes(p), o = P.out.includes(p);
-          h += `<div class="nrow">${i ? `<span class="port in ${p}" data-p="${p}"></span><span>${isVal(n) ? { v:'picture in', a:'sound in' }[p] : isBlend(n) ? { v:'base in', b:'layer in', a:'amount in' }[p] : n.type === 'out' ? LBL.out[p] : isFx(n) ? LBL.fx[p] : isGate(n) && p === 'v' ? 'gate in' : (isSS(n) || isAfx(n)) && p === 'v' ? 'amount in' : LBL.in[p]}</span>` : '<span></span>'}${o ? `<span>${isCtrl(n) ? 'control out' : LBL.o[p]}</span><span class="port out ${p}" data-p="${p}"></span>` : ''}</div>`;
+          h += `<div class="nrow">${i ? `<span class="port in ${p}${isMix(n) && p === 'b' ? ' snd' : ''}" data-p="${p}"></span><span>${isMix(n) ? { a:'A in', b:'B in', v:'crossfade in' }[p] : isVal(n) ? { v:'picture in', a:'sound in' }[p] : isBlend(n) ? { v:'base in', b:'layer in', a:'amount in' }[p] : n.type === 'out' ? LBL.out[p] : isFx(n) ? LBL.fx[p] : isGate(n) && p === 'v' ? 'gate in' : (isSS(n) || isAfx(n)) && p === 'v' ? 'amount in' : LBL.in[p]}</span>` : '<span></span>'}${o ? `<span>${isCtrl(n) ? 'control out' : LBL.o[p]}</span><span class="port out ${p}" data-p="${p}"></span>` : ''}</div>`;
         }
-        if (isAfx(n)) { el.classList.add('gate', 'afx'); h += `<div class="nrow meter"><span class="nmv"></span><b><i></i></b></div>`; }
+        if (isMix(n)) { el.classList.add('gate', 'afx'); h += `<div class="nrow meter"><span class="nmv"></span><b><i></i></b></div>`; }
+        else if (isAfx(n)) { el.classList.add('gate', 'afx'); h += `<div class="nrow meter"><span class="nmv"></span><b><i></i></b></div>`; }
         else if (isSS(n)) { el.classList.add('gate', 'ss'); h += `<div class="nrow meter"><span class="nmv"></span><b><i></i></b></div>`; }
         else if (isGate(n)) { el.classList.add('gate'); h += `<div class="nrow meter"><span class="nmv"></span><b><i></i></b></div>`; }
         else if (isVal(n)) h += `<div class="nrow band"><span>reads</span><select data-attr><optgroup label="picture">${Object.entries(PICA).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</optgroup><optgroup label="sound">${Object.entries(BANDS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</optgroup></select></div><div class="nrow meter"><span class="nmv"></span><b><i></i></b></div>`;
@@ -7670,7 +7702,7 @@ void main(){
       const s = n.src && SRC[n.src];
       if (isFx(n)) el.querySelector('.nh').style.background = 'linear-gradient(90deg,#4b2a7a,#2a1d40)';
       if (n.type !== 'out') {
-        el.querySelector('.nh span').textContent = isLoop(n) ? '🔁 Loop ' + (() => { const c = loopSrc(n), d = c ? RT[c.id].el.duration : 0; return d ? ((n.p.in ?? 0) * d).toFixed(1) + '–' + ((n.p.out ?? 1) * d).toFixed(1) + ' s' : ''; })() : isBlend(n) ? '◐ Blend · ' + (BMODES.find(m => m[0] === (n.p.mode || 'screen')) || [0, 'screen'])[1] : isAfx(n) ? AFX[n.p.afx].join(' ') : isSS(n) ? '⏳ Sound slit-scan' : isGate(n) ? '🚪 Gate · ' + (n.p.mode === 'toggle' ? 'toggle' : 'hold') : isFx(n) && n.p.fx === 'text' ? '🔤 ' + ((n.p.text ?? 'your text').split('\n')[0].slice(0, 18) || 'text') : isVal(n) ? '🔢 Value' : isCtrl(n) ? (n.type === 'face' ? '🙂 Face' : '✋ Hand') : isFx(n) ? FX[n.p.fx].join(' ') : `${ICON[k]} ${n.type === 'tone' ? 'Tone · ' + (n.p.tone || 'bass') : n.type === 'cam' ? 'Camera · ' + (n.p.facing === 'environment' ? 'back' : 'front') : n.type === 'mic' ? 'Mic' + (n.p.hear ? ' · 🎧' : '') : s ? s.name : '?'}`;
+        el.querySelector('.nh span').textContent = isMix(n) ? '🎚 Mix' : isLoop(n) ? '🔁 Loop ' + (() => { const c = loopSrc(n), d = c ? RT[c.id].el.duration : 0; return d ? ((n.p.in ?? 0) * d).toFixed(1) + '–' + ((n.p.out ?? 1) * d).toFixed(1) + ' s' : ''; })() : isBlend(n) ? '◐ Blend · ' + (BMODES.find(m => m[0] === (n.p.mode || 'screen')) || [0, 'screen'])[1] : isAfx(n) ? AFX[n.p.afx].join(' ') : isSS(n) ? '⏳ Sound slit-scan' : isGate(n) ? '🚪 Gate · ' + (n.p.mode === 'toggle' ? 'toggle' : 'hold') : isFx(n) && n.p.fx === 'text' ? '🔤 ' + ((n.p.text ?? 'your text').split('\n')[0].slice(0, 18) || 'text') : isVal(n) ? '🔢 Value' : isCtrl(n) ? (n.type === 'face' ? '🙂 Face' : '✋ Hand') : isFx(n) ? FX[n.p.fx].join(' ') : `${ICON[k]} ${n.type === 'tone' ? 'Tone · ' + (n.p.tone || 'bass') : n.type === 'cam' ? 'Camera · ' + (n.p.facing === 'environment' ? 'back' : 'front') : n.type === 'mic' ? 'Mic' + (n.p.hear ? ' · 🎧' : '') : s ? s.name : '?'}`;
         el.querySelector('.nh').style.backgroundImage = s && s.thumb ? `url(${s.thumb})` : '';
       }
     }
@@ -7699,15 +7731,16 @@ void main(){
     wires.innerHTML = svg;
     inspector();
   }
-  const nm = id => { const n = node(id); return !n ? '?' : isAfx(n) ? 'the ' + AFX[n.p.afx][1] : isSS(n) ? 'the sound slit-scan' : isGate(n) ? 'the gate' : isFx(n) && n.p.fx === 'text' ? `the text “${(n.p.text ?? 'your text').replace(/\s+/g, ' ').slice(0, 24)}”` : n.type === 'value' ? 'the value' : n.type === 'face' ? (watchSrc(n) ? 'the face in ' + nm(watchSrc(n)) : 'your face') : n.type === 'hand' && watchSrc(n) ? 'the hand in ' + nm(watchSrc(n)) : n.type === 'hand' ? 'your hand' : n.type === 'out' ? 'Output' : n.type === 'tone' ? 'the tone' : n.type === 'cam' ? 'the camera' : n.type === 'mic' ? 'the mic' : isFx(n) ? 'the ' + FX[n.p.fx][1] : SRC[n.src] ? SRC[n.src].name : '?'; };
+  const nm = id => { const n = node(id); return !n ? '?' : isMix(n) ? 'the mix' : isAfx(n) ? 'the ' + AFX[n.p.afx][1] : isSS(n) ? 'the sound slit-scan' : isGate(n) ? 'the gate' : isFx(n) && n.p.fx === 'text' ? `the text “${(n.p.text ?? 'your text').replace(/\s+/g, ' ').slice(0, 24)}”` : n.type === 'value' ? 'the value' : n.type === 'face' ? (watchSrc(n) ? 'the face in ' + nm(watchSrc(n)) : 'your face') : n.type === 'hand' && watchSrc(n) ? 'the hand in ' + nm(watchSrc(n)) : n.type === 'hand' ? 'your hand' : n.type === 'out' ? 'Output' : n.type === 'tone' ? 'the tone' : n.type === 'cam' ? 'the camera' : n.type === 'mic' ? 'the mic' : isFx(n) ? 'the ' + FX[n.p.fx][1] : SRC[n.src] ? SRC[n.src].name : '?'; };
   function meaning(l) {
     const A = nm(l.from), B = nm(l.to);
     if (l.to === 'out') return l.tp === 'v' ? `you see ${A}` : `you hear ${A}`;
     if (isCam(node(l.to))) return `${A} is watched for a ${node(l.to).type}`;
     if (isVal(node(l.to))) { const at = valAttr(node(l.to)); return isCtrl(node(l.from)) ? `${A} drives the value` : `${A}'s ${(PICA[at] || BANDS[at])[0]} drives the value`; }
     if (isVal(node(l.from))) { const t = node(l.to), V = `the value (${pct(node(l.from))})`;
-      return isAfx(t) ? `${V} sets the ${AFX[t.p.afx][1]}` : isSS(t) ? `${V} sets how far back ${B} reaches` : isGate(t) ? `${V} holds ${B} ${ctrlVal(node(l.from)) >= (t.p.th ?? 0.3) ? 'open' : 'shut'}`
+      return isMix(t) ? `${V} sets the crossfade` : isAfx(t) ? `${V} sets the ${AFX[t.p.afx][1]}` : isSS(t) ? `${V} sets how far back ${B} reaches` : isGate(t) ? `${V} holds ${B} ${ctrlVal(node(l.from)) >= (t.p.th ?? 0.3) ? 'open' : 'shut'}`
         : isBlend(t) ? `${V} sets the blend's mix` : isFx(t) ? `${V} sets how strong ${B} is` : l.tp === 'v' ? `${V} pushes ${B}'s pixels` : `${V} glitches ${B}'s sound`; }
+    if (isMix(node(l.to))) return l.tp === 'a' ? `${A}'s sound is the mix's A` : l.tp === 'b' ? `${A}'s sound is the mix's B` : l.fp === 'v' ? `${A}'s motion sets the crossfade` : `${A}'s ${bandName(node(l.from))} sets the crossfade`;
     if (isAfx(node(l.to))) { const T = AFX[node(l.to).p.afx][1]; return l.tp === 'a' ? `${A}'s sound goes through the ${T}` : l.fp === 'v' ? `${A}'s motion sets the ${T}` : `${A}'s ${bandName(node(l.from))} sets the ${T}`; }
     if (isSS(node(l.to))) return l.tp === 'a' ? `${A}'s sound goes through ${B}` : l.fp === 'v' ? `${A}'s motion sets how far back ${B} reaches` : `${A}'s ${bandName(node(l.from))} sets how far back ${B} reaches`;
     if (isGate(node(l.to))) return l.tp === 'a' ? `${A}'s sound goes through ${B}` : l.fp === 'v' ? `${A}'s motion opens ${B}` : `${A}'s ${bandName(node(l.from))} opens ${B}`;
@@ -7862,6 +7895,16 @@ void main(){
       $('nmdel').onclick = () => { G.nodes = G.nodes.filter(x => x !== n); G.links = G.links.filter(l => l.from !== n.id && l.to !== n.id); dropRT(n.id); sel = null; after(); };
       return;
     }
+    if (isMix(n)) {
+      const wired = linksTo(n.id, 'v').length, ab = v => `A ${Math.round(Math.cos(v * Math.PI / 2) ** 2 * 100)}% · B ${Math.round(Math.sin(v * Math.PI / 2) ** 2 * 100)}%`;
+      box.innerHTML = `<h3>🎚 Mix</h3><div class="sliders">${slider('x', wired ? 'max fade' : 'crossfade', n.p.x ?? 0.5, 0, 1, 0.001, ab)}${slider('duck', 'duck A under B', n.p.duck ?? 0, 0, 1, 0.01, v => Math.round(v * 100) + '%')}${slider('rel', 'duck release', n.p.rel ?? 0.4, 0.05, 2, 0.01, v => (+v).toFixed(2) + ' s')}${slider('vol', 'volume', n.p.vol ?? 1, 0, 2, 0.01, v => Math.round(v * 100) + '%')}</div>
+        <div class="row"><button data-x="0">all A</button><button data-x="0.5">half</button><button data-x="1">all B</button><button id="nmdel">🗑 Delete</button></div>
+        <p class="note">Wire one sound into <b>A in</b> and another into <b>B in</b>; its <b>sound out</b> goes to the Output or on into effects. <b>Crossfade</b> slides from all A to all B (keyframe it, or wire a value, face, hand or a sound's bass into the <b>crossfade in</b>${wired ? '; the slider is now the furthest it goes' : ''}). <b>Duck</b> makes A dip whenever B is loud, like music under a voice: B is the voice. <b>Release</b> is how fast A comes back.</p>`;
+      box.querySelectorAll('input[type=range]').forEach(el => { fillRange(el); el.oninput = () => { const k = el.dataset.k; n.p[k] = +el.value; el.nextElementSibling.textContent = SLF[k](el.value); fillRange(el); if (k === 'vol') rewire(); save(); }; });
+      box.querySelectorAll('button[data-x]').forEach(b => b.onclick = () => { n.p.x = +b.dataset.x; const ks = n.k && n.k.x; if (ks && ks.length) setKey(n, 'x', clock(), n.p.x); save(); inspector(); });
+      $('nmdel').onclick = () => { G.nodes = G.nodes.filter(x => x !== n); G.links = G.links.filter(l => l.from !== n.id && l.to !== n.id); dropRT(n.id); sel = null; after(); };
+      return;
+    }
     if (isVal(n) && valDriven(n)) {
       const at = valAttr(n), src = linksTo(n.id, at in PICA ? 'v' : 'a').slice(-1)[0];
       box.innerHTML = `<h3>🔢 Value · ${src ? nm(src.from) + '\'s ' : ''}${(PICA[at] || BANDS[at])[0]}</h3><div class="sliders">${slider('lo', 'low', n.p.lo ?? 0, 0, 1, 0.001, v => Math.round(v * 100) + '%')}${slider('hi', 'high', n.p.hi ?? 1, 0, 1, 0.001, v => Math.round(v * 100) + '%')}${slider('sens', 'sensitivity', n.p.sens ?? 1, 0.2, 5, 0.01, v => (+v).toFixed(2) + '×')}${slider('smooth', 'smoothing', n.p.smooth ?? 0.2, 0, 2, 0.01, v => (+v).toFixed(2) + ' s')}</div>
@@ -7985,14 +8028,16 @@ void main(){
   function why(from, fp, to, tp) {                       // '' if this wire is allowed, else the reason
     const a = node(from), b = node(to); if (!a || !b) return 'gone';
     if (!portsOf(a).out.includes(fp) || !portsOf(b).in.includes(tp)) return 'not here';
-    if (tp === 'b' && fp !== 'v') return 'The layer in takes a picture: wire a video out into it.';
+    if (isMix(b) && tp === 'b' && fp !== 'a') return 'B in takes a sound: wire a sound out into it.';
+    if (isMix(b) && tp === 'b' && isCtrl(a)) return 'A control sets the crossfade: wire it into the crossfade in.';
+    if (tp === 'b' && fp !== 'v' && !isMix(b)) return 'The layer in takes a picture: wire a video out into it.';
     if (isVal(b) && tp === 'v' && fp !== 'v') return 'The value\'s picture in reads a picture: wire a video out into it (a sound goes in its sound in).';
     if (isVal(b) && tp === 'a' && fp !== 'a') return 'The value\'s sound in reads a sound or a control: wire a picture into its picture in.';
     if (isVal(b) && from === to) return 'It can\'t read itself.';
     if (isCam(b) && tp === 'v' && fp !== 'v') return 'It watches a picture for a ' + b.type + ': wire a video out into it.';
     if (G.links.some(l => l.from === from && l.fp === fp && l.to === to && l.tp === tp)) return 'already wired';
     if (isFx(b) && tp === 'v' && fp === 'a') return 'An effect\'s picture in takes a picture: wire a sound into its amount in instead.';
-    if (isProc(b) && tp === 'a' && isCtrl(a)) return isGate(b) ? 'A control opens the gate: wire it into the gate in.' : 'A control sets the amount: wire it into the amount in.';
+    if (isProc(b) && tp === 'a' && isCtrl(a)) return isMix(b) ? 'A control sets the crossfade: wire it into the crossfade in.' : isGate(b) ? 'A control opens the gate: wire it into the gate in.' : 'A control sets the amount: wire it into the amount in.';
     if (isProc(b) && from === to) return 'It can\'t feed itself.';
     if (isFx(b) && from === to) return 'An effect can\'t feed itself.';
     if (picDep({ from, fp, to, tp }) && reaches(from, to)) return 'That would make a loop: a picture can\'t feed something that feeds it.';
@@ -8022,7 +8067,7 @@ void main(){
     tip.hidden = false; tip.style.left = (e.clientX - r.left) + 'px'; tip.style.top = (e.clientY - r.top - 46) + 'px';
     if (!ip) { tip.className = ''; tip.textContent = 'drop on an input'; wireDrag.ok = null; return; }
     const to = ip.closest('.nnode').dataset.id, n = node(to), w = why(wireDrag.src, wireDrag.fp, to, ip.dataset.p);
-    const pname = isCam(n) ? 'picture in' : isBlend(n) ? { v:'base in', b:'layer in', a:'amount in' }[ip.dataset.p] : n.type === 'out' ? (ip.dataset.p === 'v' ? 'picture' : 'sound') : isFx(n) ? (ip.dataset.p === 'v' ? 'picture in' : 'amount in') : PN[ip.dataset.p];
+    const pname = isMix(n) ? { a:'A in', b:'B in', v:'crossfade in' }[ip.dataset.p] : isCam(n) ? 'picture in' : isBlend(n) ? { v:'base in', b:'layer in', a:'amount in' }[ip.dataset.p] : n.type === 'out' ? (ip.dataset.p === 'v' ? 'picture' : 'sound') : isFx(n) ? (ip.dataset.p === 'v' ? 'picture in' : 'amount in') : PN[ip.dataset.p];
     wireDrag.ok = !w; tip.className = w ? 'no' : 'ok'; ip.classList.toggle('no', !!w);
     tip.textContent = (w ? '✕ ' : '→ ') + nm(to) + ' · ' + pname + (w === 'already wired' ? ' (already)' : '');
   }
@@ -8139,7 +8184,7 @@ void main(){
   $('nmnew').onchange = () => {
     const v = $('nmnew').value; $('nmnew').value = ''; if (!v) return;
     const selN = sel && sel.n && node(sel.n);
-    const [x, y] = spot(), n = v.startsWith('af:') ? { id:uid(), type:'afx', x, y, p:{ afx:v.slice(3), amount:v.startsWith('af:pre:') ? 1 : { freeze:0, pan:0.5, filter:0.5, pitch:1 }[v.slice(3)] ?? 0.6 } } : v === 'sslit' ? { id:uid(), type:'sslit', x, y, p:{ amount:1, secs:2, slit:0, dir:'down' } } : v === 'gate' ? { id:uid(), type:'gate', x, y, p:{ th:0.3, fade:0.03, hold:0.15, mode:'hold' } } : v === 'face' || v === 'hand' ? { id:uid(), type:v, x, y, p:{ band:CDEF[v], sens:1 } } : v === 'value' ? { id:uid(), type:'value', x, y, p:{ value:0.5 } } : v === 'tone' ? { id:uid(), type:'tone', x, y, p:{ tone:'bass' } } : v === 'cam' ? { id:uid(), type:'cam', x, y, p:{ facing:'user', mirror:true } } : v === 'mic' ? { id:uid(), type:'mic', x, y, p:{} } : { id:uid(), type:'fx', x, y, p:{ fx:v, ...(v === 'blend' ? { mode:'screen' } : {}), ...(v === 'loop' ? { in:0, out:0.25 } : {}), amount:v.startsWith('dx:') || v === 'text' || v === 'slit' || v === 'blend' ? 1 : 0.6, ...(v === 'text' ? { text:'your text', outline:true } : {}) } };
+    const [x, y] = spot(), n = v.startsWith('af:') ? { id:uid(), type:'afx', x, y, p:{ afx:v.slice(3), amount:v.startsWith('af:pre:') ? 1 : { freeze:0, pan:0.5, filter:0.5, pitch:1 }[v.slice(3)] ?? 0.6 } } : v === 'mix' ? { id:uid(), type:'mix', x, y, p:{ x:0.5, duck:0, rel:0.4 } } : v === 'sslit' ? { id:uid(), type:'sslit', x, y, p:{ amount:1, secs:2, slit:0, dir:'down' } } : v === 'gate' ? { id:uid(), type:'gate', x, y, p:{ th:0.3, fade:0.03, hold:0.15, mode:'hold' } } : v === 'face' || v === 'hand' ? { id:uid(), type:v, x, y, p:{ band:CDEF[v], sens:1 } } : v === 'value' ? { id:uid(), type:'value', x, y, p:{ value:0.5 } } : v === 'tone' ? { id:uid(), type:'tone', x, y, p:{ tone:'bass' } } : v === 'cam' ? { id:uid(), type:'cam', x, y, p:{ facing:'user', mirror:true } } : v === 'mic' ? { id:uid(), type:'mic', x, y, p:{} } : { id:uid(), type:'fx', x, y, p:{ fx:v, ...(v === 'blend' ? { mode:'screen' } : {}), ...(v === 'loop' ? { in:0, out:0.25 } : {}), amount:v.startsWith('dx:') || v === 'text' || v === 'slit' || v === 'blend' ? 1 : 0.6, ...(v === 'text' ? { text:'your text', outline:true } : {}) } };
     G.nodes.push(n); sel = { n:n.id }; if (playing && v === 'tone') nodeAudio(n);
     if (v === 'cam') {                                    // straight on to the Output, unless something is already there
       camUp(); if (!linksTo('out', 'v').length) connect(n.id, 'v', 'out', 'v'); after();
@@ -8157,7 +8202,7 @@ void main(){
       if (s2) { n.x = s2.x + 170; n.y = s2.y; connect(s2.id, 'a', n.id, 'a'); G.links = G.links.filter(l => !(l.from === s2.id && l.to === 'out' && l.tp === 'a')); connect(n.id, 'a', 'out', 'a'); }
       if (playing) nodeAudio(n);
       after(); sel = { n:n.id }; draw();
-      hint(isAfx(n) ? (s2 ? 'The ' + AFX[n.p.afx][1] + ' is between ' + nm(s2.id) + ' and the Output.' : 'Wire a sound into its sound in and its sound out to the Output.') : isSS(n) ? (s2 ? 'The sound slit-scan is between ' + nm(s2.id) + ' and the Output.' : 'Wire a sound into its sound in and its sound out to the Output.') : s2 ? 'The gate is between ' + nm(s2.id) + ' and the Output. Wire a face, hand or sound into its gate in.' : 'Wire a sound into the gate\'s sound in, its sound out to the Output, and something into its gate in.', true);
+      hint(isMix(n) ? (s2 ? nm(s2.id) + ' is the mix\'s A. Wire a second sound into its B in.' : 'Wire one sound into A in, another into B in, and its sound out to the Output.') : isAfx(n) ? (s2 ? 'The ' + AFX[n.p.afx][1] + ' is between ' + nm(s2.id) + ' and the Output.' : 'Wire a sound into its sound in and its sound out to the Output.') : isSS(n) ? (s2 ? 'The sound slit-scan is between ' + nm(s2.id) + ' and the Output.' : 'Wire a sound into its sound in and its sound out to the Output.') : s2 ? 'The gate is between ' + nm(s2.id) + ' and the Output. Wire a face, hand or sound into its gate in.' : 'Wire a sound into the gate\'s sound in, its sound out to the Output, and something into its gate in.', true);
       return;
     }
     if (isVal(n)) {                                       // straight into the selected effect's amount in

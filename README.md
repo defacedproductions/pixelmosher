@@ -111,6 +111,11 @@ stretches time. Select a sound node first and it's wired in after it for you.
 another and it becomes that effect in place, keeping its wires, amount and keyframes (handy for trying looks quickly).
 Text, blend and loop nodes keep what they are.
 
+**🎚 Mix** (**＋ Node → mix**) takes two sounds, **A in** and **B in**, and sends one out. **crossfade** slides from all A
+to all B (equal power; all A / half / all B buttons; keyframe it, or wire a value, face, hand or a sound's bass into its
+**crossfade in**). **duck A under B** makes A dip whenever B is loud (music under a voice), with a **release** for how
+fast it comes back. The node's meter shows the balance and the ducking. Added with a sound selected, that sound becomes A.
+
 **Sound effect nodes** (**＋ Node → sound effects**): 🔁 stutter, 🧊 freeze, 🦷 crunch, 📼 tape slow, 🎚 pitch (± 12 semitones,
 the amount bends towards it), ⛪ reverb, 🔂 delay (time, feedback), 🌊 chorus, 🎛 filter (low pass, high pass or band pass, with
 resonance; the amount sweeps the cutoff) and ↔️ pan. Each has a **sound in**, a **sound out** and an **amount in**: wire a face,
