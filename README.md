@@ -107,6 +107,12 @@ frames for long spans so it stays light on the phone.
 lows last), so a matching pair lets you hear what you see. **depth** (and its **amount in**: a face, hand, sound or motion)
 stretches time. Select a sound node first and it's wired in after it for you.
 
+**🎲 Randomise** (bottom left of the graph) rolls a new graph from your clips: the picture on the Output gets a gentle
+mosh, one to three effects at moderate amounts, maybe a blend with another clip, a slit-scan or a look; the sound gets one or
+two effects or a preset, wet enough to hear but dry enough to follow, maybe mixed with another sound. Some amounts follow
+the sound's bass or beats, some get keyframes. Your clips and their settings stay; the other nodes are replaced. Roll as
+often as you like; **↶** steps back through earlier rolls to what you had.
+
 **Duplicating.** Select any node (not the Output) and tap **⧉ Duplicate**: a copy appears just below it with the same
 settings, keyframes and input wires; wire its output where you want it. A duplicated clip plays on its own, so it can loop
 or mosh a different part of the same video.
