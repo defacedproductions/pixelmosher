@@ -402,6 +402,15 @@ video when another with sound starts); the timeline follows the sound, and the p
 
 ## Writing prompts
 
+**🎬 Short film prompts** (its own card on the start screen, or *Kind → short films*) builds a brief for a short you
+can actually shoot. **Format** (micro short, festival short, one-take, silent, screenlife, mockumentary, found footage,
+vertical, 48-hour challenge and more), **Runtime** to match, and a **Genre**; then, up to *Detail*, creative lines: premise,
+lead, physical trait, key prop, how it opens, how it ends, the turn, a visual motif, tone, theme, words to use and a writing
+time (about 9 minutes a page). Below a red line come the **⛓ Restrictions**, as many as the *Restrictions* setting (none,
+one, some, strict, all of them): budget, cast, locations, camera, sound, structure, when it happens, and a house rule.
+Restrictions that contradict each other (a single take with a 12-shot limit, one room with golden-hour exteriors, one
+actor with an ensemble) are rerolled. Lock, reroll, Back, Copy and the timer work as usual.
+
 **Writing prompts** on the start screen: press **🎲 Randomise** for a writing brief.
 
 - Always: **form** (short story, flash fiction, micro story, monologue, one-scene script, radio play, sonnet, villanelle,

@@ -230,6 +230,8 @@
     border:1px solid var(--line); border-radius:20px; padding:10px 12px; background:linear-gradient(180deg,#17171e,#111116); }
   .wpl { display:flex; align-items:flex-start; gap:8px; padding:8px 2px; border-bottom:1px solid rgba(255,255,255,.05); }
   .wpl:last-child { border-bottom:none; }
+  .wph { margin:10px 2px 0; padding:6px 0 2px; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:#ff6b6b; border-top:1px dashed rgba(255,107,107,.35); }
+  .wpl.rs .k { color:#ff8a8a; } #wprow label[hidden] { display:none; }
   .wpl .k { flex:none; width:86px; color:var(--acc); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; padding-top:3px; }
   .wpl .v { flex:1; min-width:0; color:var(--fg); font-size:14.5px; line-height:1.45; }
   .wpl.core .v { font-size:16px; }
@@ -505,10 +507,11 @@
     <button id="vsgo" class="card tool" data-cat="vid"><i>🎞</i><b>Video stacker</b><span>Layer your own videos with blends and a finish, then render.</span></button>
     <button id="nlego" class="card tool" data-cat="vid"><i>🎬</i><b>Editor</b><span>Put your clips, photos and sounds together on a timeline.</span></button>
     <button id="wpgo" class="card tool" data-cat="txt"><i>🎲</i><b>Writing prompts</b><span>A random writing brief: form, length, genre and twists.</span></button>
+    <button id="sfgo" class="card tool" data-cat="txt"><i>🎬</i><b>Short film prompts</b><span>A brief for a short you can actually shoot: format, premise, shots and hard limits.</span></button>
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 116 · wildness</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 117 · short film prompts</p>
 </div>
 
 
@@ -585,8 +588,9 @@
   <h2>writing prompts</h2>
   <div id="wprow">
     <label>Detail <select id="wpdet"><option value="2">light</option><option value="4">medium</option><option value="6">rich</option><option value="12">everything</option></select></label>
-    <label>Kind <select id="wpkind"><option value="any">anything</option><option value="prose">prose</option><option value="poem">poems</option><option value="script">scripts</option><option value="odd">odd forms</option></select></label>
+    <label>Kind <select id="wpkind"><option value="any">anything</option><option value="prose">prose</option><option value="poem">poems</option><option value="script">scripts</option><option value="odd">odd forms</option><option value="film">🎬 short films</option></select></label>
     <label title="Fits genre: characters come from the genre's cast. Random: from every cast and the general pool">Cast <select id="wpcast"><option value="fit">fits genre</option><option value="any">random</option></select></label>
+    <label id="wpsl" title="How many production restrictions: budget, cast, locations, camera, sound, structure, timing, house rules" hidden>Restrictions <select id="wpstrict"><option value="0">none</option><option value="1">one</option><option value="3">some</option><option value="5">strict</option><option value="8">all of them</option></select></label>
   </div>
   <div id="wpcard"></div>
   <div class="row"><button id="wprand">🎲 Randomise</button></div>
@@ -4950,13 +4954,149 @@ const LINES = [
   { k:'words', t:'Use words', g:() => words3() },
   { k:'time', t:'Time limit', g:(st, P) => timeFor(P.len, P.form) },
 ];
+// ---------- 🎬 short film mode: its own lines, built to be written AND shot ----------
+// Creative lines (how many = Detail) and restriction lines (how many = Restrictions) are rolled separately.
+const FILM_FORMATS = [
+  ['micro short', ['1 page (1 minute)', '90 seconds', '2 pages (2 minutes)']],
+  ['short short', ['3 pages', '4 pages', '5 pages']],
+  ['festival short', ['8 pages', '10 pages', '12 pages', '15 pages']],
+  ['proof-of-concept short (one scene from a feature that doesn’t exist)', ['5 pages', '8 pages', '10 pages']],
+  ['one-take short (a single continuous shot)', ['3 pages', '5 pages', '7 pages']],
+  ['silent short (no spoken words)', ['3 pages', '5 pages', '8 pages']],
+  ['chamber short (talk-driven, one tight space)', ['6 pages', '8 pages', '10 pages']],
+  ['vertical short for phones (9:16)', ['1 minute', '2 minutes', '3 minutes']],
+  ['48-hour challenge short', ['4 pages', '5 pages', '7 pages']],
+  ['anthology segment', ['8 pages', '10 pages', '12 pages']],
+  ['mockumentary short', ['4 pages', '6 pages', '8 pages']],
+  ['found-footage short', ['3 pages', '5 pages', '7 pages']],
+  ['music-led short (cut to one track, almost no dialogue)', ['3 minutes', '4 minutes']],
+  ['two-hander short', ['5 pages', '7 pages', '10 pages']],
+  ['screenlife short (all on a computer or phone screen)', ['3 pages', '5 pages', '8 pages']],
+  ['animated short', ['2 pages', '4 pages', '6 pages']],
+  ['experimental short', ['2 pages', '3 pages', '5 pages']],
+  ['sketch-comedy short', ['2 pages', '3 pages', '4 pages']],
+  ['documentary-style drama (scripted, shot like it isn’t)', ['5 pages', '8 pages']],
+  ['ad for something that shouldn’t exist', ['1 page (60 seconds)', '30 seconds']],
+];
+const FILM_GENRES = ['drama', 'comedy', 'dark comedy', 'horror', 'folk horror', 'cosmic horror', 'psychological horror', 'body horror',
+  'thriller', 'science fiction', 'cyberpunk', 'post-apocalyptic', 'dystopian', 'fantasy', 'urban fantasy', 'fairy tale retold',
+  'magical realism', 'crime', 'noir', 'heist', 'romance', 'romantic comedy', 'western', 'weird western', 'coming of age',
+  'slice of life', 'absurdist', 'surreal', 'satire', 'tragedy', 'tragicomedy', 'survival', 'ghost story', 'gothic', 'mystery',
+  'revenge', 'road movie', 'creature feature', 'period drama', 'war', 'sports drama', 'family drama', 'musical', 'mockumentary', 'workplace drama'];
+const FILM_CAST = { 'psychological horror':'horror', 'body horror':'horror', tragicomedy:'comedy', 'dark comedy':'comedy', mystery:'cosy mystery',
+  revenge:'thriller', 'road movie':'survival', 'creature feature':'horror', 'period drama':'historical', war:'historical', 'family drama':'literary', musical:'romantic comedy' };
+const PREMISES = [
+  'someone has one night to return something they stole', 'two strangers realise they’ve been dreaming about each other',
+  'a family dinner where everyone knows a secret except the host', 'a job interview that slowly becomes a confession',
+  'the last customer won’t leave before closing', 'a phone keeps ringing in an empty house', 'a kid hides a wounded animal from their parents',
+  'a break-up conversation that keeps getting interrupted', 'someone tries to say goodbye to a place before it’s demolished',
+  'a wrong number becomes the most important call of someone’s life', 'a driving lesson with very high stakes',
+  'two people stuck waiting for news in the same corridor', 'someone wakes up with a stranger’s memories', 'a ransom drop goes politely wrong',
+  'a ghost tries to get their family to notice one thing', 'a robot is being decommissioned and asks for one last request',
+  'two exes must share a car to a funeral', 'a magician’s trick works for real, once', 'a lie told at a party grows out of control',
+  'someone answers a personal ad from 1974', 'a night-shift worker finds something on the CCTV that only they can see',
+  'a wedding speech goes off script', 'a child plans the perfect birthday for a parent who forgot theirs', 'a hitchhiker knows too much about the driver',
+  'the power goes out and the neighbours meet for the first time', 'a time traveller only gets five minutes', 'someone is trying to win a bet without anyone noticing',
+  'a cleaner finds the boss’s resignation letter', 'an old couple re-enact their first date', 'the town’s best liar is forced to tell the truth for a day',
+  'a busker plays the song that ruins someone’s day', 'a delivery arrives for someone who died last week', 'two kids dig to the other side of the world',
+  'someone keeps losing the same minute', 'a support-group meeting where one member is not what they claim', 'a lift breaks down with a burglar and the person he burgled',
+  'a stand-up comic bombs, and it changes everything', 'a missing pet poster with a face that isn’t a pet', 'a dentist’s appointment turns into a hostage negotiation',
+  'the world is ending at 9pm and someone still has to finish their shift', 'an influencer films the wrong moment', 'a grandparent teaches the wrong lesson on purpose',
+  'a door that only opens when nobody is looking', 'a scarecrow wants out of the field', 'a stranger asks to borrow your name for one day'];
+const HOOKS = ['opens on a close-up of hands doing something we don’t understand yet', 'opens mid-argument', 'opens with a scream that turns out to be laughter',
+  'opens on a wide, empty landscape and one tiny figure', 'opens in total darkness with only sound', 'opens with a character looking straight into the lens',
+  'opens with the ending, then rewinds', 'opens on an object, then pulls back to reveal where it is', 'opens with a title card that lies',
+  'opens with someone running, and we don’t know from what', 'opens on a phone screen', 'opens with a body, a cake or a suitcase on the floor',
+  'opens with a reflection, not the real thing', 'opens on a sound we can’t place', 'opens in the middle of a dance', 'opens on a sign that says something wrong'];
+const FINALS = ['ends on a held shot of an empty space a character just left', 'ends on a look between two people, no words', 'ends with a cut to black mid-sentence',
+  'ends on the same image it opened with, now meaning something else', 'ends with a character finally saying the line they avoided all film',
+  'ends with the camera pulling away, higher and higher', 'ends on a sound off-screen we never explain', 'ends with someone laughing alone',
+  'ends with a door: opening or closing, your choice', 'ends with the object from the start in someone else’s hands', 'ends on a freeze frame',
+  'ends with the protagonist walking toward the camera, out of focus', 'ends with a text message we read over their shoulder', 'ends on a tiny act of kindness',
+  'ends with the villain getting away with it', 'ends with the lights going on, or off', 'ends at dawn'];
+const TURNS = ['the person helping them is the cause of the problem', 'it was a rehearsal all along', 'the victim planned it', 'they were never alone',
+  'the stakes were imaginary, but the damage is real', 'the quiet one makes the decision', 'it’s been happening every year', 'the audience has been lied to by the camera',
+  'the person they’re looking for is the one asking', 'they get what they wanted and it ruins them', 'the threat was trying to warn them',
+  'nobody is who they said, but nobody minds', 'something small and human: someone apologises', 'there is no twist; play it straight and let it hurt'];
+const MOTIFS = ['water: drips, puddles, rain on glass', 'red objects in every scene', 'mirrors and reflections', 'clocks that are all wrong',
+  'hands: what they hold and what they won’t', 'doorways and thresholds', 'food that nobody eats', 'birds, seen or heard', 'flickering lights',
+  'things that are broken and still used', 'empty chairs', 'screens: phones, TVs, windows', 'shoes', 'smoke and steam', 'repetition: the same gesture three times',
+  'the colour yellow', 'masks, literal or not', 'stairs', 'keys and locks', 'cigarettes that never get lit'];
+// restrictions, each its own line: budget, cast, locations, camera, sound, structure, time, production
+const R_CAST = ['one actor only', 'two actors only', 'three speaking parts at most', 'one actor and a voice on the phone', 'one on-screen actor and a narrator',
+  'four actors, nobody gets more than ten lines', 'a child and an adult', 'an ensemble of five or more', 'one character is played by a non-actor you know',
+  'one character is an animal', 'one character is only ever heard, never seen', 'everyone is over sixty', 'every character is the same person at different ages',
+  'one character is a puppet or a toy', 'the lead never speaks'];
+const R_LOC = ['one room', 'one location, interior', 'one location, exterior', 'two locations', 'three locations at most', 'inside a moving car', 'your own home, as it is',
+  'a public place you can shoot in without permits', 'all outdoors', 'a kitchen', 'a bathroom', 'a stairwell', 'a park bench', 'a rooftop', 'a corridor',
+  'somewhere with water: a bath, a beach, a puddle', 'a shop after hours (ask nicely)', 'a bus or train you ride for real'];
+const R_CAM = ['locked-off shots only: the camera never moves', 'handheld throughout', 'a single continuous take', 'no close-ups', 'close-ups only', 'no more than 12 shots',
+  'every shot under three seconds', 'every shot at least twenty seconds long', 'point of view only: we are the character', 'shot on a phone', 'vertical frame (9:16)',
+  'never show anyone’s full face', 'everything from below waist height', 'all shots through windows, doorways or frames', 'black and white',
+  'one colour must appear in every frame', 'no camera moves except one, at the climax', 'symmetrical framing, every shot', 'the camera is a character',
+  'shoot it as security-camera footage', 'every shot is a mirror image of another shot'];
+const R_SND = ['no dialogue at all', 'ten lines of dialogue at most', 'only one character speaks', 'voiceover only, no lip-sync', 'every line of dialogue is a question',
+  'no music, only real sounds', 'one song, played in full', 'the most important line is said off-screen', 'subtext only: nobody says what they mean',
+  'a phone call we only hear one side of', 'total silence for the last thirty seconds', 'dialogue in a language most viewers won’t know, story still clear',
+  'one sound repeats every scene and means something new each time', 'whispers only', 'someone hums the same tune throughout', 'no sound effects you didn’t record yourself'];
+const R_STRUCT = ['three acts in miniature, each a single scene', 'told backwards', 'a loop: the last shot leads into the first', 'cold open, title card, then the story',
+  'chapters with title cards', 'two timelines cut together', 'starts at the climax', 'real time: screen time equals story time', 'the same scene three times, changing each time',
+  'a countdown from ten', 'split screen throughout', 'the inciting incident happens before page 1', 'a flash-forward in the first minute', 'no scene longer than one page',
+  'one scene, one location, no time jumps', 'structured as a recipe, a list or instructions'];
+const R_TIME = ['day exteriors only', 'all at night', 'golden hour only (plan it!)', 'dawn, ending at sunrise', 'in the rain (or fake it with a hose)', 'during a meal',
+  'over one hour of a single day', 'across one year, one scene per season', 'on a birthday', 'during a power cut', 'on the hottest day of the year', 'on the last day of something'];
+const R_BUD = ['zero budget: only what you already own', '£50 / $50', '£200 / $250, mostly on food for the crew', '£1,000 / $1,250', 'one practical effect allowed, no CGI',
+  'no visual effects at all', 'a one-day shoot', 'one night of shooting', 'a crew of three, including you', 'props and costumes from a charity shop',
+  'one camera, one lens', 'natural light only', 'shot in a weekend, edited in a week', 'one location you can get for free, the rest must fit around it'];
+const R_RULE = ['no guns, no blood', 'nobody dies', 'someone must eat on screen', 'the title appears inside the world, not as text', 'a character breaks the fourth wall once',
+  'the antagonist is never seen', 'nothing supernatural, but it should feel like it', 'no phones in the story', 'every scene ends with a cut on movement',
+  'no flashbacks', 'no voiceover', 'a prop from the first scene must pay off in the last', 'one scene in complete darkness', 'a dance, however small',
+  'no swearing', 'the weather changes the plot', 'the same line of dialogue opens and closes the film', 'a character lies to the camera'];
+const FILM_LINES = [
+  { k:'fform', t:'Format', core:true, g:() => pick(FILM_FORMATS)[0] },
+  { k:'flen', t:'Runtime', core:true, g:(st, P) => pick((FILM_FORMATS.find(f => f[0] === P.fform) || FILM_FORMATS[1])[1]) },
+  { k:'fgenre', t:'Genre', core:true, g:() => pick(FILM_GENRES) },
+  { k:'premise', t:'Premise', g:() => pick(PREMISES) },
+  { k:'who', t:'Lead', g:(st, P) => charFor(FILM_CAST[P.fgenre] || P.fgenre) },
+  { k:'look', t:'Physical trait', g:() => pick(TRAITS) },
+  { k:'obj', t:'Key prop', g:() => pick(OBJECTS) },
+  { k:'hook', t:'Opens', g:() => pick(HOOKS).replace(/^opens /, '') },
+  { k:'final', t:'Ends', g:() => pick(FINALS).replace(/^ends /, '') },
+  { k:'turn', t:'The turn', g:() => pick(TURNS) },
+  { k:'motif', t:'Visual motif', g:() => pick(MOTIFS) },
+  { k:'tone', t:'Tone', g:() => pick(TONES) },
+  { k:'theme', t:'Theme', g:() => pick(THEMES) },
+  { k:'words', t:'Use words', g:() => words3() },
+  { k:'ftime', t:'Writing time', g:(st, P) => { const n = parseFloat(P.flen) || 3, min = /minute|second/.test(P.flen) && !/page/.test(P.flen); let t = (min ? Math.max(1, n * (/second/.test(P.flen) ? 1 / 60 : 1)) : n) * 9 * (0.85 + Math.random() * 0.4); t = Math.max(10, t); t = t < 60 ? Math.round(t / 5) * 5 : Math.round(t / 10) * 10; return t >= 60 ? `${t} minutes (${Math.floor(t / 60)} h${t % 60 ? ' ' + (t % 60) : ''})` : `${t} minutes`; } },
+  { k:'rbud', t:'Budget', r:true, g:() => pick(R_BUD) },
+  { k:'rcast', t:'Cast', r:true, g:() => pick(R_CAST) },
+  { k:'rloc', t:'Locations', r:true, g:() => pick(R_LOC) },
+  { k:'rcam', t:'Camera', r:true, g:() => pick(R_CAM) },
+  { k:'rsnd', t:'Sound', r:true, g:() => pick(R_SND) },
+  { k:'rstruct', t:'Structure', r:true, g:() => pick(R_STRUCT) },
+  { k:'rtime', t:'When', r:true, g:() => pick(R_TIME) },
+  { k:'rrule', t:'House rule', r:true, g:() => pick(R_RULE) },
+];
+// restrictions that can't both be true
+const CLASH = [[/no dialogue at all|voiceover only|whispers only/, /lead never speaks|only one character speaks/], [/single continuous take/, /no more than 12 shots|every shot under three|told backwards|split screen|two timelines|chapters/],
+  [/one actor only/, /a child and an adult|ensemble|four actors|two actors/], [/one room|a kitchen|a bathroom|a corridor|a stairwell/, /all outdoors|day exteriors|golden hour|dawn|rain/]];
+const filmOk = P => !CLASH.some(([a, b]) => Object.keys(P).some(k => /^r/.test(k) && a.test(P[k] || '')) && Object.keys(P).some(k => /^r/.test(k) && b.test(P[k] || '')))
+  && !(/silent/.test(P.fform || '') && /dialogue in a language|subtext only|every line|ten lines|phone call/.test(P.rsnd || ''))
+  && !(/one-take/.test(P.fform || '') && /no more than 12|under three|told backwards|split|two timelines|chapters|same scene three/.test((P.rcam || '') + (P.rstruct || '')));
 const WPK = 'pixelmosher.wp';
-let st = { det:'4', kind:'any', cast:'fit', locks:{}, cur:null };
+let st = { det:'4', kind:'any', cast:'fit', strict:'3', locks:{}, cur:null };
+const film = () => st.kind === 'film', lines = () => film() ? FILM_LINES : LINES;
 try { Object.assign(st, JSON.parse(localStorage.getItem(WPK) || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem(WPK, JSON.stringify(st)); } catch (e) {} };
 let hist = [];
 // which extras show: locked extras always, then fill up to Detail in random order
 function extras(P) {
+  if (film()) {   // creative lines up to Detail, restriction lines up to Restrictions, locked ones always
+    const part = (ls, n) => { const lk = ls.filter(l => st.locks[l.k] && P[l.k] != null).map(l => l.k), rest = ls.map(l => l.k).filter(k => !lk.includes(k)).sort(() => Math.random() - .5); return [...lk, ...rest].slice(0, Math.max(n, lk.length)); };
+    const out = [...part(FILM_LINES.filter(l => !l.core && !l.r), +st.det), ...part(FILM_LINES.filter(l => l.r), +st.strict)];
+    if (out.includes('look') && !out.includes('who')) out[out.indexOf('look')] = 'who';
+    return out;
+  }
   const ex = LINES.filter(l => !l.core);
   const lockd = ex.filter(l => st.locks[l.k] && P[l.k] != null).map(l => l.k);
   const rest = ex.map(l => l.k).filter(k => !lockd.includes(k)).sort(() => Math.random() - .5);
@@ -4966,11 +5106,20 @@ function extras(P) {
   return out;
 }
 function roll(only) {
-  const old = st.cur || { P:{}, show:[] }, P = { ...old.P };
+  const old = st.cur && !!st.cur.film === film() ? st.cur : { P:{}, show:[] }, P = { ...old.P };
   const fresh = [];
-  for (const l of LINES) {
-    if (only ? l.k !== only : st.locks[l.k] && P[l.k] != null) continue;
-    P[l.k] = l.g(st, P); fresh.push(l.k);
+  for (let tries = 0; tries < 30; tries++) {   // in film mode, reroll restrictions that contradict each other
+    for (const l of lines()) {
+      if (only ? l.k !== only : st.locks[l.k] && P[l.k] != null) continue;
+      if (tries && !(l.r || l.k === only)) continue;
+      P[l.k] = l.g(st, P); if (!fresh.includes(l.k)) fresh.push(l.k);
+    }
+    if (!film() || filmOk(P)) break;
+  }
+  if (film()) {
+    if (only === 'fgenre' && !st.locks.who && P.who != null) { P.who = charFor(FILM_CAST[P.fgenre] || P.fgenre); fresh.push('who'); }
+    if (fresh.includes('fform') && !fresh.includes('flen')) { const f = FILM_FORMATS.find(f => f[0] === P.fform); if (f && !f[1].includes(P.flen)) { P.flen = pick(f[1]); fresh.push('flen'); } }
+    if (fresh.includes('flen') && !fresh.includes('ftime') && !st.locks.ftime && P.ftime != null) { P.ftime = FILM_LINES.find(l => l.k === 'ftime').g(st, P); fresh.push('ftime'); }
   }
   // a new form needs a length that fits it (unless the length is locked and still fits)
   // a new genre brings a character from its cast (unless the character is locked)
@@ -4982,17 +5131,19 @@ function roll(only) {
   // a new length gets a time limit to match (unless the time is locked)
   if (fresh.includes('len') && !fresh.includes('time') && !st.locks.time && P.time != null) { P.time = timeFor(P.len, P.form); fresh.push('time'); }
   let show = only ? old.show : extras(P);
-  if (only && !show.includes(only) && !LINES.find(l => l.k === only).core) show = [...show, only];
+  if (only && !show.includes(only) && !lines().find(l => l.k === only).core) show = [...show, only];
   if (st.cur && !only) { hist.push(st.cur); if (hist.length > 30) hist.shift(); }
-  st.cur = { P, show }; save(); draw(fresh);
+  st.cur = { P, show, film:film() }; save(); draw(fresh);
 }
 function draw(fresh = []) {
   const c = $('wpcard'); c.innerHTML = '';
   const { P, show } = st.cur;
-  const order = LINES.filter(l => l.core || show.includes(l.k));
+  const order = lines().filter(l => l.core || show.includes(l.k));
+  let hdr = false;
   for (const l of order) {
+    if (l.r && !hdr) { hdr = true; const h = document.createElement('div'); h.className = 'wph'; h.textContent = '⛓ Restrictions'; c.appendChild(h); }
     const row = document.createElement('div');
-    row.className = 'wpl' + (l.core ? ' core' : '') + (st.locks[l.k] ? ' locked' : '') + (fresh.includes(l.k) ? ' fresh' : '');
+    row.className = 'wpl' + (l.core ? ' core' : '') + (l.r ? ' rs' : '') + (st.locks[l.k] ? ' locked' : '') + (fresh.includes(l.k) ? ' fresh' : '');
     row.innerHTML = `<span class="k">${l.t}</span><span class="v"></span><button class="rr" title="Reroll this line">↻</button><button class="lk${st.locks[l.k] ? ' on' : ''}" title="Keep this line when you randomise">${st.locks[l.k] ? '🔒' : '🔓'}</button>`;
     row.querySelector('.v').textContent = P[l.k];
     row.querySelector('.rr').onclick = () => roll(l.k);
@@ -5000,10 +5151,10 @@ function draw(fresh = []) {
     c.appendChild(row);
   }
   $('wpback').disabled = !hist.length;
-  const t = P.time && show.includes('time') ? parseInt(P.time) : 0;
+  const tk = film() ? 'ftime' : 'time', t = P[tk] && show.includes(tk) ? parseInt(P[tk]) : 0;
   if (!tmr) $('wptimer').textContent = t ? `⏱ ${t} min` : '⏱ Timer';
 }
-const asText = () => { const { P, show } = st.cur; return LINES.filter(l => l.core || show.includes(l.k)).map(l => `${l.t}: ${P[l.k]}`).join('\n'); };
+const asText = () => { const { P, show } = st.cur, ls = lines().filter(l => l.core || show.includes(l.k)); return ls.filter(l => !l.r).map(l => `${l.t}: ${P[l.k]}`).concat(ls.some(l => l.r) ? ['', 'Restrictions:'] : [], ls.filter(l => l.r).map(l => `- ${l.t}: ${P[l.k]}`)).join('\n'); };
 let tmr = null, tEnd = 0;
 function timerTick() {
   const left = Math.max(0, tEnd - Date.now()), m = Math.floor(left / 60000), sec = Math.floor(left / 1000) % 60;
@@ -5013,25 +5164,30 @@ function timerTick() {
 function stopTimer() { clearInterval(tmr); tmr = null; $('wptimer').classList.remove('on'); if (st.cur) draw(); }
 $('wptimer').onclick = () => {
   if (tmr) { stopTimer(); $('wpmsg').textContent = 'timer stopped'; return; }
-  const { P, show } = st.cur, mins = P.time && show.includes('time') ? parseInt(P.time) : 15;
+  const { P, show } = st.cur, tk = film() ? 'ftime' : 'time', mins = P[tk] && show.includes(tk) ? parseInt(P[tk]) : 15;
   tEnd = Date.now() + mins * 60000; $('wptimer').classList.add('on'); $('wpmsg').textContent = `${mins} minutes, go.`;
   tmr = setInterval(timerTick, 250); timerTick();
 };
 $('wprand').onclick = () => { $('wpmsg').textContent = ''; roll(); };
-$('wpback').onclick = () => { if (!hist.length) return; st.cur = hist.pop(); save(); draw(); };
+$('wpback').onclick = () => { if (!hist.length) return; st.cur = hist.pop(); if (!!st.cur.film !== film()) { st.kind = st.cur.film ? 'film' : 'any'; $('wpkind').value = st.kind; filmUI(); } save(); draw(); };
 $('wpcopy').onclick = async () => {
   try { await navigator.clipboard.writeText(asText()); $('wpmsg').textContent = 'copied'; }
   catch (e) { $('wpmsg').textContent = 'couldn’t copy here'; }
 };
-$('wpdet').onchange = () => { st.det = $('wpdet').value; save(); if (st.cur) { st.cur.show = extras(st.cur.P); for (const k of st.cur.show) if (st.cur.P[k] == null) st.cur.P[k] = LINES.find(l => l.k === k).g(st, st.cur.P); save(); draw(); } };
+const reshow = () => { st.cur.show = extras(st.cur.P); for (const k of st.cur.show) if (st.cur.P[k] == null) st.cur.P[k] = lines().find(l => l.k === k).g(st, st.cur.P); save(); draw(); };
+$('wpdet').onchange = () => { st.det = $('wpdet').value; save(); if (st.cur) reshow(); };
+$('wpstrict').onchange = () => { st.strict = $('wpstrict').value; save(); if (st.cur) reshow(); };
+const filmUI = () => { $('wpsl').hidden = !film(); $('wp').querySelector('h2').textContent = film() ? 'short film prompts' : 'writing prompts'; };
+
 $('wpcast').onchange = () => { st.cast = $('wpcast').value; save(); if (st.cur && !st.locks.who) roll('who'); };
-$('wpkind').onchange = () => { st.kind = $('wpkind').value; save(); if (st.cur && !st.locks.form) roll('form'); };
+$('wpkind').onchange = () => { const was = !!(st.cur && st.cur.film); st.kind = $('wpkind').value; save(); filmUI(); if (was !== film()) { hist = []; st.cur = null; roll(); } else if (st.cur && !st.locks.form) roll('form'); };
 $('wpgo').onclick = () => {
   stopCams(); mode = null;
-  $('wpdet').value = st.det; $('wpkind').value = st.kind; $('wpcast').value = st.cast; $('wpmsg').textContent = '';
-  $('start').classList.add('hide'); $('wp').classList.remove('hide');
-  if (st.cur) draw(); else roll();
+  $('wpdet').value = st.det; $('wpkind').value = st.kind; $('wpcast').value = st.cast; $('wpstrict').value = st.strict; $('wpmsg').textContent = '';
+  $('start').classList.add('hide'); $('wp').classList.remove('hide'); filmUI();
+  if (st.cur && !!st.cur.film === film()) draw(); else roll();
 };
+$('sfgo').onclick = () => { if (!film()) { st.kind = 'film'; st.cur = null; hist = []; save(); } $('wpgo').onclick(); };
 $('wpmenu').onclick = () => { $('wp').classList.add('hide'); $('start').classList.remove('hide'); $('msg').textContent = ''; };
 })();
 
