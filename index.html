@@ -450,6 +450,8 @@
   .port.pulse { animation:nmpulse .9s ease-out; }
   @keyframes nmpulse { 0% { box-shadow:0 0 0 0 #fff, 0 0 0 0 rgba(255,255,255,.9); transform:scale(2); } 100% { box-shadow:0 0 0 2px transparent, 0 0 18px 14px rgba(255,255,255,0); transform:scale(1); } }
   #nmdice { position:absolute; left:8px; bottom:8px; z-index:4; display:flex; gap:6px; } #nmdice [hidden] { display:none; }
+  #nmwl { display:flex; align-items:center; gap:6px; height:30px; padding:0 10px; border-radius:15px; background:rgba(20,20,26,.85); border:1px solid #2a2a33; font-size:11px; color:#ccc; }
+  #nmwl span { min-width:52px; } #nmwl input { width:80px; margin:0; }
   #nmdice button { height:30px; padding:0 12px; border-radius:15px; font-size:12px; background:rgba(20,20,26,.85); }
   #nmfit { position:absolute; right:8px; bottom:8px; z-index:4; height:30px; min-width:52px; padding:0 10px; border-radius:15px; font-size:12px; background:rgba(20,20,26,.85); }
   #nmtip { position:absolute; z-index:5; pointer-events:none; transform:translate(-50%, -100%); padding:5px 10px; border-radius:12px; font-size:12px; white-space:nowrap;
@@ -506,7 +508,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 115 · randomise</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 116 · wildness</p>
 </div>
 
 
@@ -706,7 +708,7 @@
     <select id="nmnew" title="Add a tone or an effect node"><option value="">＋Node</option><option value="tone">∿ test tone</option><optgroup label="live"><option value="cam">📷 camera</option><option value="mic">🎙 microphone</option></optgroup><optgroup label="effects"><option value="slit">⏳ slit-scan</option><option value="sort">▤ pixel sort</option><option value="rgb">🌈 RGB split</option><option value="crunch">▦ video crunch</option><option value="bleed">≋ colour bleed</option><option value="tear">⚡ tear</option><option value="vhs">📼 VHS</option><option value="corrupt">▚ block corrupt</option></optgroup><option value="text">🔤 text</option><option value="blend">◐ blend</option><option value="loop">🔁 loop</option><option value="gate">🚪 sound gate</option><option value="mix">🎚 mix (A/B, ducking)</option><option value="sslit">⏳ sound slit-scan</option><optgroup label="sound effects"><option value="af:stutter">🔁 stutter</option><option value="af:freeze">🧊 freeze</option><option value="af:crunch">🦷 crunch</option><option value="af:tape">📼 tape slow</option><option value="af:pitch">🎚 pitch</option><option value="af:reverb">⛪ reverb</option><option value="af:delay">🔂 delay</option><option value="af:chorus">🌊 chorus</option><option value="af:filter">🎛 filter</option><option value="af:pan">↔️ pan</option></optgroup><optgroup label="sound presets"><option value="af:pre:newsreel">📽 newsreel voice</option><option value="af:pre:garth">🦇 Garth Fader</option><option value="af:pre:phone">📞 telephone</option><option value="af:pre:walkie">📟 walkie-talkie</option><option value="af:pre:am">📻 AM radio</option><option value="af:pre:tape">📼 worn cassette</option><option value="af:pre:slowed">🐌 slowed + reverb</option><option value="af:pre:robot">🤖 robot</option><option value="af:pre:bit">👾 8-bit console</option><option value="af:pre:underwater">🌊 underwater</option><option value="af:pre:wall">🧱 party next door</option><option value="af:pre:cathedral">⛪ cathedral</option><option value="af:pre:stadium">🏟 stadium PA</option><option value="af:pre:dub">🔊 dub echo</option><option value="af:pre:ghost">👻 ghost</option></optgroup><optgroup label="controls"><option value="value">🔢 value</option><option value="face">🙂 face expression (camera)</option><option value="hand">✋ hand (camera)</option></optgroup><optgroup label="looks"><option value="dx:gothic">Southern gothic</option><option value="dx:film">classic film</option><option value="dx:noir">noir</option><option value="dx:dream">dreamy</option><option value="dx:wetplate">wet plate</option><option value="dx:tintype">tintype</option><option value="dx:dag">daguerreotype</option><option value="dx:riso">risograph</option><option value="dx:xerox">photocopy zine</option><option value="dx:bleach">bleach bypass</option></optgroup></select>
     <button id="nmrec" title="Render what the output shows, with its sound">● Render</button>
   </div>
-  <div id="nmg"><div id="nmtip" hidden></div><button id="nmfit" title="Zoom: tap to fit every node on screen, again for 100%">100%</button><div id="nmdice"><button id="nmrand" title="Randomise: a new messed-up graph from your clips (still watchable)">🎲 Randomise</button><button id="nmundo" title="Undo the dice" hidden>↶</button></div><div id="nmworld"><svg id="nmwires" width="1" height="1"></svg></div></div>
+  <div id="nmg"><div id="nmtip" hidden></div><button id="nmfit" title="Zoom: tap to fit every node on screen, again for 100%">100%</button><div id="nmdice"><button id="nmrand" title="Randomise: a new messed-up graph from your clips (still watchable)">🎲 Randomise</button><button id="nmundo" title="Undo the dice" hidden>↶</button><label id="nmwl" title="How wild the dice roll"><span id="nmwv">wild 40%</span><input type="range" id="nmwild" min="0" max="1" step="0.01" value="0.4"></label></div><div id="nmworld"><svg id="nmwires" width="1" height="1"></svg></div></div>
   <div id="nmins"></div>
   <div id="nmpp" hidden></div>
 </div>
@@ -6547,7 +6549,7 @@ function soundSliders(prefix, keys, P, fmt, onChange) {
       const g = await idb('graph', 'readonly', st => st.get('g'));
       if (g) {
         for (const [id, s] of Object.entries(g.srcs || {})) { const b = await idb('blobs', 'readonly', st => st.get(id)); if (b) mkSrc(id, b, s.kind, s.name); }
-        G = { nodes:g.nodes.filter(n => n.type !== 'clip' || SRC[n.src]), links:g.links || [], pan:g.pan || [20, 16], zoom:g.zoom || 1, fps:g.fps || 30, proj:g.proj || null };
+        G = { nodes:g.nodes.filter(n => n.type !== 'clip' || SRC[n.src]), links:g.links || [], pan:g.pan || [20, 16], zoom:g.zoom || 1, fps:g.fps || 30, proj:g.proj || null, wild:g.wild ?? 0.4 };
         dirty = !!g.dirty;
         G.links = G.links.filter(l => node(l.from) && node(l.to));
       }
@@ -7871,6 +7873,7 @@ void main(){
     const src = G.nodes.filter(isSource), pics = src.filter(n => ['video', 'image', 'cam'].includes(kindN(n))), snds = src.filter(n => ['video', 'audio', 'tone', 'mic'].includes(kindN(n)) && n.type !== 'out');
     if (!pics.length && !snds.length) { hint('Add a clip first (＋ Clip): the dice mess up what you give them.', true); return; }
     undoStack.push(JSON.parse(JSON.stringify({ nodes:G.nodes, links:G.links }))); if (undoStack.length > 12) undoStack.shift();
+    const W = c01(G.wild ?? 0.4), lerp = (a, b) => a + (b - a) * W, R_ = (a0, b0, a1, b1) => rnd(lerp(a0, a1), lerp(b0, b1));   // 0 tame … 1 wild
     const nodes = src.map(n => n.type === 'clip' ? n : n), links = [], L = length(), id = () => uid();
     const add = (o) => { nodes.push(o); return o; }, wire = (from, fp, to, tp) => links.push({ from, fp, to, tp });
     const fxN = (fx, amount, extra = {}) => add({ id:id(), type:'fx', x:0, y:0, p:{ fx, amount, ...extra } });
@@ -7885,23 +7888,23 @@ void main(){
     let last = null;
     if (main) {
       // 1. mosh it, gently: its own motion, another clip's, or its sound pushing the pixels
-      const others = pics.filter(n => n !== main), how = pick(['self', 'self', 'other', 'sound', 'none']);
+      const others = pics.filter(n => n !== main), how = chance(lerp(0.45, 0)) ? 'none' : pick(['self', 'self', 'other', 'sound']);
       if (how === 'self') wire(main.id, 'v', main.id, 'v');
       else if (how === 'other' && others.length) wire(pick(others).id, 'v', main.id, 'v');
       else if (how === 'sound' && mainS) { wire(mainS.id, 'a', main.id, 'v'); mainS.p = { ...mainS.p, band:pick(['bass', 'beats', 'all']) }; }
-      if (how !== 'none') { main.p.strength = +rnd(0.35, 1.1).toFixed(2); main.p.bleed = +rnd(0.05, 0.35).toFixed(2); main.p.push = +rnd(0.4, 1.2).toFixed(2); }
+      if (how !== 'none') { main.p.strength = +R_(0.15, 0.6, 0.65, 1.9).toFixed(2); main.p.bleed = +R_(0.02, 0.15, 0.1, 0.65).toFixed(2); main.p.push = +R_(0.2, 0.7, 0.8, 2).toFixed(2); }
       last = main;
       // 2. one to three picture effects, at most one look, amounts kept moderate
-      const pool = ['sort', 'rgb', 'crunch', 'bleed', 'tear', 'vhs', 'corrupt'], n = 1 + Math.floor(Math.random() * 2.6), used = new Set();
+      const pool = ['sort', 'rgb', 'crunch', 'bleed', 'tear', 'vhs', 'corrupt'], n = 1 + Math.floor(Math.random() * (1 + 4 * W)), used = new Set();
       for (let i = 0; i < n; i++) {
         let fx = pick(pool); if (used.has(fx)) continue; used.add(fx);
-        const f = fxN(fx, +rnd(0.22, 0.55).toFixed(2)); wire(last.id, 'v', f.id, 'v');
-        if (ctlSrc && chance(0.45)) wire(ctlSrc.id, mainS ? 'a' : 'v', f.id, 'a'); else if (chance(0.35)) f.k = { amount:swing(0.1, 0.6) };
+        const f = fxN(fx, +R_(0.1, 0.35, 0.4, 0.85).toFixed(2)); wire(last.id, 'v', f.id, 'v');
+        if (ctlSrc && chance(0.45)) wire(ctlSrc.id, mainS ? 'a' : 'v', f.id, 'a'); else if (chance(0.35)) f.k = { amount:swing(lerp(0.05, 0.3), lerp(0.4, 0.95)) };
         last = f;
       }
-      if (chance(0.18)) { const f = fxN('slit', 1, { secs:+rnd(0.6, 2).toFixed(1), slit:+rnd(0.1, 0.4).toFixed(2), dir:pick(['down', 'right', 'out']) }); f.p.amount = +rnd(0.35, 0.7).toFixed(2); wire(last.id, 'v', f.id, 'v'); last = f; }
-      if (pics.length > 1 && chance(0.4)) {
-        const b = fxN('blend', +rnd(0.25, 0.55).toFixed(2), { mode:pick(['screen', 'overlay', 'soft-light', 'lighten', 'difference', 'multiply']), fit:'fill' });
+      if (chance(lerp(0.05, 0.38))) { const f = fxN('slit', 1, { secs:+rnd(0.6, 2).toFixed(1), slit:+rnd(0.1, 0.4).toFixed(2), dir:pick(['down', 'right', 'out']) }); f.p.amount = +R_(0.2, 0.45, 0.6, 1).toFixed(2); wire(last.id, 'v', f.id, 'v'); last = f; }
+      if (pics.length > 1 && chance(lerp(0.15, 0.75))) {
+        const b = fxN('blend', +R_(0.15, 0.35, 0.45, 0.9).toFixed(2), { mode:pick(['screen', 'overlay', 'soft-light', 'lighten', 'difference', 'multiply']), fit:'fill' });
         wire(last.id, 'v', b.id, 'v'); wire(pick(pics.filter(n => n !== main)).id, 'v', b.id, 'b'); last = b;
       }
       if (chance(0.6)) { const lk = fxN(pick(Object.keys(FX).filter(k => k.startsWith('dx:'))), +rnd(0.45, 0.9).toFixed(2)); wire(last.id, 'v', lk.id, 'v'); last = lk; }
@@ -7911,14 +7914,14 @@ void main(){
       // sound: one or two effects or a preset, wet enough to hear, dry enough to follow
       let s = mainS;
       if (snds.length > 1 && chance(0.35)) { const m = add({ id:id(), type:'mix', x:0, y:0, p:{ x:+rnd(0.2, 0.4).toFixed(2), duck:+rnd(0.3, 0.7).toFixed(2), rel:0.4 } }); wire(s.id, 'a', m.id, 'a'); wire(pick(snds.filter(n => n !== s)).id, 'a', m.id, 'b'); s = m; }
-      const steps = 1 + (chance(0.45) ? 1 : 0);
+      const steps = 1 + (chance(lerp(0.2, 0.8)) ? 1 : 0) + (W > 0.7 && chance(W - 0.4) ? 1 : 0);
       for (let i = 0; i < steps; i++) {
         let t, amt;
-        if (chance(0.45)) { t = 'pre:' + pick(['newsreel', 'phone', 'walkie', 'am', 'tape', 'slowed', 'robot', 'bit', 'underwater', 'dub', 'stadium', 'ghost', 'garth']); amt = rnd(0.45, 0.8); }
-        else { t = pick(['stutter', 'crunch', 'tape', 'pitch', 'reverb', 'delay', 'chorus', 'filter', 'filter', 'pan']); amt = t === 'pitch' ? rnd(0.3, 0.8) : t === 'filter' ? rnd(0.3, 0.6) : t === 'pan' ? rnd(0.2, 0.8) : rnd(0.2, 0.5); }
+        if (chance(0.45)) { t = 'pre:' + pick(['newsreel', 'phone', 'walkie', 'am', 'tape', 'slowed', 'robot', 'bit', 'underwater', 'dub', 'stadium', 'ghost', 'garth', ...(W > 0.5 ? ['cathedral', 'wall'] : [])]); amt = Math.min(1, R_(0.25, 0.6, 0.75, 1)); }
+        else { t = pick(['stutter', 'crunch', 'tape', 'pitch', 'reverb', 'delay', 'chorus', 'filter', 'filter', 'pan', ...(W > 0.6 ? ['freeze', 'stutter', 'crunch'] : [])]); amt = t === 'pitch' ? R_(0.15, 0.5, 0.6, 1) : t === 'filter' ? R_(0.2, 0.45, 0.5, 0.85) : t === 'pan' ? rnd(0.2, 0.8) : t === 'freeze' ? 0.7 : R_(0.08, 0.3, 0.4, 0.85); }
         const a = add({ id:id(), type:'afx', x:0, y:0, p:{ afx:t, amount:+amt.toFixed(2), ...(t === 'pitch' ? { semi:pick([-7, -5, -12, 5, 7]) } : {}) } });
         wire(s.id, 'a', a.id, 'a');
-        if (['stutter', 'crunch', 'tape', 'filter'].includes(t) && chance(0.5)) wire(mainS.id, 'a', a.id, 'v');
+        if (['stutter', 'crunch', 'tape', 'filter', 'freeze'].includes(t) && chance(t === 'freeze' ? 1 : 0.5)) { wire(mainS.id, 'a', a.id, 'v'); if (t === 'freeze') mainS.p = { ...mainS.p, band:'beats' }; }
         else if (chance(0.3)) a.k = { amount:swing(amt * 0.4, Math.min(0.9, amt * 1.3)) };
         s = a;
       }
@@ -7936,6 +7939,8 @@ void main(){
     hint('🎲 ' + G.nodes.filter(n => !isSource(n)).length + ' nodes, rolled. 🎲 again for another, ↶ to go back.', true);
   }
   $('nmrand').onclick = () => randomise();
+  const wildUI = () => { const v = c01(G.wild ?? 0.4); $('nmwild').value = v; $('nmwv').textContent = 'wild ' + Math.round(v * 100) + '%'; fillRange($('nmwild')); };
+  $('nmwild').oninput = () => { G.wild = +$('nmwild').value; wildUI(); save(true); };
   $('nmundo').onclick = () => { const s = undoStack.pop(); if (!s) return; setGraphLight(s.nodes, s.links); fitAll(); if (!undoStack.length) $('nmundo').hidden = true; hint('Back to how it was.', true); };
   function duplicate(n) {
     const c = JSON.parse(JSON.stringify(n)); c.id = uid(); c.x = n.x + 28; c.y = n.y + 28;
@@ -8335,7 +8340,7 @@ void main(){
     $('start').classList.add('hide'); $('nm').classList.remove('hide');
     if (!loaded) { loaded = true; await load(); }
     $('nmfps').value = G.fps || 30;
-    camUp(); if (G.nodes.some(n => n.type === 'mic')) micUp();
+    camUp(); if (G.nodes.some(n => n.type === 'mic')) micUp(); wildUI();
     draw(); hintNow();
     cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
   }
