@@ -416,7 +416,10 @@ stays editable, can be moved up or deleted; scenes can be reordered, duplicated 
 **Read** shows it formatted as a screenplay (title page, numbered scenes, characters in capitals with their age the first
 time they appear) with a page estimate. **⧉ Copy** and **⬇ Save** give Fountain text (a `.fountain` file opens in Highland,
 Fade In, WriterDuet and Final Draft); **🖨 Print / PDF** prints just the script with standard margins. **📚** lists your
-scripts (new, open, duplicate, delete); they're kept in this browser. From a short film prompt, **✍️ Write this script**
+scripts (new, open, duplicate, delete); they're kept in this browser. **💾** (top bar, or *Save this script* / *Back up all* in 📚) saves a
+`.pmscript` file with everything in it (cast details, places, notes, scenes); on iPhone the share sheet opens, choose
+*Save to Files*. **📂 Open from phone** (in 📚) loads it back; a script that's already there is replaced or kept alongside.
+The script list shows whether each one has changed since its last save. From a short film prompt, **✍️ Write this script**
 starts a new script with the premise, genre, lead and the whole prompt in its notes.
 
 ## Writing prompts

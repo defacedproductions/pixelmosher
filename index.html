@@ -570,7 +570,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 118 · script writer</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 119 · save scripts to phone</p>
 </div>
 
 
@@ -687,7 +687,8 @@
 </div>
 
 <div id="sw" class="screen hide">
-  <div id="swtop"><button id="swmenu" title="Menu">☰</button><b id="swname">untitled script</b><button id="swscripts" title="All your scripts">📚</button></div>
+  <div id="swtop"><button id="swmenu" title="Menu">☰</button><b id="swname">untitled script</b><button id="swsave" title="Save this script to your phone (Files)">💾</button><button id="swscripts" title="All your scripts">📚</button></div>
+  <input type="file" id="swopen" accept=".pmscript,.json,application/json,text/plain" hidden>
   <nav id="swtabs"><button data-t="title">Title</button><button data-t="cast">Cast</button><button data-t="places">Places</button><button data-t="scenes">Scenes</button><button data-t="read">Read</button></nav>
   <div id="swbody"></div>
   <p id="swmsg"></p>
@@ -5271,6 +5272,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const blank = () => ({ id:sid(), title:'', author:'', contact:'', logline:'', genre:'', format:'short film', draft:today(), notes:'', cast:[], places:[], scenes:[], upd:Date.now() });
 let S = null, tab = 'title', open = null, comp = { t:'action', who:null }, exp = null, tmr = null;
 const save = () => { S.upd = Date.now(); clearTimeout(tmr); tmr = setTimeout(() => { try { localStorage.setItem(K, JSON.stringify(db)); } catch (e) { msg('couldn’t save: storage full?'); } }, 250); };
+const store = () => { clearTimeout(tmr); try { localStorage.setItem(K, JSON.stringify(db)); } catch (e) {} };
 const saveNow = () => { clearTimeout(tmr); S.upd = Date.now(); try { localStorage.setItem(K, JSON.stringify(db)); } catch (e) {} };
 const msg = t => { q('swmsg').textContent = t; if (t) setTimeout(() => { if (q('swmsg').textContent === t) q('swmsg').textContent = ''; }, 2500); };
 const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k.startsWith('on')) e[k] = v; else if (k === 'cls') e.className = v; else if (v != null && v !== false) e.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c != null) e.append(c); return e; };
@@ -5286,7 +5288,7 @@ const lines = b => b.t === 'action' ? Math.ceil((b.x || ' ').length / 60) + 1 : 
 const pages = (s = S) => Math.max(0.1, s.scenes.reduce((a, sc) => a + 3 + sc.blocks.reduce((b, x) => b + lines(x), 0), 0) / 55);
 const pg = n => n < 1 ? 'under a page' : `~${n.toFixed(1).replace(/\.0$/, '')} pages`;
 const nLines = cid => S.scenes.reduce((a, sc) => a + sc.blocks.filter(b => b.t === 'dia' && b.who === cid).length, 0);
-function useScript(id) { S = db.list[id]; db.cur = id; open = null; exp = null; comp = { t:'action', who:null }; saveNow(); }
+function useScript(id) { S = db.list[id]; db.cur = id; open = null; exp = null; comp = { t:'action', who:null }; store(); }
 function newScript(init) { const s = Object.assign(blank(), init || {}); db.list[s.id] = s; useScript(s.id); return s; }
 function field(label, val, set, o = {}) {
   const inp = o.area ? h('textarea', { rows:o.rows || 2, placeholder:o.ph || '' }) : h('input', { type:'text', placeholder:o.ph || '' });
@@ -5307,7 +5309,7 @@ function drawTitle(b) {
   const fmt = h('select', {}, FORMATS.concat(FORMATS.includes(S.format) ? [] : [S.format]).map(f => h('option', { value:f, selected:f === S.format }, f)));
   fmt.onchange = () => { S.format = fmt.value; save(); };
   b.append(
-    h('p', { cls:'swstat' }, stats()),
+    h('p', { cls:'swstat' }, stats() + (S.saved ? (S.saved >= S.upd ? ' · 💾 saved to phone' : ' · 💾 changed since last save') : '')),
     field('Title', S.title, v => S.title = v, { ph:'What’s it called?', live:() => q('swname').textContent = S.title || 'untitled script' }),
     field('Written by', S.author, v => S.author = v, { ph:'Your name' }),
     field('Logline', S.logline, v => S.logline = v, { area:true, ph:'Who wants what, what’s in the way, and what happens if they fail? One or two sentences.' }),
@@ -5487,11 +5489,42 @@ function drawRead(b) {
       btn('🖨 Print / PDF', () => window.print(), { title:'Print, or choose Save as PDF' })),
     paper);
 }
+// ---------- hard save: a .pmscript file (everything: cast details, places, notes, scenes) to the phone, and back ----------
+const fname = (t, ext) => (t || 'untitled').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + ext;
+async function toPhone(name, text) {
+  const f = new File([text], name, { type:'application/json' });
+  if (navigator.canShare && navigator.canShare({ files:[f] })) {   // iPhone: the share sheet → Save to Files
+    try { await navigator.share({ files:[f] }); return true; } catch (e) { if (e.name === 'AbortError') return false; }
+  }
+  const a = h('a', { href:URL.createObjectURL(f), download:name }); document.body.append(a); a.click(); a.remove(); return true;
+}
+async function hardSave(all) {
+  saveNow(); const was = S.saved; if (!all) S.saved = S.upd;
+  const data = all ? { pmscript:1, scripts:Object.values(db.list) } : { pmscript:1, scripts:[S] };
+  const name = all ? `pixelmosher-scripts-${today()}.pmscript` : fname(S.title, '.pmscript');
+  const ok = await toPhone(name, JSON.stringify(data, null, 1)); if (!ok && !all) S.saved = was; store();
+  if (ok) { msg(`💾 ${name}: choose “Save to Files”`); if (tab === 'scripts' || tab === 'title') draw(); }
+}
+async function openFile(file) {
+  let data; try { data = JSON.parse(await file.text()); } catch (e) { msg('that file isn’t a pixelmosher script'); return; }
+  const list = data && data.pmscript ? data.scripts : data && data.scenes ? [data] : null;
+  if (!list || !list.length) { msg('that file isn’t a pixelmosher script'); return; }
+  let n = 0, last = null;
+  for (const sc of list) {
+    if (!sc || !Array.isArray(sc.scenes)) continue;
+    const s = Object.assign(blank(), sc), ex = db.list[s.id];
+    if (ex) { if (ex.upd === s.upd) { last = ex; continue; } if (!confirm(`“${s.title || 'untitled'}” is already here. Replace it with the copy from the file? (Cancel keeps both.)`)) { s.id = sid(); s.title = (s.title || 'untitled') + ' (from file)'; } }
+    s.saved = s.upd; db.list[s.id] = s; last = s; n++;
+  }
+  if (last) useScript(last.id); store(); tab = 'title'; draw(); msg(n ? `opened ${n} script${n > 1 ? 's' : ''} from the file` : 'already up to date');
+}
 function drawScripts(b) {
   const all = Object.values(db.list).sort((a, c) => c.upd - a.upd);
-  b.append(h('p', { cls:'swstat' }, 'Your scripts, newest first. They live in this browser: Save a .fountain copy now and then.'), h('div', { cls:'row' }, btn('＋ New script', () => { newScript(); tab = 'title'; draw(); }, { cls:'swgo' })));
+  b.append(h('p', { cls:'swstat' }, 'Your scripts, newest first. They’re kept in this browser; 💾 saves a file to your phone that you can open again any time, even if the browser is cleared.'),
+    h('div', { cls:'row' }, btn('＋ New script', () => { newScript(); tab = 'title'; draw(); }, { cls:'swgo' }), btn('📂 Open from phone', () => q('swopen').click())),
+    h('div', { cls:'row' }, btn('💾 Save this script', () => hardSave(false)), btn('💾 Back up all', () => hardSave(true), { title:'Every script in one file' })));
   for (const s of all) b.append(h('div', { cls:'swcard' + (s === S ? ' open' : '') },
-    h('div', { cls:'swch', onclick:() => { useScript(s.id); tab = 'title'; draw(); } }, h('b', {}, s.title || 'untitled script'), h('span', {}, `${s.scenes.length} scenes · ${pg(pages(s))} · ${new Date(s.upd).toLocaleDateString()}`), h('i', {}, s === S ? 'open' : '')),
+    h('div', { cls:'swch', onclick:() => { useScript(s.id); tab = 'title'; draw(); } }, h('b', {}, s.title || 'untitled script'), h('span', {}, `${s.scenes.length} scenes · ${pg(pages(s))} · ${new Date(s.upd).toLocaleDateString()} · ${s.saved ? (s.saved >= s.upd ? '💾 saved to phone' : '💾 changed since last save') : 'not saved to phone'}`), h('i', {}, s === S ? 'open' : '')),
     h('div', { cls:'swmini' }, btn('⧉', () => { const c = JSON.parse(JSON.stringify(s)); c.id = sid(); c.title = (s.title || 'untitled') + ' (copy)'; c.upd = Date.now(); db.list[c.id] = c; saveNow(); draw(); }, { title:'Duplicate' }),
       btn('🗑', () => { if (!confirm(`Delete “${s.title || 'untitled script'}” for good?`)) return; delete db.list[s.id]; if (s === S) { const r = Object.values(db.list)[0]; r ? useScript(r.id) : newScript(); } saveNow(); draw(); }, { title:'Delete' }))));
 }
@@ -5517,6 +5550,9 @@ function enter() {
 }
 q('swgo').onclick = enter;
 q('swmenu').onclick = () => { saveNow(); q('sw').classList.add('hide'); q('start').classList.remove('hide'); };
+q('swsave').onclick = () => hardSave(false);
+q('swopen').onchange = () => { const f = q('swopen').files[0]; q('swopen').value = ''; if (f) openFile(f); };
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // ask the browser not to clear it on its own
 q('swscripts').onclick = () => go(tab === 'scripts' ? 'title' : 'scripts');
 for (const b of q('swtabs').children) b.onclick = () => go(b.dataset.t);
 window.swFromPrompt = () => { enter(); fromPrompt(true); tab = 'title'; draw(); msg('new script from your prompt: name the lead in Cast'); };
