@@ -339,7 +339,8 @@
   #swcomp { position:sticky; bottom:0; display:flex; flex-direction:column; gap:6px; padding:8px; margin:0 -4px; border:1px solid var(--line); border-radius:14px; background:rgba(14,14,20,.96); z-index:2; }
   .swcrow { display:flex; gap:6px; align-items:flex-end; } .swcrow textarea { flex:1; font-family:'Courier New', monospace; } .swcrow button { padding:10px 12px; }
   .swpa { padding:6px 10px !important; font-size:12px !important; }
-  #swpaper { display:flex; flex-direction:column; align-items:center; gap:18px; flex:none; }
+  #swpaper { display:flex; flex-direction:column; align-items:center; gap:18px; flex:none; } #swpaper.big { align-items:flex-start; align-self:flex-start; }
+  #swbody:has(#swpaper.big) { overflow-x:auto; }
   .swpg { position:relative; flex:none; width:8.5in; height:11in; background:#fff; color:#000; overflow:hidden; box-shadow:0 4px 30px rgba(0,0,0,.6);
     font:12pt/12pt 'Courier Prime', 'Courier New', Courier, monospace; -webkit-text-size-adjust:none; text-size-adjust:none; }
   .swpg .r { position:absolute; white-space:pre; height:12pt; }
@@ -5549,7 +5550,8 @@ function paperEl() {
   });
   return paper;
 }
-const fitPaper = () => { const p = q('swpaper'); if (p) p.style.zoom = Math.min(1, (q('swbody').clientWidth - 4) / 816); };
+let bigPaper = false;   // 🔍: fit the page width to the screen, or read it larger and scroll sideways
+const fitPaper = () => { const p = q('swpaper'); if (p) { p.style.zoom = bigPaper ? 0.8 : Math.min(1, (q('swbody').clientWidth - 4) / 816); p.classList.toggle('big', bigPaper); } };
 addEventListener('resize', fitPaper);
 function drawRead(b) {
   const paper = paperEl();
@@ -5561,7 +5563,8 @@ function drawRead(b) {
         if (navigator.canShare && navigator.canShare({ files:[f] })) { try { await navigator.share({ files:[f], title:S.title || 'script' }); return; } catch (e) { if (e.name === 'AbortError') return; } }
         const a = h('a', { href:URL.createObjectURL(f), download:f.name }); document.body.append(a); a.click(); a.remove(); msg('saved ' + f.name);
       }, { title:'Save a .fountain file (opens in Highland, Fade In, WriterDuet, Final Draft…)' }),
-      btn('🖨 Print / PDF', () => window.print(), { title:'Print, or choose Save as PDF' })),
+      btn('🖨 Print / PDF', () => window.print(), { title:'Print, or choose Save as PDF' }),
+      btn('🔍', e => { bigPaper = !bigPaper; fitPaper(); }, { title:'Zoom: whole page width, or larger to read' })),
     paper, h('p', { cls:'swstat' }, 'US Letter, Courier 12pt, 1.5" left margin: the industry layout, about a minute of screen time a page.'));
   requestAnimationFrame(fitPaper);
 }

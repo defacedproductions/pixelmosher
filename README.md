@@ -418,7 +418,7 @@ stays editable, can be moved up or deleted; scenes can be reordered, duplicated 
 characters wide), parentheticals at 3.1", character names at 3.7", transitions flush right; scene numbers in both margins,
 page numbers top right from page 2, a title page. Dialogue that runs over a page breaks with (MORE) and NAME (CONT'D); a
 heading is never left alone at the bottom of a page and a transition doesn't start one. Pages are drawn full size and
-shrunk to fit the screen (pinch to zoom in); the page count is the real one, about a minute of screen time each.
+shrunk to fit the screen (🔍 shows them larger, scrolling sideways); the page count is the real one, about a minute of screen time each.
 Characters appear in capitals with their age the first time they're mentioned. **⧉ Copy** and **⬇ Save** give Fountain text (a `.fountain` file opens in Highland,
 Fade In, WriterDuet and Final Draft); **🖨 Print / PDF** prints just the script with standard margins. **📚** lists your
 scripts (new, open, duplicate, delete); they're kept in this browser. **💾** (top bar, or *Save this script* / *Back up all* in 📚) saves a
