@@ -402,9 +402,9 @@ video when another with sound starts); the timeline follows the sound, and the p
 
 ## Quotes from history
 
-500 quotes from historical figures, in twelve groups: leaders and rulers, dictators and tyrants, rebels and activists,
+727 quotes from historical and present-day figures from across the political and cultural spectrum (presidents and prime ministers of left and right, activists, business and tech founders, athletes, musicians, comedians, artists), in twelve groups: leaders and rulers, dictators and tyrants, rebels and activists,
 philosophers, writers and poets, scientists, artists and entertainers, commanders and warriors, religious figures,
-explorers, killers and criminals, and everyone else. Famous quotes are often misattributed: the 70 that are widely
+explorers, killers and criminals, and everyone else. Famous quotes are often misattributed: the ones that are widely
 credited but disputed or unproven are marked *(attributed)*.
 
 - **Writing prompts** (and short film prompts) have an **Opening quote** line and a **Quotes** setting to pick the group;

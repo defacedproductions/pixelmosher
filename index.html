@@ -571,7 +571,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 121 · 500 quotes</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 122 · 727 quotes</p>
 </div>
 
 
@@ -3932,7 +3932,7 @@ function flash() {
 // tap the picture to hide / show the controls
 dxc.addEventListener('pointerdown', () => document.body.classList.toggle('dxclean'));
 
-// ---------- 500 quotes from history (writing prompts + script writer) ----------
+// ---------- quotes from history and public life (writing prompts + script writer) ----------
 // category|name|quote; a name starting with ~ is a quote that's widely credited to them but disputed or unproven.
 const QUOTES = `lead|Julius Caesar|I came, I saw, I conquered.
 lead|~Julius Caesar|The die is cast.
@@ -4433,7 +4433,234 @@ misc|Dorothy Parker|You can lead a horticulture, but you can't make her think.
 misc|Thomas Edison (last words)|It is very beautiful over there.
 misc|Steve Jobs (last words)|Oh wow. Oh wow. Oh wow.
 misc|Karl Marx (last words)|Last words are for fools who haven't said enough.
-misc|Oscar Wilde (deathbed, attrib.)|My wallpaper and I are fighting a duel to the death.`.split('\n').map(l => { const [c, n, ...q] = l.split('|'); return { c, n:n.replace(/^~/, ''), a:n.startsWith('~'), q:q.join('|') }; });
+misc|Oscar Wilde (deathbed, attrib.)|My wallpaper and I are fighting a duel to the death.
+lead|~Winston Churchill|Success is not final, failure is not fatal: it is the courage to continue that counts.
+lead|Theodore Roosevelt|Do what you can, with what you have, where you are.
+lead|Calvin Coolidge|The chief business of the American people is business.
+lead|Woodrow Wilson|The world must be made safe for democracy.
+lead|Herbert Hoover|Blessed are the young, for they shall inherit the national debt.
+lead|Gerald Ford|Our long national nightmare is over.
+lead|Jimmy Carter|We must adjust to changing times and still hold to unchanging principles.
+lead|George H. W. Bush|Read my lips: no new taxes.
+lead|Bill Clinton|There is nothing wrong with America that cannot be cured by what is right with America.
+lead|George W. Bush|Fool me once, shame on... shame on you. Fool me... you can't get fooled again.
+lead|Barack Obama|Yes we can.
+lead|Barack Obama|The arc of the moral universe is long, but it bends toward justice. (quoting King)
+lead|Donald Trump|Make America Great Again.
+lead|Donald Trump|Sometimes by losing a battle you find a new way to win the war.
+lead|Joe Biden|Don't tell me what you value. Show me your budget, and I'll tell you what you value.
+lead|Hillary Clinton|Human rights are women's rights and women's rights are human rights.
+lead|John McCain|Nothing in life is more liberating than to fight for a cause larger than yourself.
+lead|Tony Blair|Education, education, education.
+lead|Clement Attlee|Democracy means government by discussion, but it is only effective if you can stop people talking.
+lead|~Harold Macmillan|Events, dear boy, events.
+lead|Harold Wilson|A week is a long time in politics.
+lead|Angela Merkel|We can do this.
+lead|Emmanuel Macron|Make our planet great again.
+lead|Jacinda Ardern|They are us.
+lead|Justin Trudeau|Because it's 2015.
+lead|Pierre Trudeau|There's no place for the state in the bedrooms of the nation.
+lead|Lee Kuan Yew|I have never been overly concerned or obsessed with opinion polls or popularity polls.
+lead|Deng Xiaoping|It doesn't matter whether a cat is black or white, as long as it catches mice.
+lead|Nikita Khrushchev|We will bury you.
+lead|Nikita Khrushchev|Politicians are the same all over. They promise to build a bridge even where there is no river.
+lead|Vladimir Putin|Whoever does not miss the Soviet Union has no heart. Whoever wants it back has no brain.
+lead|Volodymyr Zelenskyy|I need ammunition, not a ride. (reported)
+lead|Benazir Bhutto|You can imprison a man, but not an idea.
+lead|Ellen Johnson Sirleaf|If your dreams do not scare you, they are not big enough.
+lead|Kofi Annan|Knowledge is power. Information is liberating.
+lead|Dag Hammarskjöld|The UN was not created to take mankind to heaven, but to save humanity from hell.
+lead|~Abraham Lincoln|Whatever you are, be a good one.
+lead|Ulysses S. Grant|Let us have peace.
+lead|Queen Elizabeth II|I declare before you all that my whole life, whether it be long or short, shall be devoted to your service.
+lead|King Charles III|Nothing is more important than the natural world.
+tyrant|Joseph Stalin|The Pope? How many divisions has he got?
+tyrant|Joseph Stalin|Print is the sharpest and the strongest weapon of our party.
+tyrant|Mao Zedong|Women hold up half the sky.
+tyrant|Mao Zedong|The atom bomb is a paper tiger.
+tyrant|~Benito Mussolini|Democracy is beautiful in theory; in practice it is a fallacy.
+tyrant|Saddam Hussein|The mother of all battles.
+tyrant|Hugo Chávez|The devil came here yesterday, and it smells of sulphur still today.
+tyrant|Napoleon Bonaparte|Victory belongs to the most persevering.
+tyrant|Napoleon Bonaparte|Death is nothing, but to live defeated and inglorious is to die daily.
+tyrant|Julius Caesar|Men willingly believe what they wish.
+rebel|Bobby Kennedy|Some men see things as they are and say why. I dream things that never were and say why not. (quoting Shaw)
+rebel|John Lewis|Get in good trouble, necessary trouble.
+rebel|Fannie Lou Hamer|I'm sick and tired of being sick and tired.
+rebel|Shirley Chisholm|If they don't give you a seat at the table, bring a folding chair.
+rebel|Audre Lorde|Your silence will not protect you.
+rebel|Audre Lorde|The master's tools will never dismantle the master's house.
+rebel|bell hooks|No black woman writer in this culture can write too much.
+rebel|Gloria Steinem|The truth will set you free, but first it will piss you off.
+rebel|Betty Friedan|The problem that has no name.
+rebel|Ruth Bader Ginsburg|Women belong in all places where decisions are being made.
+rebel|Ruth Bader Ginsburg|Fight for the things that you care about, but do it in a way that will lead others to join you.
+rebel|Malala Yousafzai|One child, one teacher, one book and one pen can change the world.
+rebel|Greta Thunberg|I want you to panic.
+rebel|Greta Thunberg|How dare you!
+rebel|Bernie Sanders|The business of Wall Street is greed.
+rebel|Noam Chomsky|If we don't believe in freedom of expression for people we despise, we don't believe in it at all.
+rebel|Howard Zinn|You can't be neutral on a moving train.
+rebel|Lech Wałęsa|We are fighting for the right to be ourselves.
+rebel|Aung San Suu Kyi|It is not power that corrupts but fear.
+rebel|Alexei Navalny|Don't give up. The only thing necessary for the triumph of evil is for good people to do nothing.
+rebel|Vaclav Havel|Truth and love must prevail over lies and hatred.
+rebel|Milton Friedman|The society that puts equality before freedom will get neither.
+rebel|~Ayn Rand|The question isn't who is going to let me; it's who is going to stop me.
+rebel|William F. Buckley Jr.|A conservative is someone who stands athwart history, yelling Stop.
+rebel|Barry Goldwater|Extremism in the defence of liberty is no vice.
+rebel|Ronald Reagan|Freedom is never more than one generation away from extinction.
+rebel|Thomas Sowell|There are no solutions, there are only trade-offs.
+rebel|Jordan Peterson|Compare yourself to who you were yesterday, not to who someone else is today.
+rebel|Christopher Hitchens|What can be asserted without evidence can also be dismissed without evidence.
+phil|Alan Watts|The only way to make sense out of change is to plunge into it, move with it, and join the dance.
+phil|Jiddu Krishnamurti|It is no measure of health to be well adjusted to a profoundly sick society.
+phil|Eckhart Tolle|Realise deeply that the present moment is all you have.
+phil|Joseph Campbell|The cave you fear to enter holds the treasure you seek.
+phil|Joseph Campbell|Follow your bliss.
+phil|~Slavoj Žižek|The true choice is not between the old and the new, but between two versions of the new.
+phil|Peter Singer|The capacity for suffering is the vital characteristic that gives a being the right to equal consideration.
+phil|Yuval Noah Harari|Humans think in stories rather than in facts, numbers or equations.
+phil|Cornel West|Justice is what love looks like in public.
+phil|Umberto Eco|The real hero is always a hero by mistake.
+phil|Susan Sontag|The only interesting answers are those which destroy the questions.
+phil|Noam Chomsky|The smart way to keep people passive and obedient is to strictly limit the spectrum of acceptable opinion.
+phil|Nassim Nicholas Taleb|Wind extinguishes a candle and energises fire.
+phil|Thich Nhat Hanh|There is no way to happiness; happiness is the way.
+phil|Ram Dass|We're all just walking each other home.
+writer|Stephen King|Monsters are real, and ghosts are real too. They live inside us, and sometimes, they win.
+writer|Stephen King|Talent is cheaper than table salt.
+writer|J. K. Rowling|Rock bottom became the solid foundation on which I rebuilt my life.
+writer|Neil Gaiman|Fairy tales are more than true: not because they tell us that dragons exist, but because they tell us that dragons can be beaten. (after Chesterton)
+writer|G. K. Chesterton|The Christian ideal has not been tried and found wanting. It has been found difficult; and left untried.
+writer|~C. S. Lewis|You can't go back and change the beginning, but you can start where you are and change the ending.
+writer|~C. S. Lewis|We read to know we are not alone.
+writer|Terry Pratchett|Fantasy is an exercise bicycle for the mind.
+writer|Douglas Adams|I love deadlines. I love the whooshing noise they make as they go by.
+writer|Douglas Adams|Time is an illusion. Lunchtime doubly so.
+writer|Cormac McCarthy|You never know what worse luck your bad luck has saved you from.
+writer|Haruki Murakami|If you only read the books that everyone else is reading, you can only think what everyone else is thinking.
+writer|Chinua Achebe|Until the lions have their own historians, the history of the hunt will always glorify the hunter.
+writer|Chimamanda Ngozi Adichie|The single story creates stereotypes.
+writer|Ursula K. Le Guin|It is good to have an end to journey toward; but it is the journey that matters, in the end.
+writer|Octavia E. Butler|All that you touch you change. All that you change changes you.
+writer|~Anaïs Nin|We don't see things as they are, we see them as we are.
+writer|Langston Hughes|What happens to a dream deferred? Does it dry up like a raisin in the sun?
+writer|Tennessee Williams|I have always depended on the kindness of strangers.
+writer|Arthur Miller|Attention must be paid.
+writer|Jack Kerouac|The only people for me are the mad ones.
+writer|Allen Ginsberg|I saw the best minds of my generation destroyed by madness.
+writer|Hunter S. Thompson|Buy the ticket, take the ride.
+writer|Roald Dahl|Those who don't believe in magic will never find it.
+writer|~Dr. Seuss|Don't cry because it's over. Smile because it happened.
+writer|Shel Silverstein|There is a voice inside of you that whispers all day long.
+writer|Mary Oliver|Tell me, what is it you plan to do with your one wild and precious life?
+writer|Rupi Kaur|How you love yourself is how you teach others to love you.
+writer|Paulo Coelho|When you want something, all the universe conspires in helping you to achieve it.
+sci|~Stephen Hawking|Intelligence is the ability to adapt to change.
+sci|Jane Goodall|Only if we understand, will we care. Only if we care, will we help.
+sci|David Attenborough|The natural world is the greatest source of excitement; the greatest source of visual beauty.
+sci|Neil deGrasse Tyson|The good thing about science is that it's true whether or not you believe in it.
+sci|Rachel Carson|The more clearly we can focus our attention on the wonders and realities of the universe, the less taste we shall have for destruction.
+sci|Jonas Salk|Could you patent the sun?
+sci|Katherine Johnson|Like what you do, and then you will do your best.
+sci|Grace Hopper|It's easier to ask forgiveness than it is to get permission.
+sci|Tim Berners-Lee|This is for everyone.
+sci|Steve Jobs|Stay hungry. Stay foolish. (quoting the Whole Earth Catalog)
+sci|Steve Jobs|Your time is limited, so don't waste it living someone else's life.
+sci|Bill Gates|Success is a lousy teacher. It seduces smart people into thinking they can't lose.
+sci|Elon Musk|When something is important enough, you do it even if the odds are not in your favour.
+sci|Mark Zuckerberg|Move fast and break things.
+sci|~Jeff Bezos|Your brand is what other people say about you when you're not in the room.
+sci|Warren Buffett|Be fearful when others are greedy, and greedy when others are fearful.
+sci|Warren Buffett|It takes 20 years to build a reputation and five minutes to ruin it.
+sci|Oprah Winfrey|Turn your wounds into wisdom.
+art|Beyoncé|Power's not given to you. You have to take it.
+art|Taylor Swift|Just because you make a good plan, doesn't mean that's what's gonna happen.
+art|Lady Gaga|Don't you ever let a soul in the world tell you that you can't be exactly who you are.
+art|Madonna|Better to live one year as a tiger, than a hundred as a sheep.
+art|Prince|A strong spirit transcends rules.
+art|Michael Jackson|In a world filled with hate, we must still dare to hope.
+art|Elvis Presley|Truth is like the sun. You can shut it out for a time, but it ain't goin' away.
+art|Johnny Cash|You build on failure. You use it as a stepping stone.
+art|Dolly Parton|If you want the rainbow, you gotta put up with the rain.
+art|Bob Dylan|A man is a success if he gets up in the morning and goes to bed at night and in between does what he wants to do.
+art|Tupac Shakur|Reality is wrong. Dreams are for real.
+art|Kanye West|I refuse to accept other people's ideas of happiness for me.
+art|Eminem|You can make something of your life. It just depends on your drive.
+art|Amy Winehouse|I'm not a gimmicky person. I'm just a person.
+art|Patti Smith|Being a human is a great responsibility.
+art|Lou Reed|One chord is fine. Two chords is pushing it. Three chords and you're into jazz.
+art|Frank Zappa|Without deviation from the norm, progress is not possible.
+art|Leonard Bernstein|To achieve great things, two things are needed: a plan, and not quite enough time.
+art|Yoko Ono|A dream you dream alone is only a dream. A dream you dream together is reality.
+art|Banksy|If you want to say something and have people listen then you have to wear a mask.
+art|Jean-Michel Basquiat|I don't think about art when I'm working. I try to think about life.
+art|Keith Haring|Art is for everybody.
+art|Yayoi Kusama|Polka dots are a way to infinity.
+art|Robin Williams|You're only given a little spark of madness. You mustn't lose it.
+art|George Carlin|Never underestimate the power of stupid people in large groups.
+art|George Carlin|Inside every cynical person, there is a disappointed idealist.
+art|Joan Rivers|I don't exercise. If God had wanted me to bend over, he would have put diamonds on the floor.
+art|Richard Pryor|I became a comedian because I was afraid of the dark.
+art|Bill Hicks|It's just a ride.
+art|Lucille Ball|I'm not funny. What I am is brave.
+art|Tina Fey|Say yes, and you'll figure it out afterwards.
+art|Jim Carrey|You can fail at what you don't want, so you might as well take a chance on doing what you love.
+art|Keanu Reeves|Grief changes shape, but it never ends.
+art|Bruce Springsteen|A time comes when you need to stop waiting for the man you want to become and start being the man you want to be.
+war|Colin Powell|There are no secrets to success. It is the result of preparation, hard work, and learning from failure.
+war|Norman Schwarzkopf|When placed in command, take charge.
+war|James Mattis|Be polite, be professional, but have a plan to kill everybody you meet.
+war|Stanley McChrystal|Leaders can let you fail and yet not let you be a failure.
+war|Dwight D. Eisenhower|In preparing for battle I have always found that plans are useless, but planning is indispensable.
+war|Bernard Montgomery|Every soldier must know, before he goes into battle, how the little battle he is to fight fits into the larger picture.
+war|Chesty Puller|We've been looking for the enemy for some time now. We've finally found him. We're surrounded.
+faith|Pope Francis|Who am I to judge?
+faith|Pope John Paul II|Be not afraid.
+faith|Billy Graham|Courage is contagious. When a brave man takes a stand, the spines of others are often stiffened.
+faith|C. S. Lewis|I believe in Christianity as I believe that the sun has risen: not only because I see it, but because by it I see everything else.
+faith|Rabbi Jonathan Sacks|The test of faith is whether I can make space for difference.
+faith|Malcolm X (after Mecca)|I'm for truth, no matter who tells it. I'm for justice, no matter who it is for or against.
+faith|Mother Teresa|If you judge people, you have no time to love them.
+faith|Thomas Merton|Love is our true destiny.
+faith|Paramahansa Yogananda|Live quietly in the moment and see the beauty of all before you.
+explore|~Sally Ride|You can't be what you can't see.
+explore|Chris Hadfield|There's no such thing as a bad day in space.
+explore|Reinhold Messner|Mountains are not fair or unfair, they are just dangerous.
+explore|Steve Irwin|Crikey!
+explore|Bear Grylls|Survival can be summed up in three words: never give up.
+explore|Anthony Bourdain|Travel isn't always pretty. It isn't always comfortable. But that's okay. The journey changes you.
+crime|~Al Capone|Don't mistake my kindness for weakness.
+crime|John Gotti|I never lie because I don't fear anyone. You only lie when you're afraid.
+crime|Joaquín Guzmán (El Chapo)|I supply more heroin, methamphetamine, cocaine and marijuana than anybody else in the world.
+crime|Henry Hill|As far back as I can remember, I always wanted to be a gangster. (memoir line)
+crime|Jordan Belfort|The only thing standing between you and your goal is the story you keep telling yourself.
+crime|~Ronnie Kray|I'm glad I've got a bit of the devil in me.
+crime|~Charles Ponzi|I gave them the show of their lives.
+crime|Bugsy Siegel|We only kill each other.
+crime|Lee Harvey Oswald|I'm just a patsy!
+crime|Timothy McVeigh|I am the master of my fate. (last statement, quoting Henley)
+misc|Michael Jordan|I've failed over and over and over again in my life. And that is why I succeed.
+misc|Serena Williams|I really think a champion is defined not by their wins, but by how they can recover when they fall.
+misc|Kobe Bryant|Everything negative, pressure, challenges, is all an opportunity for me to rise.
+misc|Wayne Gretzky|You miss 100% of the shots you don't take.
+misc|Pelé|Success is no accident.
+misc|Diego Maradona|A little with the head of Maradona, and a little with the hand of God.
+misc|Cristiano Ronaldo|Talent without working hard is nothing.
+misc|Usain Bolt|I don't think limits.
+misc|Billie Jean King|Pressure is a privilege.
+misc|Bill Shankly|Some people believe football is a matter of life and death. I can assure you it is much, much more important than that.
+misc|Arnold Schwarzenegger|Strength does not come from winning. Your struggles develop your strengths.
+misc|Tom Brady|I didn't come this far to only come this far.
+misc|Simone Biles|I'd rather regret the risks that didn't work out than the chances I didn't take at all.
+misc|Stephen Colbert|Truthiness.
+misc|Jon Stewart|If you don't stick to your values when they're being tested, they're not values: they're hobbies.
+misc|Ellen DeGeneres|Be kind to one another.
+misc|Princess Diana|Carry out a random act of kindness, with no expectation of reward.
+misc|Anthony Bourdain|Your body is not a temple, it's an amusement park. Enjoy the ride.
+misc|Hunter S. Thompson|I hate to advocate drugs, alcohol, violence, or insanity to anyone, but they've always worked for me.
+misc|Nelson Mandela|Sport has the power to change the world.`.split('\n').map(l => { const [c, n, ...q] = l.split('|'); return { c, n:n.replace(/^~/, ''), a:n.startsWith('~'), q:q.join('|') }; });
 const QCATS = { any:'anyone', lead:'leaders & rulers', tyrant:'dictators & tyrants', rebel:'rebels & activists', phil:'philosophers', writer:'writers & poets',
   sci:'scientists', art:'artists & entertainers', war:'commanders & warriors', faith:'religious figures', explore:'explorers', crime:'killers & criminals', misc:'everyone else' };
 const pickQuote = (cat = 'any') => { const l = cat === 'any' ? QUOTES : QUOTES.filter(x => x.c === cat); return l[Math.floor(Math.random() * l.length)]; };
