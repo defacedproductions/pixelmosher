@@ -339,21 +339,20 @@
   #swcomp { position:sticky; bottom:0; display:flex; flex-direction:column; gap:6px; padding:8px; margin:0 -4px; border:1px solid var(--line); border-radius:14px; background:rgba(14,14,20,.96); z-index:2; }
   .swcrow { display:flex; gap:6px; align-items:flex-end; } .swcrow textarea { flex:1; font-family:'Courier New', monospace; } .swcrow button { padding:10px 12px; }
   .swpa { padding:6px 10px !important; font-size:12px !important; }
-  #swpaper { background:#fbfaf6; color:#111; border-radius:6px; padding:28px 7% 40px; font:13px/1.35 'Courier New', Courier, monospace; }
-  #swpaper .tp { text-align:center; padding:40px 0 60px; display:flex; flex-direction:column; gap:10px; border-bottom:1px dashed #ccc; margin-bottom:24px; }
-  #swpaper .tt { font-weight:700; font-size:16px; text-decoration:underline; } #swpaper .tpf { white-space:pre-line; text-align:left; margin-top:40px; font-size:12px; }
-  #swpaper .sh { font-weight:700; margin:22px 0 10px; display:flex; gap:10px; } #swpaper .sh span { color:#777; font-weight:400; } #swpaper .sh span:last-child { margin-left:auto; }
-  #swpaper .ac { margin:0 0 12px; white-space:pre-wrap; }
-  #swpaper .cn { margin:12px 0 0 38%; } #swpaper .pa { margin:0 0 0 30%; } #swpaper .dl { margin:0 18% 12px 20%; white-space:pre-wrap; }
-  #swpaper .tr { text-align:right; margin:12px 0; }
-  @page { margin:1in 1in 1in 1.5in; }
+  #swpaper { display:flex; flex-direction:column; align-items:center; gap:18px; flex:none; }
+  .swpg { position:relative; flex:none; width:8.5in; height:11in; background:#fff; color:#000; overflow:hidden; box-shadow:0 4px 30px rgba(0,0,0,.6);
+    font:12pt/12pt 'Courier Prime', 'Courier New', Courier, monospace; -webkit-text-size-adjust:none; text-size-adjust:none; }
+  .swpg .r { position:absolute; white-space:pre; height:12pt; }
+  .swpg .sh, .swpg .ac { left:1.5in; } .swpg .dl { left:2.5in; } .swpg .pa { left:3.1in; } .swpg .cn { left:3.7in; }
+  .swpg .tr, .swpg .pn { right:1in; text-align:right; } .swpg .tc { left:1.5in; right:1in; text-align:center; }
+  .swpg .snl { left:0.75in; } .swpg .snr { left:7.65in; }
+  @page { size:letter; margin:0; }
   @media print {
-    #swpaper .cn, #swpaper .pa, #swpaper .sh { break-after:avoid; page-break-after:avoid; } #swpaper .dl { break-inside:avoid; }
     html, body { overflow:visible !important; height:auto !important; background:#fff !important; }
     body > *:not(#sw), #sw > *:not(#swbody), #swbody > *:not(#swpaper), .screen::before { display:none !important; }
     #sw { position:static !important; display:block !important; padding:0 !important; background:#fff !important; overflow:visible !important; }
-    #swbody { overflow:visible !important; display:block !important; width:100% !important; }
-    #swpaper { border-radius:0; padding:0; font-size:12pt; } #swpaper .tp { page-break-after:always; border:none; min-height:90vh; justify-content:center; }
+    #swbody { overflow:visible !important; display:block !important; width:auto !important; padding:0 !important; }
+    #swpaper { zoom:1 !important; display:block; } .swpg { box-shadow:none; break-after:page; page-break-after:always; }
   }
   #cu { justify-content:flex-start; padding-top:calc(env(safe-area-inset-top,0px) + 22px); }
   #cutext { width:min(420px,100%); height:150px; resize:vertical; position:relative; border-radius:14px; padding:10px 12px;
@@ -570,7 +569,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 119 · save scripts to phone</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 120 · industry script format</p>
 </div>
 
 
@@ -5285,8 +5284,8 @@ const TRANS = ['CUT TO:', 'SMASH CUT TO:', 'MATCH CUT TO:', 'DISSOLVE TO:', 'FAD
 const FORMATS = ['short film', 'feature film', 'TV episode', 'web series episode', 'music video', 'commercial', 'micro short', 'vertical short'];
 // roughly 55 lines a page: action ~60 characters a line, dialogue ~35
 const lines = b => b.t === 'action' ? Math.ceil((b.x || ' ').length / 60) + 1 : b.t === 'dia' ? 1 + (b.p ? 1 : 0) + Math.ceil((b.x || ' ').length / 35) + 1 : 2;
-const pages = (s = S) => Math.max(0.1, s.scenes.reduce((a, sc) => a + 3 + sc.blocks.reduce((b, x) => b + lines(x), 0), 0) / 55);
-const pg = n => n < 1 ? 'under a page' : `~${n.toFixed(1).replace(/\.0$/, '')} pages`;
+const pages = (s = S) => s === S && s.scenes.length ? layout().length : Math.max(0.1, s.scenes.reduce((a, sc) => a + 3 + sc.blocks.reduce((b, x) => b + lines(x), 0), 0) / 55);
+const pg = n => n < 1 ? 'under a page' : Number.isInteger(n) ? `${n} page${n > 1 ? 's' : ''}` : `~${n.toFixed(1).replace(/\.0$/, '')} pages`;
 const nLines = cid => S.scenes.reduce((a, sc) => a + sc.blocks.filter(b => b.t === 'dia' && b.who === cid).length, 0);
 function useScript(id) { S = db.list[id]; db.cur = id; open = null; exp = null; comp = { t:'action', who:null }; store(); }
 function newScript(init) { const s = Object.assign(blank(), init || {}); db.list[s.id] = s; useScript(s.id); return s; }
@@ -5461,23 +5460,99 @@ function fountain() {
   }
   return o.join('\n');
 }
-function drawRead(b) {
-  const paper = h('div', { id:'swpaper' });
-  paper.append(h('div', { cls:'tp' }, h('div', { cls:'tt' }, UP(S.title) || 'UNTITLED'), h('div', {}, 'Written by'), h('div', {}, S.author || ''),
-    h('div', { cls:'tpf' }, [S.draft, S.contact].filter(Boolean).join('\n'))));
-  const seen = new Set();
+// ---------- screenplay layout: US Letter, Courier 12pt (10 characters an inch, 6 lines an inch), industry margins ----------
+// left margin 1.5", right 1", top/bottom 1" → 54 lines a page. Indents from the page edge: action and headings 1.5" (60
+// characters wide), dialogue 2.5" (35), parentheticals 3.1" (23), character names 3.7", transitions flush right at 7.5".
+// Dialogue that doesn't fit is split with (MORE) / NAME (CONT'D); a heading never sits alone at the bottom of a page.
+const BODY = 54, CPL = { sh:60, ac:60, cn:38, pa:23, dl:35, tr:25 };
+function wrap(text, n) {
+  const out = [];
+  for (const para of String(text || '').split('\n')) {
+    let line = '';
+    for (let w of para.split(/\s+/).filter(Boolean)) {
+      while (w.length > n) { if (line) { out.push(line); line = ''; } out.push(w.slice(0, n)); w = w.slice(n); }
+      if (!line) line = w; else if (line.length + 1 + w.length <= n) line += ' ' + w; else { out.push(line); line = w; }
+    }
+    out.push(line);
+  }
+  return out;
+}
+function layout() {
+  const pages = []; let cur = [], y = 0;
+  let hdAt = -1;   // a heading with nothing under it yet moves to the next page with what follows
+  const newPage = () => {
+    const carry = hdAt > 0 && cur.slice(hdAt).every(r => r.k === 'sh' || r.k === 'snl' || r.k === 'snr') ? cur.splice(hdAt) : [];
+    pages.push(cur); cur = []; y = 0; lastAt = -1; hdAt = -1;
+    for (const r of carry) { r.y = y++; cur.push(r); } if (carry.length) hdAt = 0;
+  };
+  const put = (k, t, num) => { if (y >= BODY) newPage(); cur.push({ k, t, y, num }); y++; };
+  const gap = n => { if (y) y = Math.min(BODY, y + n); };
+  const room = () => BODY - y;
+  const seen = new Set(); let lastAt = -1, lastSplit = false;   // where the last action/dialogue block starts on this page
+  const mark = () => { lastAt = cur.length; lastSplit = false; };
   S.scenes.forEach((sc, i) => {
-    paper.append(h('div', { cls:'sh' }, h('span', {}, String(i + 1)), heading(sc), h('span', {}, String(i + 1))));
+    const hl = wrap(heading(sc), CPL.sh);
+    if ((y ? 2 : 0) + hl.length + 2 > room()) newPage();
+    gap(2); hdAt = cur.length; hl.forEach((t, j) => put('sh', t, j ? null : i + 1)); lastAt = -1;
     for (const bl of sc.blocks) {
       if (bl.t === 'action') {
-        const e = h('div', { cls:'ac' }); let x = bl.x;
-        for (const c of S.cast) if (!seen.has(c.id) && c.name && x.toLowerCase().includes(c.name.toLowerCase())) { seen.add(c.id); const k = x.toLowerCase().indexOf(c.name.toLowerCase()); x = x.slice(0, k) + UP(c.name) + (c.age ? ` (${c.age})` : '') + x.slice(k + c.name.length); }
-        e.textContent = x; paper.append(e);
-      } else if (bl.t === 'dia') { const c = who(bl.who); seen.add(bl.who); paper.append(h('div', { cls:'cn' }, c ? UP(c.name) : 'SOMEONE')); if (bl.p) paper.append(h('div', { cls:'pa' }, `(${bl.p})`)); paper.append(h('div', { cls:'dl' }, bl.x)); }
-      else paper.append(h('div', { cls:'tr' }, UP(bl.x)));
+        let x = bl.x || '';
+        for (const c of S.cast) if (!seen.has(c.id) && c.name) { const k = x.toLowerCase().indexOf(c.name.toLowerCase()); if (k >= 0) { seen.add(c.id); x = x.slice(0, k) + UP(c.name) + (c.age ? ` (${c.age})` : '') + x.slice(k + c.name.length); } }
+        const ls = wrap(x, CPL.ac), g = y ? 1 : 0, fit = room() - g;
+        if (ls.length > fit && !(fit >= 2 && ls.length - fit >= 2)) newPage();   // split only with 2+ lines on each side
+        gap(1); mark(); const p0 = pages.length; ls.forEach(t => put('ac', t)); if (pages.length !== p0) lastSplit = true; hdAt = -1;
+      } else if (bl.t === 'dia') {
+        const c = who(bl.who), name = c ? UP(c.name) : 'SOMEONE'; seen.add(bl.who);
+        const rows = [...(bl.p ? wrap(`(${bl.p})`, CPL.pa).map(t => ['pa', t]) : []), ...wrap(bl.x, CPL.dl).map(t => ['dl', t])];
+        const g = y ? 1 : 0;
+        mark();
+        if (g + 1 + rows.length <= room()) { gap(1); mark(); put('cn', name); rows.forEach(r => put(r[0], r[1])); }
+        else {
+          const avail = room() - g - 2;   // the name and (MORE) take a line each
+          if (avail >= 2 && rows.length - avail >= 1) {
+            gap(1); put('cn', name); rows.slice(0, avail).forEach(r => put(r[0], r[1])); put('cn', '(MORE)');
+            newPage(); put('cn', name + ' (CONT’D)'); rows.slice(avail).forEach(r => put(r[0], r[1])); lastSplit = true;
+          } else { newPage(); mark(); put('cn', name); rows.forEach(r => put(r[0], r[1])); }
+        }
+        hdAt = -1;
+      } else {
+        if ((y ? 1 : 0) + 1 > room()) {   // no room: a transition never starts a page alone, so the block before it comes along
+          let st = lastAt; if (st > 0 && cur[st - 1].k === 'sh') while (st > 0 && cur[st - 1].k === 'sh') st--;   // keep its heading with it too
+          if (lastAt >= 0 && st > 0 && !lastSplit) { const mv = cur.splice(st), y0 = mv[0].y; newPage(); for (const r of mv) { r.y -= y0; cur.push(r); } y = mv[mv.length - 1].y + 1; }
+          else newPage();
+        }
+        gap(1); put('tr', UP(bl.x)); lastAt = -1; hdAt = -1;
+      }
     }
   });
-  if (!S.scenes.length) paper.append(h('div', { cls:'ac' }, 'No scenes yet.'));
+  if (cur.length || !pages.length) pages.push(cur);
+  return pages;
+}
+function paperEl() {
+  const paper = h('div', { id:'swpaper' });
+  const at = (k, t, y, extra = {}) => h('div', { cls:'r ' + k, style:`top:${72 + y * 12}pt` + (extra.style || '') }, t);
+  // title page
+  const tp = h('div', { cls:'swpg' });
+  tp.append(at('tc', UP(S.title) || 'UNTITLED', 20), at('tc', 'Written by', 23), at('tc', S.author || '', 25));
+  const foot = [S.contact, S.draft].filter(Boolean);
+  foot.forEach((t, j) => tp.append(at('ac', t, BODY - foot.length + j)));
+  paper.append(tp);
+  layout().forEach((rows, pi) => {
+    const pg = h('div', { cls:'swpg' });
+    if (pi) pg.append(h('div', { cls:'r pn', style:'top:36pt' }, (pi + 1) + '.'));
+    for (const r of rows) {
+      pg.append(at(r.k, r.t, r.y));
+      if (r.num != null) { pg.append(at('snl', String(r.num), r.y), at('snr', String(r.num), r.y)); }
+    }
+    if (!S.scenes.length) pg.append(at('ac', 'No scenes yet.', 0));
+    paper.append(pg);
+  });
+  return paper;
+}
+const fitPaper = () => { const p = q('swpaper'); if (p) p.style.zoom = Math.min(1, (q('swbody').clientWidth - 4) / 816); };
+addEventListener('resize', fitPaper);
+function drawRead(b) {
+  const paper = paperEl();
   const file = () => (S.title || 'untitled').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.fountain';
   b.append(h('p', { cls:'swstat' }, stats()),
     h('div', { cls:'row swbar' }, btn('⧉ Copy', async () => { try { await navigator.clipboard.writeText(fountain()); msg('copied as Fountain text'); } catch (e) { msg('couldn’t copy here'); } }),
@@ -5487,7 +5562,8 @@ function drawRead(b) {
         const a = h('a', { href:URL.createObjectURL(f), download:f.name }); document.body.append(a); a.click(); a.remove(); msg('saved ' + f.name);
       }, { title:'Save a .fountain file (opens in Highland, Fade In, WriterDuet, Final Draft…)' }),
       btn('🖨 Print / PDF', () => window.print(), { title:'Print, or choose Save as PDF' })),
-    paper);
+    paper, h('p', { cls:'swstat' }, 'US Letter, Courier 12pt, 1.5" left margin: the industry layout, about a minute of screen time a page.'));
+  requestAnimationFrame(fitPaper);
 }
 // ---------- hard save: a .pmscript file (everything: cast details, places, notes, scenes) to the phone, and back ----------
 const fname = (t, ext) => (t || 'untitled').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + ext;

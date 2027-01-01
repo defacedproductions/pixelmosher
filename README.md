@@ -413,8 +413,13 @@ a character's name (with an optional parenthetical) or **Transition** (with one-
 press return to add. After a line of dialogue the other speaker is picked for you, so back-and-forth is quick. Every block
 stays editable, can be moved up or deleted; scenes can be reordered, duplicated and stepped through with ◀ ▶.
 
-**Read** shows it formatted as a screenplay (title page, numbered scenes, characters in capitals with their age the first
-time they appear) with a page estimate. **⧉ Copy** and **⬇ Save** give Fountain text (a `.fountain` file opens in Highland,
+**Read** lays it out as real pages in the industry format: US Letter, Courier 12pt (10 characters an inch, 6 lines an inch,
+54 lines a page), margins 1.5" left, 1" right, top and bottom; action and headings at 1.5", dialogue at 2.5" (35
+characters wide), parentheticals at 3.1", character names at 3.7", transitions flush right; scene numbers in both margins,
+page numbers top right from page 2, a title page. Dialogue that runs over a page breaks with (MORE) and NAME (CONT'D); a
+heading is never left alone at the bottom of a page and a transition doesn't start one. Pages are drawn full size and
+shrunk to fit the screen (pinch to zoom in); the page count is the real one, about a minute of screen time each.
+Characters appear in capitals with their age the first time they're mentioned. **⧉ Copy** and **⬇ Save** give Fountain text (a `.fountain` file opens in Highland,
 Fade In, WriterDuet and Final Draft); **🖨 Print / PDF** prints just the script with standard margins. **📚** lists your
 scripts (new, open, duplicate, delete); they're kept in this browser. **💾** (top bar, or *Save this script* / *Back up all* in 📚) saves a
 `.pmscript` file with everything in it (cast details, places, notes, scenes); on iPhone the share sheet opens, choose
