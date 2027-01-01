@@ -400,6 +400,25 @@ tools, then add them here).
 Videos play their pictures muted and their sound from a decoded copy scheduled on the audio clock (an iPhone pauses a
 video when another with sound starts); the timeline follows the sound, and the pictures follow the timeline.
 
+## Script writer
+
+**✍️ Script writer** on the start screen writes a screenplay one part at a time, with tabs along the top:
+**Title** (title, writer, logline, genre, format, draft date, contact, private notes), **Cast** (type a name and press
+return; tap one for age, description, what they want and their secret or arc; line counts shown), **Places** (each
+location once, with INT./EXT. and notes, so headings stay consistent), **Scenes** and **Read**.
+
+In a scene you pick INT./EXT., the place (or make a new one) and the time, which builds the heading; fill in *what happens*,
+*why it matters* and *props, sound, shots*; and mark who's in it. Then write in the composer at the bottom: tap **Action**,
+a character's name (with an optional parenthetical) or **Transition** (with one-tap CUT TO:, DISSOLVE TO: and so on) and
+press return to add. After a line of dialogue the other speaker is picked for you, so back-and-forth is quick. Every block
+stays editable, can be moved up or deleted; scenes can be reordered, duplicated and stepped through with ◀ ▶.
+
+**Read** shows it formatted as a screenplay (title page, numbered scenes, characters in capitals with their age the first
+time they appear) with a page estimate. **⧉ Copy** and **⬇ Save** give Fountain text (a `.fountain` file opens in Highland,
+Fade In, WriterDuet and Final Draft); **🖨 Print / PDF** prints just the script with standard margins. **📚** lists your
+scripts (new, open, duplicate, delete); they're kept in this browser. From a short film prompt, **✍️ Write this script**
+starts a new script with the premise, genre, lead and the whole prompt in its notes.
+
 ## Writing prompts
 
 **🎬 Short film prompts** (its own card on the start screen, or *Kind → short films*) builds a brief for a short you

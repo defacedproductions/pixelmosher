@@ -297,6 +297,64 @@
   #ssbar .row button { padding:10px 11px; font-size:13px; }
   #sssnd.on { background:var(--snd); border-color:var(--snd); color:#111; box-shadow:0 0 14px rgba(255,210,63,.5); }
   /* ---- cut-up ---- */
+  /* ---- script writer ---- */
+  #sw { justify-content:flex-start; gap:8px; padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px; overflow:hidden; }
+  #swtop, #swtabs, #swbody { width:min(560px,100%); position:relative; }
+  #swtop { display:flex; align-items:center; gap:8px; } #swtop b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:16px; letter-spacing:.04em; }
+  #swtop button { width:38px; height:38px; padding:0; }
+  #swtabs { display:flex; gap:4px; } #swtabs button { flex:1; padding:8px 0; font-size:12.5px; border-radius:10px; }
+  #sw #swtabs button.on { background:var(--acc); border-color:var(--acc); color:#fff; }
+  #swbody { flex:1; min-height:0; overflow:auto; -webkit-overflow-scrolling:touch; display:flex; flex-direction:column; gap:10px; text-align:left; padding-bottom:30px; }
+  #swbody .row { justify-content:center; }
+  #swmsg { min-height:1em; font-size:12px; }
+  .swstat { font-size:12px; color:var(--dim); margin:0 !important; }
+  .swf { display:flex; flex-direction:column; gap:4px; } .swf > span { font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--acc); }
+  #sw textarea, #sw select { font:inherit; color:var(--fg); background:#101015; border:1px solid var(--line); border-radius:12px; padding:9px 11px; outline:none; }
+  #sw textarea { resize:none; width:100%; line-height:1.45; } #sw textarea:focus, #sw input:focus { border-color:var(--acc); }
+  .swf select { align-self:flex-start; }
+  .swadd { display:flex; gap:6px; } .swadd select { padding:8px 6px; }
+  .swcard { border:1px solid var(--line); border-radius:14px; background:#121218; padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
+  .swcard.open { border-color:rgba(255,46,136,.5); }
+  .swch { display:grid; grid-template-columns:1fr auto; gap:2px 8px; cursor:pointer; }
+  .swch b { font-size:14px; letter-spacing:.03em; } .swch span { grid-column:1; color:var(--dim); font-size:12.5px; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .swch i { grid-row:1; grid-column:2; font-style:normal; font-size:11px; color:var(--snd); }
+  .swmini { display:flex; gap:6px; justify-content:flex-end; } .swmini button { width:34px; height:30px; padding:0; font-size:13px; }
+  .swdel { border-color:#5a2230; color:#ff8a9a; }
+  .swgo { background:var(--acc); border-color:var(--acc); color:#fff; }
+  .swnav { display:flex; align-items:center; gap:6px; } .swnav span { flex:1; text-align:center; color:var(--dim); font-size:12px; } .swnav button { padding:7px 12px; }
+  .swhrow { display:flex; gap:6px; } .swhrow select { flex:1; min-width:0; padding:9px 6px; font-size:12.5px; }
+  .swhead { font:700 15px/1.3 'Courier New', Courier, monospace; letter-spacing:.04em; color:#fff; padding:4px 2px; }
+  .swdet { border:1px solid var(--line); border-radius:12px; padding:8px 10px; display:flex; flex-direction:column; gap:8px; }
+  .swdet summary { color:var(--dim); font-size:12.5px; cursor:pointer; } .swdet[open] > .swf { margin-top:8px; }
+  .swchips { display:flex; flex-wrap:wrap; gap:6px; align-items:center; } .swlab { font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--dim); margin-right:2px; }
+  .chip { padding:6px 11px; font-size:12px; border-radius:999px; } .chip.on { background:var(--snd); border-color:var(--snd); color:#111; }
+  .chip.act.on { background:#5fe3ff; border-color:#5fe3ff; } .chip.tr.on { background:#b48cff; border-color:#b48cff; } .chip.add { border-style:dashed; color:var(--dim); }
+  .swblocks { display:flex; flex-direction:column; gap:6px; }
+  .swb { position:relative; display:flex; flex-direction:column; gap:4px; padding-right:36px; }
+  .swb textarea { font-family:'Courier New', Courier, monospace; font-size:14px; padding:7px 9px; background:#0d0d12; border-color:#1f1f28; }
+  .swb.dia { padding-left:12%; } .swb.dia textarea { border-left:3px solid var(--snd); }
+  .swb.action textarea { border-left:3px solid #5fe3ff; } .swb.trans textarea { border-left:3px solid #b48cff; text-align:right; text-transform:uppercase; }
+  .swdtop { display:flex; gap:6px; } .swdtop select { padding:4px 6px; font:700 12px 'Courier New', monospace; } .swdtop input { padding:4px 8px !important; font-size:12px !important; border-radius:8px !important; }
+  .swbc { position:absolute; right:0; top:0; display:flex; flex-direction:column; gap:3px; } .swbc button { width:30px; height:24px; padding:0; font-size:11px; border-radius:7px; }
+  #swcomp { position:sticky; bottom:0; display:flex; flex-direction:column; gap:6px; padding:8px; margin:0 -4px; border:1px solid var(--line); border-radius:14px; background:rgba(14,14,20,.96); z-index:2; }
+  .swcrow { display:flex; gap:6px; align-items:flex-end; } .swcrow textarea { flex:1; font-family:'Courier New', monospace; } .swcrow button { padding:10px 12px; }
+  .swpa { padding:6px 10px !important; font-size:12px !important; }
+  #swpaper { background:#fbfaf6; color:#111; border-radius:6px; padding:28px 7% 40px; font:13px/1.35 'Courier New', Courier, monospace; }
+  #swpaper .tp { text-align:center; padding:40px 0 60px; display:flex; flex-direction:column; gap:10px; border-bottom:1px dashed #ccc; margin-bottom:24px; }
+  #swpaper .tt { font-weight:700; font-size:16px; text-decoration:underline; } #swpaper .tpf { white-space:pre-line; text-align:left; margin-top:40px; font-size:12px; }
+  #swpaper .sh { font-weight:700; margin:22px 0 10px; display:flex; gap:10px; } #swpaper .sh span { color:#777; font-weight:400; } #swpaper .sh span:last-child { margin-left:auto; }
+  #swpaper .ac { margin:0 0 12px; white-space:pre-wrap; }
+  #swpaper .cn { margin:12px 0 0 38%; } #swpaper .pa { margin:0 0 0 30%; } #swpaper .dl { margin:0 18% 12px 20%; white-space:pre-wrap; }
+  #swpaper .tr { text-align:right; margin:12px 0; }
+  @page { margin:1in 1in 1in 1.5in; }
+  @media print {
+    #swpaper .cn, #swpaper .pa, #swpaper .sh { break-after:avoid; page-break-after:avoid; } #swpaper .dl { break-inside:avoid; }
+    html, body { overflow:visible !important; height:auto !important; background:#fff !important; }
+    body > *:not(#sw), #sw > *:not(#swbody), #swbody > *:not(#swpaper), .screen::before { display:none !important; }
+    #sw { position:static !important; display:block !important; padding:0 !important; background:#fff !important; overflow:visible !important; }
+    #swbody { overflow:visible !important; display:block !important; width:100% !important; }
+    #swpaper { border-radius:0; padding:0; font-size:12pt; } #swpaper .tp { page-break-after:always; border:none; min-height:90vh; justify-content:center; }
+  }
   #cu { justify-content:flex-start; padding-top:calc(env(safe-area-inset-top,0px) + 22px); }
   #cutext { width:min(420px,100%); height:150px; resize:vertical; position:relative; border-radius:14px; padding:10px 12px;
     background:#101016; color:var(--fg); border:1px solid var(--line); font:14px/1.45 Georgia, 'Times New Roman', serif; }
@@ -508,10 +566,11 @@
     <button id="nlego" class="card tool" data-cat="vid"><i>🎬</i><b>Editor</b><span>Put your clips, photos and sounds together on a timeline.</span></button>
     <button id="wpgo" class="card tool" data-cat="txt"><i>🎲</i><b>Writing prompts</b><span>A random writing brief: form, length, genre and twists.</span></button>
     <button id="sfgo" class="card tool" data-cat="txt"><i>🎬</i><b>Short film prompts</b><span>A brief for a short you can actually shoot: format, premise, shots and hard limits.</span></button>
+    <button id="swgo" class="card tool" data-cat="txt"><i>✍️</i><b>Script writer</b><span>Write a screenplay step by step: title, cast, places, then scene by scene. Read it formatted, save or print.</span></button>
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 117 · short film prompts</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 118 · script writer</p>
 </div>
 
 
@@ -595,6 +654,7 @@
   <div id="wpcard"></div>
   <div class="row"><button id="wprand">🎲 Randomise</button></div>
   <div class="row"><button id="wpback" title="The previous prompt" disabled>← Back</button><button id="wpcopy">⧉ Copy</button><button id="wptimer" title="Start a writing timer">⏱ Timer</button><button id="wpmenu">☰ Menu</button></div>
+  <div class="row"><button id="wpwrite" title="Start a new script in the script writer from this prompt" hidden>✍️ Write this script</button></div>
   <p id="wpmsg"></p>
   <p class="vnote">Tap <b>🔒</b> to keep a line when you randomise, <b>↻</b> to reroll just that line. Locks and detail are remembered.</p>
 </div>
@@ -626,6 +686,12 @@
   <div class="row"><button id="threc" title="Record a video with the sound">● Rec</button><button id="thmenu">☰</button></div>
 </div>
 
+<div id="sw" class="screen hide">
+  <div id="swtop"><button id="swmenu" title="Menu">☰</button><b id="swname">untitled script</b><button id="swscripts" title="All your scripts">📚</button></div>
+  <nav id="swtabs"><button data-t="title">Title</button><button data-t="cast">Cast</button><button data-t="places">Places</button><button data-t="scenes">Scenes</button><button data-t="read">Read</button></nav>
+  <div id="swbody"></div>
+  <p id="swmsg"></p>
+</div>
 <div id="cu" class="screen hide">
   <h2>cut-up machine</h2>
   <textarea id="cutext" placeholder="Paste or write some text here: a page of a book, an email, a news story, your own notes…"></textarea>
@@ -5177,7 +5243,8 @@ $('wpcopy').onclick = async () => {
 const reshow = () => { st.cur.show = extras(st.cur.P); for (const k of st.cur.show) if (st.cur.P[k] == null) st.cur.P[k] = lines().find(l => l.k === k).g(st, st.cur.P); save(); draw(); };
 $('wpdet').onchange = () => { st.det = $('wpdet').value; save(); if (st.cur) reshow(); };
 $('wpstrict').onchange = () => { st.strict = $('wpstrict').value; save(); if (st.cur) reshow(); };
-const filmUI = () => { $('wpsl').hidden = !film(); $('wp').querySelector('h2').textContent = film() ? 'short film prompts' : 'writing prompts'; };
+$('wpwrite').onclick = () => window.swFromPrompt && window.swFromPrompt();
+const filmUI = () => { $('wpsl').hidden = !film(); $('wpwrite').hidden = !film(); $('wp').querySelector('h2').textContent = film() ? 'short film prompts' : 'writing prompts'; };
 
 $('wpcast').onchange = () => { st.cast = $('wpcast').value; save(); if (st.cur && !st.locks.who) roll('who'); };
 $('wpkind').onchange = () => { const was = !!(st.cur && st.cur.film); st.kind = $('wpkind').value; save(); filmUI(); if (was !== film()) { hist = []; st.cur = null; roll(); } else if (st.cur && !st.locks.form) roll('form'); };
@@ -5189,6 +5256,271 @@ $('wpgo').onclick = () => {
 };
 $('sfgo').onclick = () => { if (!film()) { st.kind = 'film'; st.cur = null; hist = []; save(); } $('wpgo').onclick(); };
 $('wpmenu').onclick = () => { $('wp').classList.add('hide'); $('start').classList.remove('hide'); $('msg').textContent = ''; };
+})();
+
+// ---------- ✍️ script writer ----------
+// A screenplay built from its parts: title page, cast, places, then scenes (heading, what happens, who's in it,
+// and script blocks: action, dialogue with an optional parenthetical, transitions). Read tab formats it as a
+// screenplay; Copy / Save give Fountain text, Print gives a PDF. Everything is kept in localStorage.
+(() => {
+const K = 'pixelmosher.scripts', q = id => document.getElementById(id);
+let db = { cur:null, list:{} };
+try { Object.assign(db, JSON.parse(localStorage.getItem(K) || '{}')); } catch (e) {}
+const sid = () => Math.random().toString(36).slice(2, 9);
+const today = () => new Date().toISOString().slice(0, 10);
+const blank = () => ({ id:sid(), title:'', author:'', contact:'', logline:'', genre:'', format:'short film', draft:today(), notes:'', cast:[], places:[], scenes:[], upd:Date.now() });
+let S = null, tab = 'title', open = null, comp = { t:'action', who:null }, exp = null, tmr = null;
+const save = () => { S.upd = Date.now(); clearTimeout(tmr); tmr = setTimeout(() => { try { localStorage.setItem(K, JSON.stringify(db)); } catch (e) { msg('couldn’t save: storage full?'); } }, 250); };
+const saveNow = () => { clearTimeout(tmr); S.upd = Date.now(); try { localStorage.setItem(K, JSON.stringify(db)); } catch (e) {} };
+const msg = t => { q('swmsg').textContent = t; if (t) setTimeout(() => { if (q('swmsg').textContent === t) q('swmsg').textContent = ''; }, 2500); };
+const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k.startsWith('on')) e[k] = v; else if (k === 'cls') e.className = v; else if (v != null && v !== false) e.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c != null) e.append(c); return e; };
+const grow = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; };
+const UP = s => (s || '').trim().toUpperCase();
+const who = id => S.cast.find(c => c.id === id), place = id => S.places.find(p => p.id === id);
+const heading = sc => `${sc.ie} ${place(sc.place) ? UP(place(sc.place).name) : 'SOMEWHERE'} – ${sc.time}`;
+const IE = ['INT.', 'EXT.', 'INT./EXT.'], TIMES = ['DAY', 'NIGHT', 'MORNING', 'AFTERNOON', 'EVENING', 'DAWN', 'DUSK', 'CONTINUOUS', 'LATER', 'MOMENTS LATER', 'SAME TIME'];
+const TRANS = ['CUT TO:', 'SMASH CUT TO:', 'MATCH CUT TO:', 'DISSOLVE TO:', 'FADE TO BLACK.', 'FADE OUT.', 'INTERCUT WITH:', 'BACK TO:'];
+const FORMATS = ['short film', 'feature film', 'TV episode', 'web series episode', 'music video', 'commercial', 'micro short', 'vertical short'];
+// roughly 55 lines a page: action ~60 characters a line, dialogue ~35
+const lines = b => b.t === 'action' ? Math.ceil((b.x || ' ').length / 60) + 1 : b.t === 'dia' ? 1 + (b.p ? 1 : 0) + Math.ceil((b.x || ' ').length / 35) + 1 : 2;
+const pages = (s = S) => Math.max(0.1, s.scenes.reduce((a, sc) => a + 3 + sc.blocks.reduce((b, x) => b + lines(x), 0), 0) / 55);
+const pg = n => n < 1 ? 'under a page' : `~${n.toFixed(1).replace(/\.0$/, '')} pages`;
+const nLines = cid => S.scenes.reduce((a, sc) => a + sc.blocks.filter(b => b.t === 'dia' && b.who === cid).length, 0);
+function useScript(id) { S = db.list[id]; db.cur = id; open = null; exp = null; comp = { t:'action', who:null }; saveNow(); }
+function newScript(init) { const s = Object.assign(blank(), init || {}); db.list[s.id] = s; useScript(s.id); return s; }
+function field(label, val, set, o = {}) {
+  const inp = o.area ? h('textarea', { rows:o.rows || 2, placeholder:o.ph || '' }) : h('input', { type:'text', placeholder:o.ph || '' });
+  inp.value = val || ''; inp.oninput = () => { set(inp.value); if (o.area) grow(inp); save(); if (o.live) o.live(); };
+  if (o.area) requestAnimationFrame(() => grow(inp));
+  return h('label', { cls:'swf' }, h('span', {}, label), inp);
+}
+const btn = (txt, fn, o = {}) => h('button', { cls:o.cls || '', title:o.title || null, onclick:fn }, txt);
+// ---------- tabs ----------
+function draw() {
+  q('swname').textContent = S.title || 'untitled script';
+  for (const b of q('swtabs').children) b.classList.toggle('on', b.dataset.t === tab);
+  const body = q('swbody'); body.innerHTML = '';
+  ({ title:drawTitle, cast:drawCast, places:drawPlaces, scenes:b => open ? drawScene(b) : drawScenes(b), read:drawRead, scripts:drawScripts })[tab](body);
+}
+function stats() { return `${S.scenes.length} scene${S.scenes.length === 1 ? '' : 's'} · ${S.cast.length} character${S.cast.length === 1 ? '' : 's'} · ${S.places.length} place${S.places.length === 1 ? '' : 's'} · ${pg(pages())}`; }
+function drawTitle(b) {
+  const fmt = h('select', {}, FORMATS.concat(FORMATS.includes(S.format) ? [] : [S.format]).map(f => h('option', { value:f, selected:f === S.format }, f)));
+  fmt.onchange = () => { S.format = fmt.value; save(); };
+  b.append(
+    h('p', { cls:'swstat' }, stats()),
+    field('Title', S.title, v => S.title = v, { ph:'What’s it called?', live:() => q('swname').textContent = S.title || 'untitled script' }),
+    field('Written by', S.author, v => S.author = v, { ph:'Your name' }),
+    field('Logline', S.logline, v => S.logline = v, { area:true, ph:'Who wants what, what’s in the way, and what happens if they fail? One or two sentences.' }),
+    field('Genre', S.genre, v => S.genre = v, { ph:'e.g. folk horror, dark comedy' }),
+    h('label', { cls:'swf' }, h('span', {}, 'Format'), fmt),
+    field('Draft date', S.draft, v => S.draft = v),
+    field('Contact', S.contact, v => S.contact = v, { ph:'Email or phone for the title page (optional)' }),
+    field('Notes', S.notes, v => S.notes = v, { area:true, rows:3, ph:'Themes, the look, references, restrictions… (not printed)' }),
+    h('div', { cls:'row' }, btn('👥 Cast next →', () => go('cast')), hasPrompt() ? btn('🎬 Fill from my last film prompt', () => { fromPrompt(false); draw(); msg('filled from the prompt'); }) : null));
+}
+function addRow(ph, fn, extra) {
+  const inp = h('input', { type:'text', placeholder:ph, enterkeyhint:'done' }), add = () => { const v = inp.value.trim(); if (!v) { inp.focus(); return; } fn(v); inp.value = ''; draw(); const n = q('swbody').querySelector('.swadd input'); if (n) n.focus(); };
+  inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
+  return h('div', { cls:'swadd' }, inp, extra || null, btn('＋ Add', add));
+}
+function drawCast(b) {
+  b.append(h('p', { cls:'swstat' }, 'Everyone who speaks or matters. Tap a name to fill in their details.'),
+    addRow('New character’s name', v => { const c = { id:sid(), name:v, age:'', desc:'', want:'', arc:'' }; S.cast.push(c); exp = c.id; save(); }));
+  for (const c of S.cast) {
+    const n = nLines(c.id), card = h('div', { cls:'swcard' + (exp === c.id ? ' open' : '') },
+      h('div', { cls:'swch', onclick:() => { exp = exp === c.id ? null : c.id; draw(); } }, h('b', {}, UP(c.name) || '?'), h('span', {}, [c.age, c.desc].filter(Boolean).join(' · ') || 'tap to describe'), h('i', {}, n ? n + ' line' + (n > 1 ? 's' : '') : '')));
+    if (exp === c.id) card.append(
+      field('Name', c.name, v => c.name = v), field('Age', c.age, v => c.age = v, { ph:'e.g. late 30s' }),
+      field('Description', c.desc, v => c.desc = v, { area:true, ph:'How we first see them (printed when they first appear)' }),
+      field('Wants', c.want, v => c.want = v, { area:true, ph:'What they want in this story' }),
+      field('Secret / arc', c.arc, v => c.arc = v, { area:true, ph:'What they hide, or how they change' }),
+      h('div', { cls:'row' }, btn('🗑 Delete', () => { if (n && !confirm(`Delete ${UP(c.name)} and their ${n} line${n > 1 ? 's' : ''}?`)) return; S.cast = S.cast.filter(x => x !== c); for (const sc of S.scenes) { sc.blocks = sc.blocks.filter(x => x.who !== c.id); sc.who = sc.who.filter(x => x !== c.id); } save(); draw(); }, { cls:'swdel' })));
+    b.append(card);
+  }
+  if (S.cast.length) b.append(h('div', { cls:'row' }, btn('📍 Places next →', () => go('places'))));
+}
+function drawPlaces(b) {
+  const ie = h('select', {}, IE.map(x => h('option', {}, x)));
+  b.append(h('p', { cls:'swstat' }, 'Every location. Scenes pick from these, so each heading is spelled the same every time.'),
+    addRow('New place, e.g. Kitchen', v => { S.places.push({ id:sid(), name:v, ie:ie.value, desc:'' }); save(); }, ie));
+  for (const p of S.places) {
+    const n = S.scenes.filter(sc => sc.place === p.id).length, ie2 = h('select', {}, IE.map(x => h('option', { selected:x === p.ie }, x)));
+    ie2.onchange = () => { p.ie = ie2.value; save(); };
+    const card = h('div', { cls:'swcard' + (exp === p.id ? ' open' : '') }, h('div', { cls:'swch', onclick:() => { exp = exp === p.id ? null : p.id; draw(); } }, h('b', {}, p.ie + ' ' + UP(p.name)), h('span', {}, p.desc || 'tap to describe'), h('i', {}, n ? n + ' scene' + (n > 1 ? 's' : '') : '')));
+    if (exp === p.id) card.append(field('Name', p.name, v => p.name = v), h('label', { cls:'swf' }, h('span', {}, 'Usually'), ie2),
+      field('What it’s like', p.desc, v => p.desc = v, { area:true, ph:'Look, sound, smell; anything to remember when shooting' }),
+      h('div', { cls:'row' }, btn('🗑 Delete', () => { if (n && !confirm(`${n} scene${n > 1 ? 's use' : ' uses'} this place. Delete it anyway?`)) return; S.places = S.places.filter(x => x !== p); for (const sc of S.scenes) if (sc.place === p.id) sc.place = null; save(); draw(); }, { cls:'swdel' })));
+    b.append(card);
+  }
+  if (S.places.length) b.append(h('div', { cls:'row' }, btn('📋 Scenes next →', () => go('scenes'))));
+}
+function newScene(after) {
+  const last = S.scenes[S.scenes.length - 1], sc = { id:sid(), ie:last ? last.ie : (S.places[0] ? S.places[0].ie : 'INT.'), place:null, time:'DAY', summary:'', beat:'', notes:'', who:[], blocks:[] };
+  if (!last && S.places[0]) sc.place = S.places[0].id;
+  const i = after ? S.scenes.indexOf(after) + 1 : S.scenes.length; S.scenes.splice(i, 0, sc); open = sc.id; comp = { t:'action', who:null }; save(); draw();
+  requestAnimationFrame(() => q('swbody').scrollTop = 0);
+}
+function drawScenes(b) {
+  b.append(h('p', { cls:'swstat' }, stats()));
+  S.scenes.forEach((sc, i) => {
+    const d = sc.blocks.filter(x => x.t === 'dia').length;
+    b.append(h('div', { cls:'swcard sc' },
+      h('div', { cls:'swch', onclick:() => { open = sc.id; comp = { t:'action', who:null }; draw(); q('swbody').scrollTop = 0; } },
+        h('b', {}, (i + 1) + '. ' + heading(sc)), h('span', {}, sc.summary || (sc.blocks[0] ? sc.blocks[0].x : 'empty: tap to write')),
+        h('i', {}, [sc.who.map(id => who(id) && UP(who(id).name)).filter(Boolean).join(', '), d ? d + ' lines' : ''].filter(Boolean).join(' · '))),
+      h('div', { cls:'swmini' }, btn('↑', () => { if (i) { S.scenes.splice(i - 1, 0, S.scenes.splice(i, 1)[0]); save(); draw(); } }, { title:'Move up' }),
+        btn('↓', () => { if (i < S.scenes.length - 1) { S.scenes.splice(i + 1, 0, S.scenes.splice(i, 1)[0]); save(); draw(); } }, { title:'Move down' }),
+        btn('⧉', () => { const c = JSON.parse(JSON.stringify(sc)); c.id = sid(); S.scenes.splice(i + 1, 0, c); save(); draw(); }, { title:'Duplicate' }),
+        btn('🗑', () => { if ((sc.blocks.length || sc.summary) && !confirm(`Delete scene ${i + 1}?`)) return; S.scenes.splice(i, 1); save(); draw(); }, { title:'Delete' }))));
+  });
+  b.append(h('div', { cls:'row' }, btn('＋ New scene', () => newScene(), { cls:'swgo' }), S.scenes.length ? btn('👁 Read it', () => go('read')) : null));
+}
+// ---------- the scene editor ----------
+function drawScene(b) {
+  const sc = S.scenes.find(x => x.id === open); if (!sc) { open = null; return drawScenes(b); }
+  const i = S.scenes.indexOf(sc), n = S.scenes.length;
+  const hd = h('div', { cls:'swhead' }, heading(sc));
+  const selIE = h('select', {}, IE.map(x => h('option', { selected:x === sc.ie }, x)));
+  const selP = h('select', {}, [h('option', { value:'' }, '— place —'), ...S.places.map(p => h('option', { value:p.id, selected:p.id === sc.place }, p.name)), h('option', { value:'+' }, '＋ new place…')]);
+  const selT = h('select', {}, TIMES.concat(TIMES.includes(sc.time) ? [] : [sc.time]).map(x => h('option', { selected:x === sc.time }, x)));
+  selIE.onchange = () => { sc.ie = selIE.value; hd.textContent = heading(sc); save(); };
+  selP.onchange = () => {
+    if (selP.value === '+') { const v = (prompt('New place (e.g. Kitchen)') || '').trim(); if (v) { const p = { id:sid(), name:v, ie:sc.ie, desc:'' }; S.places.push(p); sc.place = p.id; } save(); draw(); return; }
+    sc.place = selP.value || null; const p = place(sc.place); if (p && sc.blocks.length === 0) { sc.ie = p.ie; selIE.value = p.ie; } hd.textContent = heading(sc); save();
+  };
+  selT.onchange = () => { sc.time = selT.value; hd.textContent = heading(sc); save(); };
+  const nav = h('div', { cls:'swnav' }, btn('‹ Scenes', () => { open = null; draw(); }), h('span', {}, `Scene ${i + 1} of ${n}`),
+    btn('◀', () => { if (i) { open = S.scenes[i - 1].id; draw(); q('swbody').scrollTop = 0; } }, { title:'Previous scene' }),
+    btn(i < n - 1 ? '▶' : '＋', () => { if (i < n - 1) { open = S.scenes[i + 1].id; draw(); q('swbody').scrollTop = 0; } else newScene(sc); }, { title:i < n - 1 ? 'Next scene' : 'New scene after this one' }));
+  const det = h('details', { cls:'swdet', open:!sc.blocks.length ? true : null }, h('summary', {}, 'Scene details'),
+    field('What happens', sc.summary, v => sc.summary = v, { area:true, ph:'The scene in a sentence or two' }),
+    field('Why it matters', sc.beat, v => sc.beat = v, { area:true, ph:'What changes by the end? The turn, the reveal, the decision' }),
+    field('Props, sound, shots', sc.notes, v => sc.notes = v, { area:true, ph:'Notes for the shoot (kept as notes, not printed as action)' }));
+  // who's in it
+  const chips = h('div', { cls:'swchips' }, h('span', { cls:'swlab' }, 'In this scene'),
+    S.cast.map(c => btn(UP(c.name), () => { sc.who = sc.who.includes(c.id) ? sc.who.filter(x => x !== c.id) : [...sc.who, c.id]; save(); draw(); }, { cls:'chip' + (sc.who.includes(c.id) ? ' on' : '') })),
+    btn('＋ character', () => { const v = (prompt('New character’s name') || '').trim(); if (!v) return; const c = { id:sid(), name:v, age:'', desc:'', want:'', arc:'' }; S.cast.push(c); sc.who.push(c.id); comp = { t:'dia', who:c.id }; save(); draw(); }, { cls:'chip add' }));
+  // the blocks so far
+  const list = h('div', { cls:'swblocks' });
+  sc.blocks.forEach((bl, j) => {
+    const ta = h('textarea', { rows:1 }); ta.value = bl.x || ''; ta.oninput = () => { bl.x = ta.value; grow(ta); save(); }; requestAnimationFrame(() => grow(ta));
+    const ctl = h('div', { cls:'swbc' }, btn('↑', () => { if (j) { sc.blocks.splice(j - 1, 0, sc.blocks.splice(j, 1)[0]); save(); draw(); } }, { title:'Move up' }), btn('✕', () => { sc.blocks.splice(j, 1); save(); draw(); }, { title:'Delete' }));
+    let top = null;
+    if (bl.t === 'dia') {
+      const s = h('select', {}, S.cast.map(c => h('option', { value:c.id, selected:c.id === bl.who }, UP(c.name)))); s.onchange = () => { bl.who = s.value; save(); };
+      const pa = h('input', { type:'text', placeholder:'(parenthetical)' }); pa.value = bl.p || ''; pa.oninput = () => { bl.p = pa.value; save(); };
+      top = h('div', { cls:'swdtop' }, s, pa);
+    }
+    list.append(h('div', { cls:'swb ' + bl.t }, top, ta, ctl));
+  });
+  if (!sc.blocks.length) list.append(h('p', { cls:'swstat' }, 'Nothing written yet. Start with what we see (Action), or tap a character to give them a line.'));
+  // composer
+  const cast = [...sc.who.map(who).filter(Boolean), ...S.cast.filter(c => !sc.who.includes(c.id))];   // the scene's people first, then everyone else
+  if (comp.t === 'dia' && !who(comp.who)) comp = { t:'action', who:null };
+  const ta = h('textarea', { rows:2, enterkeyhint:'send', placeholder:comp.t === 'action' ? 'What we see and hear…' : comp.t === 'trans' ? 'e.g. CUT TO:' : `What ${UP(who(comp.who).name)} says…` });
+  const pa = comp.t === 'dia' ? h('input', { type:'text', placeholder:'(parenthetical, optional)', cls:'swpa' }) : null;
+  const add = () => {
+    const x = ta.value.trim(); if (!x) { ta.focus(); return; }
+    const bl = { t:comp.t, x:comp.t === 'trans' ? UP(x) : x }; if (comp.t === 'dia') { bl.who = comp.who; if (pa.value.trim()) bl.p = pa.value.trim().replace(/^\(?(.*?)\)?$/, '$1'); if (!sc.who.includes(comp.who)) sc.who.push(comp.who); }
+    sc.blocks.push(bl);
+    if (comp.t === 'dia') { const other = [...sc.blocks].reverse().find(b2 => b2.t === 'dia' && b2.who !== comp.who); if (other) comp = { t:'dia', who:other.who }; }   // back-and-forth: the other speaker is next
+    else if (comp.t === 'trans') comp = { t:'action', who:null };
+    save(); draw(); const t2 = q('swcomp').querySelector('textarea'); t2.focus(); const bd = q('swbody'); bd.scrollTop = bd.scrollHeight;
+  };
+  ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); add(); } };
+  ta.oninput = () => grow(ta);
+  const types = h('div', { cls:'swchips' }, btn('Action', () => { comp = { t:'action', who:null }; draw(); focusComp(); }, { cls:'chip act' + (comp.t === 'action' ? ' on' : '') }),
+    cast.map(c => btn(UP(c.name), () => { comp = { t:'dia', who:c.id }; draw(); focusComp(); }, { cls:'chip' + (comp.t === 'dia' && comp.who === c.id ? ' on' : '') })),
+    btn('Transition', () => { comp = { t:'trans', who:null }; draw(); focusComp(); }, { cls:'chip tr' + (comp.t === 'trans' ? ' on' : '') }));
+  const quick = comp.t === 'trans' ? h('div', { cls:'swchips' }, TRANS.map(t => btn(t, () => { sc.blocks.push({ t:'trans', x:t }); comp = { t:'action', who:null }; save(); draw(); focusComp(); }, { cls:'chip' }))) : null;
+  const composer = h('div', { id:'swcomp' }, types, quick, pa, h('div', { cls:'swcrow' }, ta, btn('Add ↵', add, { cls:'swgo' })));
+  b.append(nav, h('div', { cls:'swhrow' }, selIE, selP, selT), hd, det, chips, list, composer,
+    h('div', { cls:'row' }, i < n - 1 ? btn('Next scene ▶', () => { open = S.scenes[i + 1].id; draw(); q('swbody').scrollTop = 0; }) : btn('＋ Next scene', () => newScene(sc))));
+}
+const focusComp = () => { const t = q('swcomp') && q('swcomp').querySelector('textarea'); if (t) t.focus(); };
+// ---------- read, export ----------
+function fountain() {
+  const o = [`Title: ${S.title || 'Untitled'}`, 'Credit: Written by', `Author: ${S.author || ''}`, `Draft date: ${S.draft || ''}`];
+  if (S.contact) o.push(`Contact: ${S.contact}`);
+  o.push('', '');
+  const seen = new Set();
+  for (const sc of S.scenes) {
+    o.push(heading(sc).replace(' – ', ' - '), '');
+    if (sc.summary) o.push('= ' + sc.summary.replace(/\n/g, ' '), '');
+    if (sc.notes) o.push('[[' + sc.notes.replace(/\n/g, ' ') + ']]', '');
+    for (const b of sc.blocks) {
+      if (b.t === 'action') {
+        let x = b.x;   // first appearance: name in capitals, as in a printed script
+        for (const c of S.cast) if (!seen.has(c.id) && c.name && new RegExp('\\b' + c.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(x)) { seen.add(c.id); x = x.replace(new RegExp('\\b' + c.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i'), UP(c.name) + (c.age ? ` (${c.age})` : '')); }
+        o.push(x, '');
+      } else if (b.t === 'dia') { const c = who(b.who); seen.add(b.who); o.push(c ? UP(c.name) : 'SOMEONE'); if (b.p) o.push(`(${b.p})`); o.push(b.x, ''); }
+      else o.push('> ' + UP(b.x), '');
+    }
+  }
+  return o.join('\n');
+}
+function drawRead(b) {
+  const paper = h('div', { id:'swpaper' });
+  paper.append(h('div', { cls:'tp' }, h('div', { cls:'tt' }, UP(S.title) || 'UNTITLED'), h('div', {}, 'Written by'), h('div', {}, S.author || ''),
+    h('div', { cls:'tpf' }, [S.draft, S.contact].filter(Boolean).join('\n'))));
+  const seen = new Set();
+  S.scenes.forEach((sc, i) => {
+    paper.append(h('div', { cls:'sh' }, h('span', {}, String(i + 1)), heading(sc), h('span', {}, String(i + 1))));
+    for (const bl of sc.blocks) {
+      if (bl.t === 'action') {
+        const e = h('div', { cls:'ac' }); let x = bl.x;
+        for (const c of S.cast) if (!seen.has(c.id) && c.name && x.toLowerCase().includes(c.name.toLowerCase())) { seen.add(c.id); const k = x.toLowerCase().indexOf(c.name.toLowerCase()); x = x.slice(0, k) + UP(c.name) + (c.age ? ` (${c.age})` : '') + x.slice(k + c.name.length); }
+        e.textContent = x; paper.append(e);
+      } else if (bl.t === 'dia') { const c = who(bl.who); seen.add(bl.who); paper.append(h('div', { cls:'cn' }, c ? UP(c.name) : 'SOMEONE')); if (bl.p) paper.append(h('div', { cls:'pa' }, `(${bl.p})`)); paper.append(h('div', { cls:'dl' }, bl.x)); }
+      else paper.append(h('div', { cls:'tr' }, UP(bl.x)));
+    }
+  });
+  if (!S.scenes.length) paper.append(h('div', { cls:'ac' }, 'No scenes yet.'));
+  const file = () => (S.title || 'untitled').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.fountain';
+  b.append(h('p', { cls:'swstat' }, stats()),
+    h('div', { cls:'row swbar' }, btn('⧉ Copy', async () => { try { await navigator.clipboard.writeText(fountain()); msg('copied as Fountain text'); } catch (e) { msg('couldn’t copy here'); } }),
+      btn('⬇ Save', async () => {
+        const f = new File([fountain()], file(), { type:'text/plain' });
+        if (navigator.canShare && navigator.canShare({ files:[f] })) { try { await navigator.share({ files:[f], title:S.title || 'script' }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+        const a = h('a', { href:URL.createObjectURL(f), download:f.name }); document.body.append(a); a.click(); a.remove(); msg('saved ' + f.name);
+      }, { title:'Save a .fountain file (opens in Highland, Fade In, WriterDuet, Final Draft…)' }),
+      btn('🖨 Print / PDF', () => window.print(), { title:'Print, or choose Save as PDF' })),
+    paper);
+}
+function drawScripts(b) {
+  const all = Object.values(db.list).sort((a, c) => c.upd - a.upd);
+  b.append(h('p', { cls:'swstat' }, 'Your scripts, newest first. They live in this browser: Save a .fountain copy now and then.'), h('div', { cls:'row' }, btn('＋ New script', () => { newScript(); tab = 'title'; draw(); }, { cls:'swgo' })));
+  for (const s of all) b.append(h('div', { cls:'swcard' + (s === S ? ' open' : '') },
+    h('div', { cls:'swch', onclick:() => { useScript(s.id); tab = 'title'; draw(); } }, h('b', {}, s.title || 'untitled script'), h('span', {}, `${s.scenes.length} scenes · ${pg(pages(s))} · ${new Date(s.upd).toLocaleDateString()}`), h('i', {}, s === S ? 'open' : '')),
+    h('div', { cls:'swmini' }, btn('⧉', () => { const c = JSON.parse(JSON.stringify(s)); c.id = sid(); c.title = (s.title || 'untitled') + ' (copy)'; c.upd = Date.now(); db.list[c.id] = c; saveNow(); draw(); }, { title:'Duplicate' }),
+      btn('🗑', () => { if (!confirm(`Delete “${s.title || 'untitled script'}” for good?`)) return; delete db.list[s.id]; if (s === S) { const r = Object.values(db.list)[0]; r ? useScript(r.id) : newScript(); } saveNow(); draw(); }, { title:'Delete' }))));
+}
+// ---------- from a short film prompt ----------
+const wpState = () => { try { const w = JSON.parse(localStorage.getItem('pixelmosher.wp') || '{}'); return w.cur && w.cur.film ? w.cur : null; } catch (e) { return null; } };
+const hasPrompt = () => !!wpState();
+const LBL = { fform:'Format', flen:'Runtime', fgenre:'Genre', premise:'Premise', who:'Lead', look:'Physical trait', obj:'Key prop', hook:'Opens', final:'Ends', turn:'The turn', motif:'Visual motif', tone:'Tone', theme:'Theme', words:'Use words',
+  rbud:'Budget', rcast:'Cast', rloc:'Locations', rcam:'Camera', rsnd:'Sound', rstruct:'Structure', rtime:'When', rrule:'House rule' };
+function fromPrompt(fresh) {
+  const c = wpState(); if (!c) return;
+  const P = c.P, on = k => P[k] != null && (c.show.includes(k) || ['fform', 'flen', 'fgenre'].includes(k));
+  const notes = Object.keys(LBL).filter(on).map(k => `${LBL[k]}: ${P[k]}`).join('\n');
+  const init = { logline:on('premise') ? P.premise.charAt(0).toUpperCase() + P.premise.slice(1) + '.' : '', genre:P.fgenre || '', format:'short film', notes:'From a short film prompt:\n' + notes };
+  if (fresh) { newScript(init); if (on('who')) S.cast.push({ id:sid(), name:'Lead', age:'', desc:P.who + (on('look') ? ', ' + P.look : ''), want:'', arc:'' }); }
+  else { for (const k of ['logline', 'genre']) if (!S[k]) S[k] = init[k]; S.notes = (S.notes ? S.notes + '\n\n' : '') + init.notes; if (on('who') && !S.cast.length) S.cast.push({ id:sid(), name:'Lead', age:'', desc:P.who, want:'', arc:'' }); }
+  save();
+}
+function go(t) { tab = t; if (t !== 'scenes') open = null; exp = null; draw(); q('swbody').scrollTop = 0; }
+function enter() {
+  stopCams(); mode = null;
+  if (!S) { if (db.cur && db.list[db.cur]) useScript(db.cur); else { const r = Object.values(db.list).sort((a, c) => c.upd - a.upd)[0]; r ? useScript(r.id) : newScript(); } }
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hide')); q('sw').classList.remove('hide'); q('swmsg').textContent = ''; draw();
+}
+q('swgo').onclick = enter;
+q('swmenu').onclick = () => { saveNow(); q('sw').classList.add('hide'); q('start').classList.remove('hide'); };
+q('swscripts').onclick = () => go(tab === 'scripts' ? 'title' : 'scripts');
+for (const b of q('swtabs').children) b.onclick = () => go(b.dataset.t);
+window.swFromPrompt = () => { enter(); fromPrompt(true); tab = 'title'; draw(); msg('new script from your prompt: name the lead in Cast'); };
+window.__sw = { get S() { return S; }, db, fountain, pages };
 })();
 
 // ---------- video stacker ----------
