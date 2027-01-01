@@ -338,6 +338,7 @@
   .swbc { position:absolute; right:0; top:0; display:flex; flex-direction:column; gap:3px; } .swbc button { width:30px; height:24px; padding:0; font-size:11px; border-radius:7px; }
   #swcomp { position:sticky; bottom:0; display:flex; flex-direction:column; gap:6px; padding:8px; margin:0 -4px; border:1px solid var(--line); border-radius:14px; background:rgba(14,14,20,.96); z-index:2; }
   .swcrow { display:flex; gap:6px; align-items:flex-end; } .swcrow textarea { flex:1; font-family:'Courier New', monospace; } .swcrow button { padding:10px 12px; }
+  .swcb { display:flex; flex-direction:column; gap:4px; } .swcb button:first-child { padding:6px 0; font-size:15px; }
   .swpa { padding:6px 10px !important; font-size:12px !important; }
   #swpaper { display:flex; flex-direction:column; align-items:center; gap:18px; flex:none; } #swpaper.big { align-items:flex-start; align-self:flex-start; }
   #swbody:has(#swpaper.big) { overflow-x:auto; }
@@ -570,7 +571,7 @@
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 120 · industry script format</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 121 · 500 quotes</p>
 </div>
 
 
@@ -649,6 +650,7 @@
     <label>Detail <select id="wpdet"><option value="2">light</option><option value="4">medium</option><option value="6">rich</option><option value="12">everything</option></select></label>
     <label>Kind <select id="wpkind"><option value="any">anything</option><option value="prose">prose</option><option value="poem">poems</option><option value="script">scripts</option><option value="odd">odd forms</option><option value="film">🎬 short films</option></select></label>
     <label title="Fits genre: characters come from the genre's cast. Random: from every cast and the general pool">Cast <select id="wpcast"><option value="fit">fits genre</option><option value="any">random</option></select></label>
+    <label title="Who the opening quote comes from. Changing it adds a quote line.">Quotes <select id="wpq"></select></label>
     <label id="wpsl" title="How many production restrictions: budget, cast, locations, camera, sound, structure, timing, house rules" hidden>Restrictions <select id="wpstrict"><option value="0">none</option><option value="1">one</option><option value="3">some</option><option value="5">strict</option><option value="8">all of them</option></select></label>
   </div>
   <div id="wpcard"></div>
@@ -3930,6 +3932,514 @@ function flash() {
 // tap the picture to hide / show the controls
 dxc.addEventListener('pointerdown', () => document.body.classList.toggle('dxclean'));
 
+// ---------- 500 quotes from history (writing prompts + script writer) ----------
+// category|name|quote; a name starting with ~ is a quote that's widely credited to them but disputed or unproven.
+const QUOTES = `lead|Julius Caesar|I came, I saw, I conquered.
+lead|~Julius Caesar|The die is cast.
+lead|Abraham Lincoln|A house divided against itself cannot stand.
+lead|~Abraham Lincoln|Nearly all men can stand adversity, but if you want to test a man's character, give him power.
+lead|Abraham Lincoln|With malice toward none, with charity for all.
+lead|Winston Churchill|I have nothing to offer but blood, toil, tears and sweat.
+lead|Winston Churchill|We shall fight on the beaches.
+lead|~Winston Churchill|If you're going through hell, keep going.
+lead|Winston Churchill|Democracy is the worst form of government, except for all those other forms that have been tried.
+lead|Winston Churchill|Never in the field of human conflict was so much owed by so many to so few.
+lead|Franklin D. Roosevelt|The only thing we have to fear is fear itself.
+lead|Franklin D. Roosevelt|A date which will live in infamy.
+lead|John F. Kennedy|Ask not what your country can do for you; ask what you can do for your country.
+lead|John F. Kennedy|We choose to go to the Moon in this decade and do the other things, not because they are easy, but because they are hard.
+lead|John F. Kennedy|Those who make peaceful revolution impossible will make violent revolution inevitable.
+lead|Theodore Roosevelt|Speak softly and carry a big stick.
+lead|Theodore Roosevelt|It is not the critic who counts.
+lead|Thomas Jefferson|The tree of liberty must be refreshed from time to time with the blood of patriots and tyrants.
+lead|Thomas Jefferson|I have sworn upon the altar of God eternal hostility against every form of tyranny over the mind of man.
+lead|~George Washington|It is better to offer no excuse than a bad one.
+lead|Benjamin Franklin|Those who would give up essential liberty to purchase a little temporary safety deserve neither liberty nor safety.
+lead|Benjamin Franklin|In this world nothing can be said to be certain, except death and taxes.
+lead|Benjamin Franklin|We must all hang together, or most assuredly we shall all hang separately.
+lead|Elizabeth I|I know I have the body of a weak and feeble woman; but I have the heart and stomach of a king.
+lead|~Elizabeth I|I would not open windows into men's souls.
+lead|~Louis XIV|I am the state.
+lead|Louis XV|After us, the flood.
+lead|~Marie Antoinette|Let them eat cake.
+lead|Queen Victoria|We are not interested in the possibilities of defeat; they do not exist.
+lead|~Catherine the Great|I praise loudly, I blame softly.
+lead|Frederick the Great|He who defends everything defends nothing.
+lead|Otto von Bismarck|Politics is the art of the possible.
+lead|Otto von Bismarck|The great questions of the day will not be settled by speeches and majority decisions, but by iron and blood.
+lead|~Otto von Bismarck|Laws are like sausages: it is better not to see them being made.
+lead|Margaret Thatcher|The lady's not for turning.
+lead|Margaret Thatcher|There is no such thing as society.
+lead|Harry S. Truman|The buck stops here.
+lead|~Harry S. Truman|If you can't stand the heat, get out of the kitchen.
+lead|Dwight D. Eisenhower|Plans are worthless, but planning is everything.
+lead|Dwight D. Eisenhower|Every gun that is made, every warship launched, every rocket fired signifies a theft from those who hunger and are not fed.
+lead|Richard Nixon|I am not a crook.
+lead|Richard Nixon|When the President does it, that means that it is not illegal.
+lead|Lyndon B. Johnson|Better to have him inside the tent pissing out than outside the tent pissing in.
+lead|Ronald Reagan|Mr. Gorbachev, tear down this wall!
+lead|Ronald Reagan|The nine most terrifying words in the English language are: I'm from the government, and I'm here to help.
+lead|Mikhail Gorbachev|If not me, who? And if not now, when?
+lead|Charles de Gaulle|How can you govern a country which has 246 varieties of cheese?
+lead|~Charles de Gaulle|The graveyards are full of indispensable men.
+lead|Jawaharlal Nehru|At the stroke of the midnight hour, when the world sleeps, India will awake to life and freedom.
+lead|Indira Gandhi|You cannot shake hands with a clenched fist.
+lead|Golda Meir|Don't be humble; you're not that great.
+lead|Nelson Mandela|It always seems impossible until it's done.
+lead|Nelson Mandela|I have cherished the ideal of a democratic and free society. It is an ideal for which I am prepared to die.
+lead|Nelson Mandela|Resentment is like drinking poison and then hoping it will kill your enemies.
+lead|Barack Obama|Change will not come if we wait for some other person or some other time.
+lead|Cicero|A room without books is like a body without a soul.
+lead|Cicero|The welfare of the people shall be the supreme law.
+lead|Cicero|O tempora, o mores!
+lead|Marcus Aurelius|The happiness of your life depends upon the quality of your thoughts.
+lead|Marcus Aurelius|Waste no more time arguing about what a good man should be. Be one.
+lead|Marcus Aurelius|You have power over your mind, not outside events. Realise this, and you will find strength.
+lead|Pericles|What you leave behind is not what is engraved in stone monuments, but what is woven into the lives of others.
+tyrant|Benito Mussolini|Everything within the state, nothing outside the state, nothing against the state.
+tyrant|~Benito Mussolini|It is better to live one day as a lion than a hundred years as a sheep.
+tyrant|~Joseph Stalin|One death is a tragedy; a million deaths is a statistic.
+tyrant|~Joseph Stalin|Death solves all problems. No man, no problem.
+tyrant|~Joseph Stalin|Ideas are more powerful than guns. We would not let our enemies have guns, why should we let them have ideas?
+tyrant|~Joseph Stalin|Gratitude is a sickness suffered by dogs.
+tyrant|Joseph Stalin|The writer is the engineer of the human soul.
+tyrant|~Joseph Stalin|It's not the people who vote that count, it's the people who count the votes.
+tyrant|Mao Zedong|Political power grows out of the barrel of a gun.
+tyrant|Mao Zedong|A revolution is not a dinner party.
+tyrant|Mao Zedong|Let a hundred flowers bloom; let a hundred schools of thought contend.
+tyrant|Mao Zedong|A single spark can start a prairie fire.
+tyrant|Adolf Hitler|The great masses of the people will more easily fall victims to a big lie than to a small one.
+tyrant|~Adolf Hitler|He alone, who owns the youth, gains the future.
+tyrant|~Pol Pot (Khmer Rouge slogan)|To keep you is no gain; to destroy you is no loss.
+tyrant|~Idi Amin|There is freedom of speech, but I cannot guarantee freedom after speech.
+tyrant|Augusto Pinochet|Not a leaf moves in this country if I'm not moving it.
+tyrant|Robert Mugabe|Only God, who appointed me, will remove me.
+tyrant|Fidel Castro|Condemn me. It does not matter. History will absolve me.
+tyrant|Francisco Franco|I am responsible only before God and history.
+tyrant|~Caligula|Let them hate me, so long as they fear me.
+tyrant|Nero|What an artist dies in me!
+tyrant|~Genghis Khan|I am the punishment of God. If you had not committed great sins, God would not have sent a punishment like me upon you.
+tyrant|~Genghis Khan|The greatest happiness is to vanquish your enemies, to chase them before you, to rob them of their wealth.
+tyrant|Maximilien Robespierre|Terror is nothing other than justice, prompt, severe, inflexible.
+tyrant|~Vladimir Lenin|There are decades where nothing happens; and there are weeks where decades happen.
+tyrant|~Vladimir Lenin|Trust is good, control is better.
+tyrant|~Vladimir Lenin|The capitalists will sell us the rope with which we will hang them.
+tyrant|Napoleon Bonaparte|Impossible is a word to be found only in the dictionary of fools.
+tyrant|~Napoleon Bonaparte|Never interrupt your enemy when he is making a mistake.
+tyrant|~Napoleon Bonaparte|History is a set of lies agreed upon.
+tyrant|~Napoleon Bonaparte|An army marches on its stomach.
+tyrant|Napoleon Bonaparte|Glory is fleeting, but obscurity is forever.
+tyrant|Napoleon Bonaparte|I found the crown of France lying on the ground, and I picked it up with my sword.
+tyrant|Muammar Gaddafi|I am an international leader, the dean of the Arab rulers, the king of kings of Africa.
+tyrant|~Oliver Cromwell|Put your trust in God, but keep your powder dry.
+tyrant|Oliver Cromwell|I beseech you, in the bowels of Christ, think it possible you may be mistaken.
+tyrant|José María Velasco Ibarra|Give me a balcony and I will be president.
+tyrant|~Joseph Goebbels|If you tell a lie big enough and keep repeating it, people will eventually come to believe it.
+tyrant|~Hermann Göring|Naturally the common people don't want war; but after all it is the leaders of a country who determine the policy.
+rebel|Martin Luther King Jr.|I have a dream.
+rebel|Martin Luther King Jr.|Injustice anywhere is a threat to justice everywhere.
+rebel|Martin Luther King Jr.|The arc of the moral universe is long, but it bends toward justice.
+rebel|Martin Luther King Jr.|Darkness cannot drive out darkness; only light can do that.
+rebel|Malcolm X|By any means necessary.
+rebel|Malcolm X|If you don't stand for something, you will fall for anything.
+rebel|Malcolm X|The future belongs to those who prepare for it today.
+rebel|Mahatma Gandhi|An eye for an eye only ends up making the whole world blind.
+rebel|~Mahatma Gandhi|Be the change that you wish to see in the world.
+rebel|~Mahatma Gandhi|First they ignore you, then they laugh at you, then they fight you, then you win.
+rebel|Frederick Douglass|If there is no struggle, there is no progress.
+rebel|Frederick Douglass|Power concedes nothing without a demand. It never did and it never will.
+rebel|Harriet Tubman|I never ran my train off the track, and I never lost a passenger.
+rebel|Sojourner Truth|Ain't I a woman?
+rebel|Rosa Parks|The only tired I was, was tired of giving in.
+rebel|Emmeline Pankhurst|Deeds, not words.
+rebel|Emmeline Pankhurst|I would rather be a rebel than a slave.
+rebel|Susan B. Anthony|Failure is impossible.
+rebel|Che Guevara|I know you are here to kill me. Shoot, coward, you are only going to kill a man.
+rebel|Che Guevara|At the risk of seeming ridiculous, let me say that the true revolutionary is guided by great feelings of love.
+rebel|Emiliano Zapata|I would rather die on my feet than live on my knees.
+rebel|Emiliano Zapata|The land belongs to those who work it.
+rebel|Patrick Henry|Give me liberty, or give me death!
+rebel|Nathan Hale|I only regret that I have but one life to lose for my country.
+rebel|Thomas Paine|These are the times that try men's souls.
+rebel|Thomas Paine|The world is my country, all mankind are my brethren, and to do good is my religion.
+rebel|Karl Marx|Workers of the world, unite! You have nothing to lose but your chains.
+rebel|Karl Marx|Religion is the opium of the people.
+rebel|Karl Marx|Philosophers have only interpreted the world in various ways; the point, however, is to change it.
+rebel|Karl Marx|History repeats itself, first as tragedy, second as farce.
+rebel|Rosa Luxemburg|Freedom is always the freedom of the one who thinks differently.
+rebel|Emma Goldman|If voting changed anything, they'd make it illegal.
+rebel|~Emma Goldman|If I can't dance, I don't want to be in your revolution.
+rebel|Leon Trotsky|Old age is the most unexpected of all the things that happen to a man.
+rebel|~Leon Trotsky|You may not be interested in war, but war is interested in you.
+rebel|Joan of Arc|I am not afraid; I was born to do this.
+rebel|Mother Jones|Pray for the dead and fight like hell for the living.
+rebel|Steve Biko|The most potent weapon in the hands of the oppressor is the mind of the oppressed.
+rebel|Harvey Milk|You gotta give 'em hope.
+rebel|Cesar Chavez|Once social change begins, it cannot be reversed.
+rebel|Sitting Bull|Let us put our minds together and see what life we can make for our children.
+rebel|Chief Joseph|From where the sun now stands I will fight no more forever.
+phil|Socrates|The unexamined life is not worth living.
+phil|~Socrates|I know that I know nothing.
+phil|Socrates|Crito, we owe a cock to Asclepius. Pay it and do not neglect it.
+phil|Plato|The price good men pay for indifference to public affairs is to be ruled by evil men.
+phil|~Plato|Be kind, for everyone you meet is fighting a hard battle.
+phil|Aristotle|We are what we repeatedly do.
+phil|Aristotle|Man is by nature a political animal.
+phil|Aristotle|The whole is more than the sum of its parts.
+phil|Heraclitus|No man ever steps in the same river twice.
+phil|Heraclitus|Character is destiny.
+phil|Diogenes|Stand a little out of my sun.
+phil|Diogenes|I am looking for an honest man.
+phil|Epicurus|Death is nothing to us.
+phil|Epictetus|It's not what happens to you, but how you react to it that matters.
+phil|Seneca|We suffer more often in imagination than in reality.
+phil|Seneca|Luck is what happens when preparation meets opportunity.
+phil|Seneca|Every new beginning comes from some other beginning's end.
+phil|Confucius|It does not matter how slowly you go as long as you do not stop.
+phil|Confucius|Before you embark on a journey of revenge, dig two graves.
+phil|Laozi|A journey of a thousand miles begins with a single step.
+phil|Laozi|He who knows does not speak. He who speaks does not know.
+phil|Sun Tzu|All warfare is based on deception.
+phil|Sun Tzu|If you know the enemy and know yourself, you need not fear the result of a hundred battles.
+phil|Zhuangzi|Once I dreamt I was a butterfly, and now I do not know whether I am a man who dreamt he was a butterfly, or a butterfly dreaming I am a man.
+phil|René Descartes|I think, therefore I am.
+phil|Blaise Pascal|The heart has its reasons which reason knows nothing of.
+phil|Blaise Pascal|All of humanity's problems stem from man's inability to sit quietly in a room alone.
+phil|Blaise Pascal|I have made this letter longer than usual, only because I have not had the time to make it shorter.
+phil|Thomas Hobbes|The life of man, solitary, poor, nasty, brutish, and short.
+phil|John Locke|Where there is no law, there is no freedom.
+phil|Jean-Jacques Rousseau|Man is born free, and everywhere he is in chains.
+phil|Voltaire|If God did not exist, it would be necessary to invent him.
+phil|Voltaire|Let us cultivate our garden.
+phil|~Voltaire|I disapprove of what you say, but I will defend to the death your right to say it.
+phil|Voltaire|Those who can make you believe absurdities can make you commit atrocities.
+phil|Immanuel Kant|Two things fill the mind with ever new and increasing admiration and awe: the starry heavens above me and the moral law within me.
+phil|Immanuel Kant|Dare to know!
+phil|David Hume|Reason is, and ought only to be the slave of the passions.
+phil|Georg Hegel|The owl of Minerva spreads its wings only with the falling of the dusk.
+phil|Arthur Schopenhauer|Talent hits a target no one else can hit; genius hits a target no one else can see.
+phil|Søren Kierkegaard|Life can only be understood backwards; but it must be lived forwards.
+phil|Søren Kierkegaard|Anxiety is the dizziness of freedom.
+phil|Friedrich Nietzsche|God is dead. God remains dead. And we have killed him.
+phil|Friedrich Nietzsche|He who fights with monsters should look to it that he himself does not become a monster.
+phil|Friedrich Nietzsche|And if you gaze long into an abyss, the abyss also gazes into you.
+phil|Friedrich Nietzsche|That which does not kill me makes me stronger.
+phil|Friedrich Nietzsche|He who has a why to live can bear almost any how.
+phil|Friedrich Nietzsche|Without music, life would be a mistake.
+phil|John Stuart Mill|It is better to be a human being dissatisfied than a pig satisfied.
+phil|Jean-Paul Sartre|Hell is other people.
+phil|Jean-Paul Sartre|Man is condemned to be free.
+phil|Albert Camus|One must imagine Sisyphus happy.
+phil|Albert Camus|In the midst of winter, I found there was, within me, an invincible summer.
+phil|Albert Camus|There is only one really serious philosophical problem, and that is suicide.
+phil|Simone de Beauvoir|One is not born, but rather becomes, a woman.
+phil|Hannah Arendt|The sad truth is that most evil is done by people who never make up their minds to be good or evil.
+phil|Hannah Arendt|The banality of evil.
+phil|Ludwig Wittgenstein|Whereof one cannot speak, thereof one must be silent.
+phil|Ludwig Wittgenstein|The limits of my language mean the limits of my world.
+phil|Bertrand Russell|The whole problem with the world is that fools and fanatics are always so certain of themselves, and wiser people so full of doubts.
+phil|Bertrand Russell|The time you enjoy wasting is not wasted time.
+phil|George Santayana|Those who cannot remember the past are condemned to repeat it.
+phil|George Santayana|Only the dead have seen the end of war.
+phil|Michel de Montaigne|My life has been full of terrible misfortunes, most of which never happened.
+phil|Francis Bacon|Knowledge is power.
+phil|Niccolò Machiavelli|It is better to be feared than loved, if you cannot be both.
+writer|William Shakespeare|All the world's a stage, and all the men and women merely players.
+writer|William Shakespeare|Something is rotten in the state of Denmark.
+writer|William Shakespeare|Hell is empty and all the devils are here.
+writer|William Shakespeare|The fault, dear Brutus, is not in our stars, but in ourselves.
+writer|William Shakespeare|Cowards die many times before their deaths; the valiant never taste of death but once.
+writer|William Shakespeare|By the pricking of my thumbs, something wicked this way comes.
+writer|William Shakespeare|We are such stuff as dreams are made on, and our little life is rounded with a sleep.
+writer|William Shakespeare|Uneasy lies the head that wears a crown.
+writer|Oscar Wilde|We are all in the gutter, but some of us are looking at the stars.
+writer|Oscar Wilde|I can resist everything except temptation.
+writer|Oscar Wilde|Each man kills the thing he loves.
+writer|~Oscar Wilde|Either that wallpaper goes, or I do.
+writer|Oscar Wilde|To love oneself is the beginning of a lifelong romance.
+writer|Mark Twain|The reports of my death are greatly exaggerated.
+writer|~Mark Twain|Truth is stranger than fiction, but it is because Fiction is obliged to stick to possibilities.
+writer|Mark Twain|Courage is resistance to fear, mastery of fear, not absence of fear.
+writer|Charles Dickens|It was the best of times, it was the worst of times.
+writer|Charles Dickens|It is a far, far better thing that I do, than I have ever done.
+writer|Jane Austen|It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife.
+writer|Emily Brontë|Whatever our souls are made of, his and mine are the same.
+writer|Charlotte Brontë|Reader, I married him.
+writer|Mary Shelley|Beware; for I am fearless, and therefore powerful.
+writer|Edgar Allan Poe|All that we see or seem is but a dream within a dream.
+writer|Edgar Allan Poe|I became insane, with long intervals of horrible sanity.
+writer|Herman Melville|Call me Ishmael.
+writer|Herman Melville|I would prefer not to.
+writer|Leo Tolstoy|All happy families are alike; each unhappy family is unhappy in its own way.
+writer|Fyodor Dostoevsky|If there is no God, everything is permitted.
+writer|Fyodor Dostoevsky|Beauty will save the world.
+writer|Fyodor Dostoevsky|The degree of civilisation in a society can be judged by entering its prisons.
+writer|Anton Chekhov|If in the first act you have hung a pistol on the wall, then in the following one it should be fired.
+writer|Franz Kafka|A book must be the axe for the frozen sea within us.
+writer|Franz Kafka|One morning, as Gregor Samsa was waking up from anxious dreams, he discovered that in bed he had been changed into a monstrous verminous bug.
+writer|Virginia Woolf|A woman must have money and a room of her own if she is to write fiction.
+writer|Virginia Woolf|I am rooted, but I flow.
+writer|James Joyce|History is a nightmare from which I am trying to awake.
+writer|Samuel Beckett|Ever tried. Ever failed. No matter. Try again. Fail again. Fail better.
+writer|Samuel Beckett|Nothing to be done.
+writer|Ernest Hemingway|The world breaks everyone and afterward many are strong at the broken places.
+writer|~Ernest Hemingway|There is nothing to writing. All you do is sit down at a typewriter and bleed.
+writer|F. Scott Fitzgerald|So we beat on, boats against the current, borne back ceaselessly into the past.
+writer|F. Scott Fitzgerald|There are no second acts in American lives.
+writer|George Orwell|All animals are equal, but some animals are more equal than others.
+writer|George Orwell|If you want a picture of the future, imagine a boot stamping on a human face, forever.
+writer|George Orwell|In a time of universal deceit, telling the truth is a revolutionary act.
+writer|George Orwell|Who controls the past controls the future; who controls the present controls the past.
+writer|Aldous Huxley|Facts do not cease to exist because they are ignored.
+writer|T. S. Eliot|This is the way the world ends, not with a bang but a whimper.
+writer|T. S. Eliot|April is the cruellest month.
+writer|T. S. Eliot|I will show you fear in a handful of dust.
+writer|W. B. Yeats|Things fall apart; the centre cannot hold.
+writer|W. B. Yeats|Tread softly because you tread on my dreams.
+writer|Dylan Thomas|Do not go gentle into that good night. Rage, rage against the dying of the light.
+writer|Sylvia Plath|Dying is an art, like everything else. I do it exceptionally well.
+writer|Emily Dickinson|Because I could not stop for Death, he kindly stopped for me.
+writer|Emily Dickinson|Hope is the thing with feathers that perches in the soul.
+writer|Walt Whitman|Do I contradict myself? Very well then I contradict myself. I am large, I contain multitudes.
+writer|Robert Frost|Two roads diverged in a wood, and I, I took the one less travelled by.
+writer|Robert Frost|The best way out is always through.
+writer|John Keats|Beauty is truth, truth beauty.
+writer|John Milton|Better to reign in Hell, than serve in Heaven.
+writer|John Milton|The mind is its own place, and in itself can make a heaven of hell, a hell of heaven.
+writer|John Donne|No man is an island.
+writer|John Donne|Never send to know for whom the bell tolls; it tolls for thee.
+writer|Percy Bysshe Shelley|Look on my works, ye Mighty, and despair!
+writer|William Blake|The road of excess leads to the palace of wisdom.
+writer|Dante Alighieri|Abandon all hope, ye who enter here.
+writer|Dante Alighieri|Midway upon the journey of our life I found myself within a forest dark.
+writer|Miguel de Cervantes|Too much sanity may be madness.
+writer|Victor Hugo|Even the darkest night will end and the sun will rise.
+writer|~Victor Hugo|No army can withstand the strength of an idea whose time has come.
+writer|Gustave Flaubert|Be regular and orderly in your life, so that you may be violent and original in your work.
+writer|Marcel Proust|The real voyage of discovery consists not in seeking new landscapes, but in having new eyes.
+writer|Rainer Maria Rilke|Let everything happen to you: beauty and terror. Just keep going. No feeling is final.
+writer|Jorge Luis Borges|I have always imagined that Paradise will be a kind of library.
+writer|Gabriel García Márquez|Many years later, as he faced the firing squad, Colonel Aureliano Buendía was to remember that distant afternoon when his father took him to discover ice.
+writer|Maya Angelou|There is no greater agony than bearing an untold story inside you.
+writer|Maya Angelou|When someone shows you who they are, believe them the first time.
+writer|James Baldwin|Not everything that is faced can be changed, but nothing can be changed until it is faced.
+writer|Toni Morrison|If there's a book that you want to read, but it hasn't been written yet, then you must write it.
+writer|Zora Neale Hurston|There are years that ask questions and years that answer.
+writer|Kurt Vonnegut|So it goes.
+writer|Kurt Vonnegut|We are what we pretend to be, so we must be careful about what we pretend to be.
+writer|Joseph Heller|Just because you're paranoid doesn't mean they aren't after you.
+sci|Albert Einstein|God does not play dice with the universe.
+sci|Albert Einstein|Imagination is more important than knowledge.
+sci|~Albert Einstein|Two things are infinite: the universe and human stupidity; and I'm not sure about the universe.
+sci|~Albert Einstein|Insanity is doing the same thing over and over again and expecting different results.
+sci|Isaac Newton|If I have seen further, it is by standing on the shoulders of giants.
+sci|Isaac Newton|I can calculate the motion of heavenly bodies, but not the madness of people.
+sci|~Galileo Galilei|And yet it moves.
+sci|Archimedes|Eureka!
+sci|Archimedes|Give me a place to stand, and I shall move the Earth.
+sci|Marie Curie|Nothing in life is to be feared, it is only to be understood.
+sci|Charles Darwin|A man who dares to waste one hour of time has not discovered the value of life.
+sci|J. Robert Oppenheimer|Now I am become Death, the destroyer of worlds.
+sci|J. Robert Oppenheimer|The physicists have known sin; and this is a knowledge which they cannot lose.
+sci|Richard Feynman|The first principle is that you must not fool yourself, and you are the easiest person to fool.
+sci|Richard Feynman|What I cannot create, I do not understand.
+sci|Carl Sagan|We are a way for the cosmos to know itself.
+sci|Carl Sagan|Extraordinary claims require extraordinary evidence.
+sci|Carl Sagan|Look again at that dot. That's here. That's home. That's us.
+sci|Stephen Hawking|Look up at the stars and not down at your feet.
+sci|Nikola Tesla|The present is theirs; the future, for which I really worked, is mine.
+sci|Thomas Edison|I have not failed. I've just found 10,000 ways that won't work.
+sci|Thomas Edison|Genius is one percent inspiration and ninety-nine percent perspiration.
+sci|Alexander Graham Bell|Mr. Watson, come here, I want to see you.
+sci|Samuel Morse|What hath God wrought?
+sci|Louis Pasteur|Chance favours only the prepared mind.
+sci|Niels Bohr|Prediction is very difficult, especially about the future.
+sci|Niels Bohr|An expert is a man who has made all the mistakes which can be made, in a very narrow field.
+sci|Max Planck|Science advances one funeral at a time. (paraphrase)
+sci|Werner Heisenberg|What we observe is not nature itself, but nature exposed to our method of questioning.
+sci|Ada Lovelace|That brain of mine is something more than merely mortal, as time will show.
+sci|Alan Turing|We can only see a short distance ahead, but we can see plenty there that needs to be done.
+sci|Alan Turing|Sometimes it is the people no one imagines anything of who do the things no one can imagine.
+sci|Rosalind Franklin|Science and everyday life cannot and should not be separated.
+sci|Johannes Kepler|I used to measure the heavens, now I measure the shadows of Earth.
+sci|Nicolaus Copernicus|To know that we know what we know, and to know that we do not know what we do not know, that is true knowledge.
+sci|Hippocrates|Life is short, the art long.
+sci|Florence Nightingale|I attribute my success to this: I never gave or took any excuse.
+sci|Sigmund Freud|The voice of the intellect is a soft one, but it does not rest until it has gained a hearing.
+sci|~Sigmund Freud|Sometimes a cigar is just a cigar.
+sci|Carl Jung|Until you make the unconscious conscious, it will direct your life and you will call it fate.
+art|Pablo Picasso|Every act of creation is first an act of destruction.
+art|Pablo Picasso|Art is a lie that makes us realise truth.
+art|~Pablo Picasso|Good artists copy; great artists steal.
+art|Vincent van Gogh|I dream of painting and then I paint my dream.
+art|Vincent van Gogh|The sadness will last forever.
+art|Vincent van Gogh|What would life be if we had no courage to attempt anything?
+art|Frida Kahlo|Feet, what do I need you for when I have wings to fly?
+art|Frida Kahlo|I hope the exit is joyful, and I hope never to return.
+art|Salvador Dalí|The only difference between me and a madman is that I'm not mad.
+art|Salvador Dalí|Have no fear of perfection; you'll never reach it.
+art|Michelangelo|I saw the angel in the marble and carved until I set him free.
+art|Andy Warhol|In the future, everyone will be world-famous for 15 minutes.
+art|Andy Warhol|Don't pay any attention to what they write about you. Just measure it in inches.
+art|Francis Bacon (painter)|The job of the artist is always to deepen the mystery.
+art|Edgar Degas|Art is not what you see, but what you make others see.
+art|Claude Monet|Colour is my day-long obsession, joy and torment.
+art|Georgia O'Keeffe|I found I could say things with colour and shapes that I couldn't say any other way.
+art|Marcel Duchamp|I don't believe in art. I believe in artists.
+art|Ludwig van Beethoven|Applaud, friends, the comedy is over.
+art|Johann Sebastian Bach|It's easy to play any musical instrument: all you have to do is touch the right key at the right time.
+art|Igor Stravinsky|A good composer does not imitate; he steals.
+art|Miles Davis|Do not fear mistakes. There are none.
+art|Louis Armstrong|If you have to ask what jazz is, you'll never know.
+art|Billie Holiday|If I'm going to sing like someone else, then I don't need to sing at all.
+art|Nina Simone|I'll tell you what freedom is to me: no fear.
+art|Bob Marley|One good thing about music, when it hits you, you feel no pain.
+art|John Lennon|Life is what happens to you while you're busy making other plans.
+art|Kurt Cobain|It's better to burn out than to fade away. (quoting Neil Young, in his last note)
+art|Jimi Hendrix|Music doesn't lie. If there is something to be changed in this world, then it can only happen through music.
+art|David Bowie|I don't know where I'm going from here, but I promise it won't be boring.
+art|Freddie Mercury|I won't be a rock star. I will be a legend.
+art|Alfred Hitchcock|Drama is life with the dull bits cut out.
+art|Alfred Hitchcock|There is no terror in the bang, only in the anticipation of it.
+art|Orson Welles|If you want a happy ending, that depends, of course, on where you stop your story.
+art|Stanley Kubrick|If it can be written, or thought, it can be filmed.
+art|Akira Kurosawa|To be an artist means never to avert one's eyes.
+art|Ingmar Bergman|Film as dream, film as music. No art passes our conscience in the way film does.
+art|Jean-Luc Godard|All you need for a movie is a gun and a girl.
+art|Charlie Chaplin|Life is a tragedy when seen in close-up, but a comedy in long-shot.
+art|Charlie Chaplin|A day without laughter is a day wasted.
+war|Sun Tzu|The supreme art of war is to subdue the enemy without fighting.
+war|Alexander the Great|There is nothing impossible to him who will try.
+war|~Alexander the Great|I am not afraid of an army of lions led by a sheep; I am afraid of an army of sheep led by a lion.
+war|~Hannibal Barca|I will either find a way or make one.
+war|Leonidas I (Plutarch)|Come and take them.
+war|Horatio Nelson|England expects that every man will do his duty.
+war|Horatio Nelson|Kiss me, Hardy.
+war|Duke of Wellington|Nothing except a battle lost can be half so melancholy as a battle won.
+war|Duke of Wellington|Publish and be damned.
+war|Carl von Clausewitz|War is the continuation of politics by other means.
+war|Helmuth von Moltke|No plan survives first contact with the enemy. (paraphrase)
+war|William Tecumseh Sherman|War is hell.
+war|Robert E. Lee|It is well that war is so terrible, or we should grow too fond of it.
+war|Ulysses S. Grant|I propose to fight it out on this line if it takes all summer.
+war|George S. Patton|A good plan violently executed now is better than a perfect plan executed next week.
+war|~George S. Patton|Nobody ever won a war by dying for his country. He won it by making the other poor dumb bastard die for his.
+war|Douglas MacArthur|I shall return.
+war|Douglas MacArthur|Old soldiers never die; they just fade away.
+war|Anthony McAuliffe|Nuts!
+war|John Paul Jones|I have not yet begun to fight!
+war|~William Prescott|Don't fire until you see the whites of their eyes.
+war|~Ferdinand Foch|My centre is giving way, my right is retreating, situation excellent, I am attacking.
+war|Erwin Rommel|Sweat saves blood.
+war|Tecumseh|When it comes your time to die, be not like those whose hearts are filled with the fear of death.
+war|Miyamoto Musashi|There is nothing outside of yourself that can ever enable you to get better, stronger, richer, quicker, or smarter.
+war|Saladin|I warn you against shedding blood, indulging in it and making a habit of it, for blood never sleeps.
+war|Joan of Arc|Act, and God will act.
+war|Boudica (Tacitus)|This is a woman's resolve; as for men, they may live and be slaves.
+faith|Jesus of Nazareth (Gospel of John)|Let he who is without sin among you cast the first stone.
+faith|Jesus of Nazareth (Gospel of Matthew)|Love your enemies.
+faith|Jesus of Nazareth (Gospel of Mark)|What shall it profit a man, if he shall gain the whole world, and lose his own soul?
+faith|The Buddha (Dhammapada)|Hatred does not cease by hatred, but only by love.
+faith|The Buddha (Dhammapada)|All that we are is the result of what we have thought.
+faith|Prophet Muhammad (Hadith)|The strong man is not the one who can overpower others; the strong man is the one who controls himself when angry.
+faith|Moses (Book of Exodus)|Let my people go.
+faith|King Solomon (Ecclesiastes)|Vanity of vanities; all is vanity.
+faith|King Solomon (Ecclesiastes)|There is nothing new under the sun.
+faith|Saint Augustine|Lord, grant me chastity and continence, but not yet.
+faith|Saint Augustine|Our heart is restless until it rests in you.
+faith|Saint Francis of Assisi|Where there is hatred, let me sow love. (attrib., from the Peace Prayer)
+faith|~Thomas Aquinas|Beware the man of a single book.
+faith|Martin Luther|Here I stand. I can do no other.
+faith|~Martin Luther|Even if I knew that tomorrow the world would go to pieces, I would still plant my apple tree.
+faith|Julian of Norwich|All shall be well, and all shall be well, and all manner of thing shall be well.
+faith|Hildegard of Bingen|We cannot live in a world that is not our own, in a world that is interpreted for us by others.
+faith|~Mother Teresa|Not all of us can do great things. But we can do small things with great love.
+faith|Desmond Tutu|If you are neutral in situations of injustice, you have chosen the side of the oppressor.
+faith|Dalai Lama (14th)|Be kind whenever possible. It is always possible.
+faith|Dietrich Bonhoeffer|Silence in the face of evil is itself evil.
+faith|Martin Niemöller|First they came for the socialists, and I did not speak out, because I was not a socialist.
+faith|Thomas à Kempis|Man proposes, but God disposes.
+faith|Arnaud Amalric (reported)|Kill them all; God will know his own.
+faith|Joan of Arc|If I am not, may God put me there; and if I am, may God so keep me.
+faith|Guru Nanak|There is no Hindu, there is no Muslim.
+faith|Maimonides|Teach thy tongue to say, I do not know, and thou shalt progress.
+faith|Rabbi Hillel|If I am not for myself, who will be for me? If I am only for myself, what am I? If not now, when?
+explore|George Mallory|Because it's there.
+explore|~Ernest Shackleton|Men wanted for hazardous journey. Low wages, bitter cold, long hours of complete darkness.
+explore|Lawrence Oates|I am just going outside and may be some time.
+explore|Robert Falcon Scott|Great God! This is an awful place.
+explore|Henry Morton Stanley|Dr. Livingstone, I presume?
+explore|Christopher Columbus|Following the light of the sun, we left the Old World.
+explore|Amelia Earhart|The most difficult thing is the decision to act; the rest is merely tenacity.
+explore|Amelia Earhart|Adventure is worthwhile in itself.
+explore|Edmund Hillary|It is not the mountain we conquer but ourselves.
+explore|Jacques Cousteau|The sea, once it casts its spell, holds one in its net of wonder forever.
+explore|Marco Polo|I have not told half of what I saw.
+explore|Roald Amundsen|Adventure is just bad planning.
+crime|Ted Bundy|We serial killers are your sons, we are your husbands, we are everywhere.
+crime|Ted Bundy|I don't feel guilty for anything. I feel sorry for people who feel guilt.
+crime|~Ted Bundy|I'm the most cold-hearted son of a bitch you'll ever meet.
+crime|~John Wayne Gacy|A clown can get away with murder.
+crime|John Wayne Gacy|Kiss my ass. (last words)
+crime|Jeffrey Dahmer|It's hard for me to believe that a human being could have done what I've done, but I know that I did it.
+crime|Richard Ramirez|Big deal. Death always came with the territory. See you in Disneyland.
+crime|Carl Panzram|I hate the whole damned human race, including myself.
+crime|Carl Panzram|Hurry it up, you Hoosier bastard! I could kill ten men while you're fooling around! (last words)
+crime|H. H. Holmes|I was born with the devil in me.
+crime|Aileen Wuornos|I'd just like to say I'm sailing with the Rock, and I'll be back, like Independence Day, with Jesus. (last words)
+crime|Edmund Kemper|One side of me says, I'd like to talk to her, date her. The other side of me says, I wonder how her head would look on a stick.
+crime|Dennis Rader (BTK)|How many do I have to kill before I get a name in the paper or some national recognition?
+crime|David Berkowitz|I am a monster. I am the Son of Sam.
+crime|The Zodiac Killer (letter, 1969)|I like killing people because it is so much fun.
+crime|Charles Manson|Look down at me and you see a fool; look up at me and you see a god; look straight at me and you see yourself.
+crime|Charles Manson|These children that come at you with knives, they are your children. You taught them. I didn't teach them.
+crime|~Albert Fish|What a thrill that will be if I have to die in the electric chair. It will be the supreme thrill.
+crime|~Andrei Chikatilo|I am a mistake of nature, a mad beast.
+crime|~Peter Kürten|After my head has been chopped off, will I still be able to hear, at least for a moment, the sound of my own blood gushing?
+crime|"Jack the Ripper" (From Hell letter)|Catch me when you can.
+crime|Ted Kaczynski|The Industrial Revolution and its consequences have been a disaster for the human race.
+crime|Gary Gilmore|Let's do it. (last words)
+crime|Ned Kelly|Such is life. (last words)
+crime|Bonnie Parker|Some day they'll go down together; they'll bury them side by side.
+crime|Al Capone|I am just a businessman, giving the people what they want.
+crime|~Al Capone|You can get much further with a kind word and a gun than you can with a kind word alone.
+crime|~Willie Sutton|Because that's where the money is.
+crime|~Lucky Luciano|There's no such thing as good money or bad money. There's just money.
+crime|~Pablo Escobar|Silver or lead.
+crime|~John Dillinger|I'm not ashamed of anything I've done.
+crime|~Billy the Kid|I'll make a pretty corpse.
+crime|Lizzie Borden (rhyme, not her words)|Lizzie Borden took an axe and gave her mother forty whacks.
+crime|Frank Abagnale|I was a millionaire twice over, and I didn't even have a high school diploma.
+misc|Muhammad Ali|Float like a butterfly, sting like a bee.
+misc|Muhammad Ali|I am the greatest.
+misc|Muhammad Ali|I ain't got no quarrel with them Viet Cong.
+misc|Mike Tyson|Everybody has a plan until they get punched in the mouth.
+misc|~Vince Lombardi|Winning isn't everything; it's the only thing.
+misc|Babe Ruth|Never let the fear of striking out keep you from playing the game.
+misc|Yogi Berra|It ain't over till it's over.
+misc|Jesse Owens|We all have dreams. But in order to make dreams come into reality, it takes an awful lot of determination.
+misc|Harry Houdini|My brain is the key that sets my mind free.
+misc|~P. T. Barnum|There's a sucker born every minute.
+misc|Helen Keller|Life is either a daring adventure or nothing at all.
+misc|Anne Frank|In spite of everything, I still believe that people are really good at heart.
+misc|Anne Frank|Whoever is happy will make others happy too.
+misc|Elie Wiesel|The opposite of love is not hate, it's indifference.
+misc|Viktor Frankl|Everything can be taken from a man but one thing: the last of the human freedoms, to choose one's attitude.
+misc|Primo Levi|It happened, therefore it can happen again.
+misc|Groucho Marx|I refuse to join any club that would have me as a member.
+misc|Groucho Marx|Outside of a dog, a book is man's best friend. Inside of a dog it's too dark to read.
+misc|W. C. Fields|On the whole, I'd rather be in Philadelphia. (attrib. epitaph)
+misc|Dorothy Parker|You can lead a horticulture, but you can't make her think.
+misc|Thomas Edison (last words)|It is very beautiful over there.
+misc|Steve Jobs (last words)|Oh wow. Oh wow. Oh wow.
+misc|Karl Marx (last words)|Last words are for fools who haven't said enough.
+misc|Oscar Wilde (deathbed, attrib.)|My wallpaper and I are fighting a duel to the death.`.split('\n').map(l => { const [c, n, ...q] = l.split('|'); return { c, n:n.replace(/^~/, ''), a:n.startsWith('~'), q:q.join('|') }; });
+const QCATS = { any:'anyone', lead:'leaders & rulers', tyrant:'dictators & tyrants', rebel:'rebels & activists', phil:'philosophers', writer:'writers & poets',
+  sci:'scientists', art:'artists & entertainers', war:'commanders & warriors', faith:'religious figures', explore:'explorers', crime:'killers & criminals', misc:'everyone else' };
+const pickQuote = (cat = 'any') => { const l = cat === 'any' ? QUOTES : QUOTES.filter(x => x.c === cat); return l[Math.floor(Math.random() * l.length)]; };
+const quoteLine = o => `“${o.q}” — ${o.n}${o.a ? ' (attributed)' : ''}`;
+window.__quotes = () => ({ QUOTES, QCATS });
+const qcatOptions = v => Object.entries(QCATS).map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${t}</option>`).join('');
 // ---------- writing prompts ----------
 // 🎲 builds a brief: form, length (fitting the form), genre, then a few extra variables (how many = Detail).
 // Each line can be locked (kept on 🎲) or rerolled on its own.
@@ -5019,6 +5529,7 @@ const LINES = [
   { k:'theme', t:'Theme', g:() => pick(THEMES) },
   { k:'end', t:'It ends', g:() => pick(ENDINGS).replace(/^ends /, '') },
   { k:'words', t:'Use words', g:() => words3() },
+  { k:'quote', t:'Opening quote', g:st => quoteLine(pickQuote(st.qcat)) },
   { k:'time', t:'Time limit', g:(st, P) => timeFor(P.len, P.form) },
 ];
 // ---------- 🎬 short film mode: its own lines, built to be written AND shot ----------
@@ -5134,6 +5645,7 @@ const FILM_LINES = [
   { k:'tone', t:'Tone', g:() => pick(TONES) },
   { k:'theme', t:'Theme', g:() => pick(THEMES) },
   { k:'words', t:'Use words', g:() => words3() },
+  { k:'quote', t:'Opening quote', g:st => quoteLine(pickQuote(st.qcat)) },
   { k:'ftime', t:'Writing time', g:(st, P) => { const n = parseFloat(P.flen) || 3, min = /minute|second/.test(P.flen) && !/page/.test(P.flen); let t = (min ? Math.max(1, n * (/second/.test(P.flen) ? 1 / 60 : 1)) : n) * 9 * (0.85 + Math.random() * 0.4); t = Math.max(10, t); t = t < 60 ? Math.round(t / 5) * 5 : Math.round(t / 10) * 10; return t >= 60 ? `${t} minutes (${Math.floor(t / 60)} h${t % 60 ? ' ' + (t % 60) : ''})` : `${t} minutes`; } },
   { k:'rbud', t:'Budget', r:true, g:() => pick(R_BUD) },
   { k:'rcast', t:'Cast', r:true, g:() => pick(R_CAST) },
@@ -5151,7 +5663,7 @@ const filmOk = P => !CLASH.some(([a, b]) => Object.keys(P).some(k => /^r/.test(k
   && !(/silent/.test(P.fform || '') && /dialogue in a language|subtext only|every line|ten lines|phone call/.test(P.rsnd || ''))
   && !(/one-take/.test(P.fform || '') && /no more than 12|under three|told backwards|split|two timelines|chapters|same scene three/.test((P.rcam || '') + (P.rstruct || '')));
 const WPK = 'pixelmosher.wp';
-let st = { det:'4', kind:'any', cast:'fit', strict:'3', locks:{}, cur:null };
+let st = { det:'4', kind:'any', cast:'fit', strict:'3', qcat:'any', locks:{}, cur:null };
 const film = () => st.kind === 'film', lines = () => film() ? FILM_LINES : LINES;
 try { Object.assign(st, JSON.parse(localStorage.getItem(WPK) || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem(WPK, JSON.stringify(st)); } catch (e) {} };
@@ -5243,6 +5755,8 @@ $('wpcopy').onclick = async () => {
 };
 const reshow = () => { st.cur.show = extras(st.cur.P); for (const k of st.cur.show) if (st.cur.P[k] == null) st.cur.P[k] = lines().find(l => l.k === k).g(st, st.cur.P); save(); draw(); };
 $('wpdet').onchange = () => { st.det = $('wpdet').value; save(); if (st.cur) reshow(); };
+$('wpq').innerHTML = qcatOptions(st.qcat);
+$('wpq').onchange = () => { st.qcat = $('wpq').value; save(); if (st.cur && !st.locks.quote) roll('quote'); };
 $('wpstrict').onchange = () => { st.strict = $('wpstrict').value; save(); if (st.cur) reshow(); };
 $('wpwrite').onclick = () => window.swFromPrompt && window.swFromPrompt();
 const filmUI = () => { $('wpsl').hidden = !film(); $('wpwrite').hidden = !film(); $('wp').querySelector('h2').textContent = film() ? 'short film prompts' : 'writing prompts'; };
@@ -5314,11 +5828,22 @@ function drawTitle(b) {
     field('Written by', S.author, v => S.author = v, { ph:'Your name' }),
     field('Logline', S.logline, v => S.logline = v, { area:true, ph:'Who wants what, what’s in the way, and what happens if they fail? One or two sentences.' }),
     field('Genre', S.genre, v => S.genre = v, { ph:'e.g. folk horror, dark comedy' }),
+    epiBox(),
     h('label', { cls:'swf' }, h('span', {}, 'Format'), fmt),
     field('Draft date', S.draft, v => S.draft = v),
     field('Contact', S.contact, v => S.contact = v, { ph:'Email or phone for the title page (optional)' }),
     field('Notes', S.notes, v => S.notes = v, { area:true, rows:3, ph:'Themes, the look, references, restrictions… (not printed)' }),
     h('div', { cls:'row' }, btn('👥 Cast next →', () => go('cast')), hasPrompt() ? btn('🎬 Fill from my last film prompt', () => { fromPrompt(false); draw(); msg('filled from the prompt'); }) : null));
+}
+// the opening quote: printed centred at the top of page one, before the first scene
+let qcat = 'any';
+function epiBox() {
+  const ta = h('textarea', { rows:2, placeholder:'Optional: a line that opens the film, shown before the first scene' }), by = h('input', { type:'text', placeholder:'Who said it' });
+  ta.value = S.epi || ''; by.value = S.epiBy || ''; requestAnimationFrame(() => grow(ta));
+  ta.oninput = () => { S.epi = ta.value; grow(ta); save(); }; by.oninput = () => { S.epiBy = by.value; save(); };
+  const cat = h('select', {}); cat.innerHTML = qcatOptions(qcat); cat.onchange = () => { qcat = cat.value; };
+  const roll = () => { const o = pickQuote(qcat); S.epi = o.q; S.epiBy = o.n + (o.a ? ' (attributed)' : ''); ta.value = S.epi; by.value = S.epiBy; grow(ta); save(); };
+  return h('div', { cls:'swf' }, h('span', {}, 'Opening quote'), ta, by, h('div', { cls:'swadd' }, cat, btn('🎲 Random quote', roll), btn('✕', () => { S.epi = S.epiBy = ''; ta.value = by.value = ''; save(); }, { title:'Clear' })));
 }
 function addRow(ph, fn, extra) {
   const inp = h('input', { type:'text', placeholder:ph, enterkeyhint:'done' }), add = () => { const v = inp.value.trim(); if (!v) { inp.focus(); return; } fn(v); inp.value = ''; draw(); const n = q('swbody').querySelector('.swadd input'); if (n) n.focus(); };
@@ -5435,7 +5960,8 @@ function drawScene(b) {
     cast.map(c => btn(UP(c.name), () => { comp = { t:'dia', who:c.id }; draw(); focusComp(); }, { cls:'chip' + (comp.t === 'dia' && comp.who === c.id ? ' on' : '') })),
     btn('Transition', () => { comp = { t:'trans', who:null }; draw(); focusComp(); }, { cls:'chip tr' + (comp.t === 'trans' ? ' on' : '') }));
   const quick = comp.t === 'trans' ? h('div', { cls:'swchips' }, TRANS.map(t => btn(t, () => { sc.blocks.push({ t:'trans', x:t }); comp = { t:'action', who:null }; save(); draw(); focusComp(); }, { cls:'chip' }))) : null;
-  const composer = h('div', { id:'swcomp' }, types, quick, pa, h('div', { cls:'swcrow' }, ta, btn('Add ↵', add, { cls:'swgo' })));
+  const qb = btn('❝', () => { const o = pickQuote(qcat); ta.value = comp.t === 'dia' ? o.q : comp.t === 'trans' ? ta.value : `TITLE CARD: “${o.q}” — ${o.n}`; grow(ta); ta.focus(); }, { title:'Put a random historical quote in the box (as a title card, or as the character’s line)' });
+  const composer = h('div', { id:'swcomp' }, types, quick, pa, h('div', { cls:'swcrow' }, ta, h('div', { cls:'swcb' }, qb, btn('Add ↵', add, { cls:'swgo' }))));
   b.append(nav, h('div', { cls:'swhrow' }, selIE, selP, selT), hd, det, chips, list, composer,
     h('div', { cls:'row' }, i < n - 1 ? btn('Next scene ▶', () => { open = S.scenes[i + 1].id; draw(); q('swbody').scrollTop = 0; }) : btn('＋ Next scene', () => newScene(sc))));
 }
@@ -5445,6 +5971,7 @@ function fountain() {
   const o = [`Title: ${S.title || 'Untitled'}`, 'Credit: Written by', `Author: ${S.author || ''}`, `Draft date: ${S.draft || ''}`];
   if (S.contact) o.push(`Contact: ${S.contact}`);
   o.push('', '');
+  if ((S.epi || '').trim()) { o.push(`>“${S.epi.trim().replace(/^[“"]|[”"]$/g, '')}”<`); if ((S.epiBy || '').trim()) o.push('', `>— ${S.epiBy.trim()}<`); o.push('', ''); }
   const seen = new Set();
   for (const sc of S.scenes) {
     o.push(heading(sc).replace(' – ', ' - '), '');
@@ -5489,6 +6016,11 @@ function layout() {
   const put = (k, t, num) => { if (y >= BODY) newPage(); cur.push({ k, t, y, num }); y++; };
   const gap = n => { if (y) y = Math.min(BODY, y + n); };
   const room = () => BODY - y;
+  if ((S.epi || '').trim()) {   // centred, narrower than action, attribution under it
+    wrap(`“${S.epi.trim().replace(/^[“"]|[”"]$/g, '')}”`, 44).forEach(t => put('tc', t));
+    if ((S.epiBy || '').trim()) { y++; put('tc', '— ' + S.epiBy.trim()); }
+    y += 2;
+  }
   const seen = new Set(); let lastAt = -1, lastSplit = false;   // where the last action/dialogue block starts on this page
   const mark = () => { lastAt = cur.length; lastSplit = false; };
   S.scenes.forEach((sc, i) => {

@@ -400,6 +400,19 @@ tools, then add them here).
 Videos play their pictures muted and their sound from a decoded copy scheduled on the audio clock (an iPhone pauses a
 video when another with sound starts); the timeline follows the sound, and the pictures follow the timeline.
 
+## Quotes from history
+
+500 quotes from historical figures, in twelve groups: leaders and rulers, dictators and tyrants, rebels and activists,
+philosophers, writers and poets, scientists, artists and entertainers, commanders and warriors, religious figures,
+explorers, killers and criminals, and everyone else. Famous quotes are often misattributed: the 70 that are widely
+credited but disputed or unproven are marked *(attributed)*.
+
+- **Writing prompts** (and short film prompts) have an **Opening quote** line and a **Quotes** setting to pick the group;
+  changing it rolls a quote onto the card.
+- **Script writer**: the Title tab has an **Opening quote** with a group picker and **🎲 Random quote** (or write your
+  own); it's printed centred at the top of page one, before the first scene. In a scene, **❝** next to Add puts a quote
+  in the composer: as a TITLE CARD for action, or as the line itself for a character.
+
 ## Script writer
 
 **✍️ Script writer** on the start screen writes a screenplay one part at a time, with tabs along the top:
