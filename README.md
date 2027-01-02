@@ -400,6 +400,23 @@ tools, then add them here).
 Videos play their pictures muted and their sound from a decoded copy scheduled on the audio clock (an iPhone pauses a
 video when another with sound starts); the timeline follows the sound, and the pictures follow the timeline.
 
+## Detective
+
+**🕵️ Detective** is a cold-case game. Each case is generated: a victim, a year (1968–2003), a scene, a cause of death,
+four persons of interest and two witnesses, some of them dead by now. One of the four did it. The others are built to
+mislead: one left DNA at the scene and lied about visiting, one lied about where they were to hide a secret, one had a
+motive but was at work.
+
+You have 40 days. **Box**: examine the case file, scene photos, letter, financial and phone records (free); send the
+scrapings or glass, the weapon, a cigarette butt and the letter to the lab (days each); compare profiles with samples
+(2 days). **People**: visit anyone alive (1 day, four questions): where they were, what they drove, who had it in for the
+victim, ask for DNA, prints or a writing sample (the guilty refuse; you can bag their coffee cup), confront them with a
+fact (the innocent explain themselves and their alibi checks out; the guilty get rattled), or press for a confession
+(too early and they lawyer up). **Notebook** sorts every fact by person as motive, opportunity, proof, alibi or note.
+**DA**: pick a suspect and the facts; she wants a motive, opportunity and something physical or an eyewitness, and won't
+touch anyone with a confirmed alibi. Charge the wrong person and they're acquitted at trial. Each ending reveals what
+really happened.
+
 ## Quotes from history
 
 727 quotes from historical and present-day figures from across the political and cultural spectrum (presidents and prime ministers of left and right, activists, business and tech founders, athletes, musicians, comedians, artists), in twelve groups: leaders and rulers, dictators and tyrants, rebels and activists,

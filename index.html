@@ -297,6 +297,38 @@
   #ssbar .row button { padding:10px 11px; font-size:13px; }
   #sssnd.on { background:var(--snd); border-color:var(--snd); color:#111; box-shadow:0 0 14px rgba(255,210,63,.5); }
   /* ---- cut-up ---- */
+  /* ---- detective ---- */
+  #det { justify-content:flex-start; gap:8px; padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px; overflow:hidden;
+    background:radial-gradient(ellipse at 50% -10%, #2b2212 0%, #0f0c08 50%, #070605 80%); }
+  #dttop, #dttabs, #dtbody { width:min(560px,100%); position:relative; }
+  #dttop { display:flex; align-items:center; gap:8px; } #dttop b { flex:1; font:700 16px 'Courier New', Courier, monospace; letter-spacing:.08em; color:#f3e2b8; text-align:left; }
+  #dttop button { width:38px; height:38px; padding:0; } #dtday { font:12px 'Courier New', monospace; color:#ffcf6b; }
+  #dttabs { display:flex; gap:4px; } #dttabs button { flex:1; padding:8px 0; font-size:12px; border-radius:10px; }
+  #det #dttabs button.on { background:#d9a441; border-color:#d9a441; color:#1a1206; }
+  #dtbody { flex:1; min-height:0; overflow:auto; -webkit-overflow-scrolling:touch; display:flex; flex-direction:column; gap:10px; text-align:left; padding-bottom:30px; }
+  #dtbody p { margin:0; color:#e9dfca; max-width:none; } #dtbody p.dim, #det .dim { color:#a89b80; font-size:12.5px; }
+  #dtbody .row { justify-content:center; } #dtbody .row.l { justify-content:flex-start; flex-wrap:wrap; }
+  #dtmsg { min-height:1em; font-size:12px; color:#ffcf6b !important; }
+  .dtc { background:#f4ecd8; color:#231a0c; border-radius:6px; padding:12px 14px; display:flex; flex-direction:column; gap:7px; box-shadow:0 3px 14px rgba(0,0,0,.5);
+    font:13.5px/1.45 'Courier New', Courier, monospace; position:relative; }
+  .dtc p, #dtbody .dtc p { color:#231a0c; } #dtbody .dtc p.dim { color:#6b5d44; } .dtc b { font-size:14px; letter-spacing:.04em; }
+  .dtc button { background:#2a2115; border-color:#5a4727; color:#f4ecd8; font-size:12px; padding:7px 11px; }
+  .dtgo { background:#d9a441 !important; border-color:#d9a441 !important; color:#1a1206 !important; font-weight:700; }
+  .dtdone { font-size:12px; color:#3c6b2c; align-self:center; }
+  .dtp { cursor:pointer; display:grid; grid-template-columns:1fr auto; gap:2px 10px; } .dtp span { grid-column:1; font-size:12px; color:#6b5d44; } .dtp i { grid-row:1; grid-column:2; font-style:normal; font-size:12px; color:#8a3b1c; }
+  .dtp em { grid-column:1 / -1; font-style:normal; font-size:11px; color:#3c6b2c; } .dtp.dead { opacity:.55; }
+  .dtf { font-size:12.5px !important; padding-left:8px; border-left:3px solid #999; } .dtf small, .dtfact small { font-size:9.5px; letter-spacing:.1em; font-weight:700; }
+  .dtf.motive, .dtfact.motive { border-color:#c0392b; } .dtf.opp, .dtfact.opp { border-color:#d98c1b; } .dtf.proof, .dtfact.proof { border-color:#2d6fb3; } .dtf.alibi { border-color:#3c8a2c; } .dtf.info { border-color:#9a8f7a; }
+  .dtfact { text-align:left; background:#f4ecd8; color:#231a0c; border:1px solid #c9b994; border-left:5px solid #999; border-radius:6px; padding:8px 10px; font:12.5px/1.4 'Courier New', monospace; }
+  .dtfact.on { background:#fff7dc; box-shadow:0 0 0 2px #d9a441; }
+  .dtnav { display:flex; align-items:center; gap:8px; } .dtnav span { flex:1; text-align:right; font-size:12px; color:#a89b80; }
+  .dttr { background:#f4ecd8; border-radius:6px; padding:12px; display:flex; flex-direction:column; gap:8px; font:13.5px/1.45 'Courier New', monospace; }
+  #dtbody .dttr p { color:#231a0c; } #dtbody .dttr p.q { color:#7a5a12; font-weight:700; } #dtbody .dttr p.q::before { content:'YOU: '; }
+  #dtbody .dttr p.n { color:#6b5d44; font-style:italic; }
+  .dtqs { display:flex; flex-direction:column; gap:6px; } .dtqs button { text-align:left; padding:10px 12px; font-size:13px; } .dtqs button.warn { border-color:#8a3b1c; color:#ffb199; }
+  #det select { font:inherit; color:#f4ecd8; background:#1c160d; border:1px solid #5a4727; border-radius:10px; padding:9px 11px; }
+  .dtstamp { align-self:center; font:900 28px 'Courier New', monospace; letter-spacing:.2em; border:4px solid; padding:4px 14px; transform:rotate(-4deg); border-radius:4px; margin:12px 0; }
+  .dtstamp.win { color:#4caf50; } .dtstamp.lose { color:#e0533d; } .dtstamp.small { font-size:14px; color:#b0281a; border-width:2px; align-self:flex-end; margin:0 0 2px; }
   /* ---- script writer ---- */
   #sw { justify-content:flex-start; gap:8px; padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px; overflow:hidden; }
   #swtop, #swtabs, #swbody { width:min(560px,100%); position:relative; }
@@ -567,11 +599,12 @@
     <button id="nlego" class="card tool" data-cat="vid"><i>🎬</i><b>Editor</b><span>Put your clips, photos and sounds together on a timeline.</span></button>
     <button id="wpgo" class="card tool" data-cat="txt"><i>🎲</i><b>Writing prompts</b><span>A random writing brief: form, length, genre and twists.</span></button>
     <button id="sfgo" class="card tool" data-cat="txt"><i>🎬</i><b>Short film prompts</b><span>A brief for a short you can actually shoot: format, premise, shots and hard limits.</span></button>
+    <button id="dtgo" class="card tool" data-cat="txt"><i>🕵️</i><b>Detective</b><span>A game: reopen a cold case. Evidence box, lab work, re-interviews, then convince the DA or get a confession.</span></button>
     <button id="swgo" class="card tool" data-cat="txt"><i>✍️</i><b>Script writer</b><span>Write a screenplay step by step: title, cast, places, then scene by scene. Read it formatted, save or print.</span></button>
     <button id="cugo" class="card tool" data-cat="txt"><i>✂️</i><b>Cut-up machine</b><span>Paste text, cut it to scraps and shuffle them into new lines.</span></button>
   </div>
   <p id="msg"></p>
-  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 122 · 727 quotes</p>
+  <p id="build" style="opacity:.45;font-size:11px;margin-top:18px">build 123 · detective</p>
 </div>
 
 
@@ -688,6 +721,12 @@
   <div class="row"><button id="threc" title="Record a video with the sound">● Rec</button><button id="thmenu">☰</button></div>
 </div>
 
+<div id="det" class="screen hide">
+  <div id="dttop"><button id="dtmenu" title="Menu">☰</button><b id="dtcase">Cold case</b><span id="dtday"></span></div>
+  <nav id="dttabs"><button data-t="file">File</button><button data-t="box">Box</button><button data-t="people">People</button><button data-t="notes">Notebook</button><button data-t="da">DA</button></nav>
+  <div id="dtbody"></div>
+  <p id="dtmsg"></p>
+</div>
 <div id="sw" class="screen hide">
   <div id="swtop"><button id="swmenu" title="Menu">☰</button><b id="swname">untitled script</b><button id="swsave" title="Save this script to your phone (Files)">💾</button><button id="swscripts" title="All your scripts">📚</button></div>
   <input type="file" id="swopen" accept=".pmscript,.json,application/json,text/plain" hidden>
@@ -6395,6 +6434,419 @@ q('swscripts').onclick = () => go(tab === 'scripts' ? 'title' : 'scripts');
 for (const b of q('swtabs').children) b.onclick = () => go(b.dataset.t);
 window.swFromPrompt = () => { enter(); fromPrompt(true); tab = 'title'; draw(); msg('new script from your prompt: name the lead in Cast'); };
 window.__sw = { get S() { return S; }, db, fountain, pages };
+})();
+
+// ---------- 🕵️ Detective: procedurally generated cold cases ----------
+// Each case has one killer and three other suspects built as traps: a VISITOR whose DNA is at the scene (they came by
+// earlier, and lied about it), a LIAR whose alibi is false (hiding a secret) and a WORKER with a motive and an alibi that
+// checks out. Plus a witness who saw a car, and the person the killer used as an alibi. Facts are found by examining the
+// evidence box, lab work, comparing samples and interviews; a case goes to the DA as motive + opportunity + proof.
+(() => {
+const q = id => document.getElementById(id), K = 'pixelmosher.detective';
+let R = Math.random;
+const rnd = n => Math.floor(R() * n), pick = a => a[rnd(a.length)], shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const seeded = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const FIRST_M = ['Walter', 'Ray', 'Dennis', 'Carl', 'Frank', 'Gary', 'Leon', 'Vincent', 'Earl', 'Marty', 'Hank', 'Glen', 'Russell', 'Stan', 'Curtis', 'Dale', 'Victor', 'Roy', 'Lyle', 'Neil'];
+const FIRST_F = ['Joan', 'Darlene', 'Marion', 'Patty', 'Lorraine', 'Irene', 'Bev', 'Connie', 'Judith', 'Rosa', 'Gail', 'Sheila', 'Dot', 'Vera', 'Nadine', 'Carol', 'Wanda', 'Lois', 'Faye', 'Ruth'];
+const LAST = ['Kowalski', 'Haines', 'Delgado', 'Pruitt', 'Vance', 'Okafor', 'Lindqvist', 'Moretti', 'Bishop', 'Garrity', 'Tran', 'Whitlock', 'Duval', 'Sokol', 'Brennan', 'Achterberg', 'Faulk', 'Mercer', 'Quill', 'Rasmussen', 'Ybarra', 'Holt', 'Castellano', 'Pike', 'Lamont'];
+const JOBS = ['ran a hardware store', 'was a bookkeeper at the cannery', 'drove a delivery route', 'owned a laundromat', 'taught at the high school', 'managed a motel', 'was a night-club singer', 'sold insurance', 'was a dental nurse', 'worked the switchboard at the mill'];
+const SCENES = [
+  ['the kitchen of their bungalow on Alder Street', 'No forced entry. Two glasses on the counter: they let someone in.'],
+  ['the office at the back of their hardware store, after closing', 'The till is untouched: this wasn’t a robbery.'],
+  ['room 14 of the Bluebird Motor Inn', 'The chain was off the door. The bed was never slept in.'],
+  ['their apartment above a florist’s on Main', 'The radio was still on when the body was found. No forced entry.'],
+  ['the back room of the laundromat they owned', 'The back door was unlocked from the inside.'],
+  ['a farmhouse at the end of Quarry Road', 'The dog was shut in the barn, which the victim never did. Whoever came, the dog knew them.'],
+];
+const CAUSES = {
+  stab:{ how:'stabbed', weapon:'a kitchen knife, left on the floor', dnaItem:['Fingernail scrapings', 'Taken at autopsy. There was a struggle.'], printable:true },
+  blunt:{ how:'struck with a brass table lamp', weapon:'the lamp, left by the body', dnaItem:['Fingernail scrapings', 'Taken at autopsy. They fought back.'], printable:true },
+  strangle:{ how:'strangled with an electrical cord', weapon:'the cord, still at the scene', dnaItem:['Fingernail scrapings', 'Taken at autopsy. Scratches on their own neck: they tried to pull it away.'], printable:false },
+  shot:{ how:'shot once with a .38', weapon:'a .38 bullet (the gun was never found)', dnaItem:['Second coffee cup', 'From the table. Someone sat and drank coffee with them.'], printable:false },
+  poison:{ how:'poisoned: weed killer in a glass of whisky', weapon:'the whisky glass and bottle', dnaItem:['Second whisky glass', 'From the table. They drank with someone.'], printable:false },
+};
+const ROLES = ['spouse', 'business partner', 'brother', 'sister', 'neighbour', 'ex', 'lodger', 'best friend', 'employee', 'brother-in-law', 'boss'];
+const CARS = [['green', 'Ford pickup'], ['maroon', 'Buick sedan'], ['white', 'Chevy van'], ['two-tone blue', 'Oldsmobile'], ['black', 'Lincoln'], ['yellow', 'Datsun hatchback'], ['brown', 'station wagon'], ['red', 'Pontiac']];
+const BARS = ['Duffy’s Tavern', 'the Elks Lodge', 'the Starlite Lanes', 'Moe’s Pool Hall', 'the VFW hall'];
+const MOTIVES = {
+  insurance:{ rec:true, t:(p, v) => `${p} was the beneficiary of a $${pick([25, 40, 60, 100])},000 life insurance policy on ${v}, taken out that year.`, doc:'insurance application' },
+  loan:{ rec:true, t:(p, v) => `${p} owed ${v} $${pick([4, 8, 12, 20])},000, and ${v} had started legal action to get it back.`, doc:'loan agreement' },
+  will:{ rec:true, t:(p, v) => `${v} changed their will a month before the murder, leaving the house to ${p}.`, doc:'witnessed will' },
+  affair:{ rec:false, t:(p, v) => `${p} had found out ${v} was seeing someone, and made a scene about it at a barbecue that summer.` },
+  fired:{ rec:false, t:(p, v) => `${v} had ruined ${p}: got them fired and told the whole town why. ${p} said ${v} “would get what’s coming”.` },
+  blackmail:{ rec:false, t:(p, v) => `${v} knew something about ${p}, something from years back, and people say ${v} was making them pay to keep quiet.` },
+};
+const SECRETS = [
+  ['was with a married lover at the Starlite Motel', 'The motel register has them signed in at 9:40pm and out at 7am. The night clerk remembers.'],
+  ['was at an illegal card game in the back of the barber’s', 'Three of the players, questioned separately, all put them at the table from 9 until 3am.'],
+  ['was in the county lock-up for drunk driving', 'The arrest record: booked at 9:15pm, released the next morning.'],
+];
+const VISITS = [['return a borrowed drill', 'choir practice at St. Agnes, then the pancake house with the choir till after 1am'], ['ask for money', 'a double shift at the bus depot: clocked in 7pm, clocked out 7am'], ['argue about the fence', 'the emergency room with their son’s broken arm, 8pm to 2am, on the hospital’s records']];
+// ---------- generate ----------
+function gen(seed) {
+  R = seeded(seed);
+  const now = new Date().getFullYear(), year = 1968 + rnd(36), cause = pick(Object.keys(CAUSES)), C0 = CAUSES[cause];
+  const used = new Set(), person = fem => { let n; do n = `${pick(fem ? FIRST_F : FIRST_M)} ${pick(LAST)}`; while (used.has(n)); used.add(n); return n; };
+  const vf = R() < .5, v = { name:person(vf), age:24 + rnd(36), job:pick(JOBS), f:vf };
+  const vFirst = v.name.split(' ')[0];
+  const roles = shuffle(ROLES), cars = shuffle(CARS), mot = shuffle(Object.keys(MOTIVES));
+  // the killer's motive may be in the records or only in gossip; the letter is written by a records-motive person
+  const kinds = ['killer', 'visitor', 'liar', 'worker'];
+  const people = kinds.map((k, i) => { const f = R() < .5; return { id:'p' + i, kind:k, name:person(f), f, role:roles[i], age:20 + rnd(40), car:cars[i], motive:mot[i], alive:true }; });
+  const [K, V, L, W] = people;
+  if (R() < .5) W.alive = false;                                                  // the worker may have died since
+  const bar = pick(BARS), sec = pick(SECRETS), vis = pick(VISITS), scene = pick(SCENES);
+  const wit = { id:'p4', kind:'witness', name:person(R() < .5), role:'neighbour across the street', age:30 + rnd(40), alive:R() < .8 };
+  const ali = { id:'p5', kind:'alibi', name:person(R() < .5), role:`bartender at ${bar}`, age:25 + rnd(30), alive:R() < .8 };
+  people.push(wit, ali);
+  for (const p of people) { p.now = p.age + (now - year); if (p.now > 88) p.alive = false; }
+  K.alive = true; K.now = Math.min(K.now, 86);
+  const author = MOTIVES[K.motive].rec ? K : L;                                   // who wrote the threatening letter
+  const partial = year < 1990 && R() < .4;
+  const C = { seed, year, now, day:1, maxDays:40, v, vFirst, cause, scene, bar, sec, vis, people, author:author.id, partial,
+    killerClaim:`at ${bar} from about 8 until closing time`, changes:R() < .5 || !ali.alive, lived:['spouse', 'lodger'].includes(K.role), phone:year >= 1975,
+    seen:[], facts:{}, order:[], tests:{}, profiles:[], samples:{}, compared:{}, pressure:{}, confronted:{}, lawyered:{}, asked:{}, refused:{}, visit:null, log:[], over:null, pitches:[] };
+  return C;
+}
+let C = null;
+try { C = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) {}
+const save = () => { try { localStorage.setItem(K, JSON.stringify(C)); } catch (e) {} };
+const P = id => C.people.find(p => p.id === id), byKind = k => C.people.find(p => p.kind === k);
+const them = p => p.f ? 'she' : 'he', Them = p => p.f ? 'She' : 'He', their = p => p.f ? 'her' : 'his';
+const vN = () => C.v.name, vF = () => C.vFirst;
+// ---------- facts ----------
+const KIND = { motive:'MOTIVE', opp:'OPPORTUNITY', proof:'PROOF', alibi:'ALIBI CONFIRMED', info:'NOTE' };
+function fact(id, about, kind, s, text, src) {
+  if (C.facts[id]) return false;
+  C.facts[id] = { id, about, kind, s, text, src, day:C.day }; C.order.push(id);
+  combine(); return true;
+}
+function combine() {   // a car sighting + knowing what someone drove = opportunity
+  const w = C.facts.sighting; if (!w) return;
+  for (const p of C.people) if (C.facts['car-' + p.id] && p.kind === 'killer') fact('carmatch', p.id, 'opp', 2, `${byKind('witness').name} saw a ${p.car.join(' ')} outside ${vF()}’s around 10:50pm. ${p.name} drove a ${p.car.join(' ')}.`, 'deduction');
+}
+const motiveFact = p => fact('mot-' + p.id, p.id, 'motive', MOTIVES[p.motive].rec ? 2 : 1, MOTIVES[p.motive].t(p.name, vF()), MOTIVES[p.motive].rec ? 'financial records' : 'gossip');
+// ---------- the evidence box ----------
+function items() {
+  const c = CAUSES[C.cause], K = byKind('killer'), it = [
+    { id:'notes', name:'Original case file', desc:`Typed reports from ${C.year}. Statements, the canvass, the detective’s notes.` },
+    { id:'photos', name:'Scene photographs', desc:`Black-and-white prints of ${C.scene[0]}.` },
+    { id:'dna', name:c.dnaItem[0], desc:c.dnaItem[1], tests:[['dna', 'DNA profile', 5]] },
+    { id:'weapon', name:'The weapon', desc:c.weapon[0].toUpperCase() + c.weapon.slice(1) + '.', tests:c.printable ? [['prints', 'Fingerprints', 3]] : [] },
+    { id:'butt', name:'Cigarette butt', desc:'Found in the ashtray by the door. Menthol. The victim didn’t smoke.', tests:[['dna', 'DNA profile', 5]] },
+    { id:'letter', name:'Unsigned letter', desc:`Found in ${vF()}’s desk drawer.`, tests:[['hand', 'Handwriting analysis', 3]] },
+    { id:'money', name:'Financial records', desc:'Bank statements, policies and papers from the victim’s desk.' },
+  ];
+  if (C.phone) it.push({ id:'phone', name:'Phone company records', desc:`Call records for ${vF()}’s line for the week of the murder.` });
+  return it;
+}
+function examine(id) {
+  const K = byKind('killer'), V = byKind('visitor'), L = byKind('liar'), W = byKind('worker'), wit = byKind('witness'), A = byKind('alibi');
+  const lines = [];
+  if (id === 'notes') {
+    lines.push(`Time of death: between 10pm and 11:30pm.`);
+    fact('st-' + K.id, K.id, 'info', 0, `${K.name} (${K.role}) told police in ${C.year} ${them(K)} was ${C.killerClaim}. The bartender, ${A.name}, “confirmed” it.`, 'case file');
+    fact('st-' + V.id, V.id, 'info', 0, `${V.name} (${V.role}) told police ${them(V)} “hadn’t seen ${vF()} in weeks”.`, 'case file');
+    fact('st-' + L.id, L.id, 'info', 0, `${L.name} (${L.role}) said ${them(L)} was home alone all night.`, 'case file');
+    fact('st-' + W.id, W.id, 'info', 0, `${W.name} (${W.role}) said ${them(W)} was working the night shift.`, 'case file');
+    fact('sighting', null, 'info', 0, `${wit.name}, a neighbour, saw a ${K.car.join(' ')} parked outside around 10:50pm. Didn’t see the driver.`, 'case file');
+    fact('lightsout', L.id, 'opp', 1, `${wit.name} also noticed ${L.name}’s place was dark and ${their(L)} car was gone that night, though ${L.name} claimed to be home.`, 'case file');
+    if (!W.alive) { fact('car-' + W.id, W.id, 'info', 0, `${W.name} drove a ${W.car.join(' ')}.`, 'case file'); fact('alibi-' + W.id, W.id, 'alibi', 0, `${W.name}’s time card at the cannery: clocked in 6pm, out 6am. The foreman confirmed it. (${W.name} died in ${C.now - 1 - rnd(15)}.)`, 'case file'); }
+    if (!wit.alive) lines.push(`${wit.name} has since died; ${their(wit)} statement is all there is.`);
+    if (!A.alive) lines.push(`${A.name}, the bartender, has since died.`);
+  }
+  if (id === 'photos') {
+    lines.push(C.scene[1]);
+    fact('knew', null, 'info', 0, `${C.scene[1]} The killer was probably someone ${vF()} knew.`, 'photos');
+  }
+  if (id === 'letter') {
+    const a = P(C.author);
+    lines.push(`“You think you can ruin me and walk away? I know where you sleep. This isn’t over.” No signature. Blue ballpoint, pressed hard.`);
+    fact('letter', null, 'info', 0, `An unsigned threatening letter to ${vF()}: “…I know where you sleep. This isn’t over.”`, 'letter');
+  }
+  if (id === 'money') {
+    for (const p of C.people.filter(p => MOTIVES[p.motive] && MOTIVES[p.motive].rec)) { motiveFact(p); C.samples[p.id] = C.samples[p.id] || {}; C.samples[p.id].hand = 'their signature on the ' + MOTIVES[p.motive].doc; }
+    lines.push('The papers show who gained from the death, and include signatures you can use for handwriting comparisons.');
+  }
+  if (id === 'phone') {
+    fact('call', K.id, 'opp', 1, `A call was made to ${vF()} at 10:05pm from ${K.name}’s home phone, though ${K.name} said ${them(K)} was at ${C.bar} all evening.`, 'phone records');
+  }
+  if (id === 'dna' || id === 'weapon' || id === 'butt') lines.push('Needs the lab.');
+  C.seen.push(id); return lines;
+}
+// ---------- the lab ----------
+function runTest(item, test, days) {
+  if (!spend(days)) return;
+  const K = byKind('killer'), key = item + ':' + test;
+  C.tests[key] = true;
+  let res;
+  if (item === 'dna') { C.profiles.push({ id:'dna', kind:'dna', owner:K.id, partial:C.partial, label:c1(CAUSES[C.cause].dnaItem[0]) }); res = C.partial ? 'A partial DNA profile: degraded, but enough to compare. Unknown person.' : 'A full DNA profile of an unknown person.'; }
+  if (item === 'butt') { C.profiles.push({ id:'butt', kind:'dna', owner:byKind('visitor').id, label:'Cigarette butt' }); res = 'A full DNA profile of an unknown person. Not the victim.'; }
+  if (item === 'weapon') { C.profiles.push({ id:'prints', kind:'prints', owner:K.id, label:'Weapon' }); res = 'One clear partial fingerprint in blood. No match in the database: compare it with someone’s prints.'; }
+  if (item === 'letter') { C.profiles.push({ id:'hand', kind:'hand', owner:C.author, label:'Letter' }); res = 'The writing has distinctive quirks: a hooked “t”, pressure on down-strokes. Compare it with a writing sample.'; }
+  log(`🔬 ${c1(test)}: ${res} (${days} days)`); msg(res);
+}
+const c1 = s => s.charAt(0).toUpperCase() + s.slice(1);
+function compare() {
+  const todo = [];
+  for (const pr of C.profiles) for (const [pid, s] of Object.entries(C.samples)) if (s[pr.kind] && !C.compared[pr.id + pid]) todo.push([pr, pid]);
+  if (!todo.length) { msg('Nothing new to compare: you need a developed profile and a sample of the same kind.'); return; }
+  if (!spend(2)) return;
+  const out = [];
+  for (const [pr, pid] of todo) {
+    C.compared[pr.id + pid] = true; const p = P(pid), what = { dna:'DNA', prints:'fingerprint', hand:'handwriting' }[pr.kind];
+    if (pr.owner === pid) {
+      const weak = pr.kind === 'prints' && p.kind === 'killer' && C.lived;
+      const s = pr.kind === 'dna' ? (pr.partial ? 2 : 3) : weak ? 1 : 2;
+      if (pr.id === 'butt') fact('visitorlied', pid, 'opp', 2, `${p.name} told police ${them(p)} hadn’t seen ${vF()} in weeks, but ${their(p)} DNA is on a cigarette butt at the scene.`, 'deduction');
+      fact('match-' + pr.id, pid, 'proof', s, `${pr.label}: the ${what} ${pr.partial ? 'is consistent with' : 'matches'} ${p.name}.${weak ? ` (${p.name} lived there, so a defence will say the print could be innocent.)` : ''}`, 'lab');
+      out.push(`${pr.label} ↔ ${p.name}: MATCH`);
+    } else { fact('ex-' + pr.id + pid, pid, 'info', 0, `${pr.label}: ${p.name} is excluded (${what} doesn’t match).`, 'lab'); out.push(`${pr.label} ↔ ${p.name}: no match`); }
+  }
+  log('🔬 Comparisons (2 days): ' + out.join('; ')); msg(out.join(' · '));
+}
+// ---------- time ----------
+function spend(d) {
+  if (C.over) return false;
+  if (C.day + d > C.maxDays + 1) { msg(`Not enough days left (${d} needed).`); return false; }
+  C.day += d; if (C.day > C.maxDays) { end(false, `Forty days are up. The captain pulls you off the case and the box goes back on the shelf.`); }
+  return true;
+}
+const log = t => { C.log.push(`Day ${Math.min(C.day, C.maxDays)}: ${t}`); };
+// ---------- interviews ----------
+function questions(p) {
+  const out = [], asked = k => C.asked[p.id + k];
+  const sus = ['killer', 'visitor', 'liar', 'worker'].includes(p.kind);
+  out.push(['victim', `Tell me about ${vF()}`]);
+  if (sus) out.push(['night', 'Where were you that night?'], ['car', `What were you driving in ${C.year}?`]);
+  out.push(['gossip', `Who had it in for ${vF()}?`]);
+  if (p.kind === 'alibi') out.push(['alibiOf', `Tell me about ${byKind('killer').name} that night`]);
+  if (p.kind === 'witness') { out.push(['seen', 'What did you see?']); out.push(['lineup', 'Look at these photos']); }
+  if (sus) {
+    const s = C.samples[p.id] || {};
+    if (!s.dna && !C.refused[p.id + 'dna']) out.push(['dna', 'Ask for a DNA swab']);
+    if (!s.prints && !C.refused[p.id + 'prints']) out.push(['prints', 'Ask for fingerprints']);
+    if (!s.hand && !C.refused[p.id + 'hand']) out.push(['hand', 'Ask for a handwriting sample']);
+    if ((C.refused[p.id + 'dna'] || C.refused[p.id + 'prints']) && !(s.dna && s.prints)) out.push(['cup', 'Bag the coffee cup they used']);
+    out.push(['confront', 'Confront with a fact…'], ['press', 'Press for a confession']);
+  }
+  return out.filter(([k]) => !['victim', 'night', 'car', 'seen', 'alibiOf', 'lineup'].includes(k) || !asked(k));
+}
+function ask(p, k, arg) {
+  const K = byKind('killer'), V = byKind('visitor'), L = byKind('liar'), W = byKind('worker'), wit = byKind('witness'), A = byKind('alibi');
+  const say = t => C.visit.lines.push(['a', t]), me = t => C.visit.lines.push(['q', t]);
+  const Q = questions(p).find(x => x[0] === k); if (k !== 'confront') me(Q ? Q[1] : k);
+  C.asked[p.id + k] = true; C.visit.left--;
+  const gossipPool = () => C.people.filter(x => x !== p && MOTIVES[x.motive] && !C.facts['mot-' + x.id] && ['killer', 'visitor', 'liar', 'worker'].includes(x.kind));
+  if (k === 'victim') {
+    const t = { killer:[`${vF()}? We got along fine. Better than most people think.`, `It was a long time ago. I’ve made my peace with it.`], visitor:[`I hadn’t seen ${vF()} in weeks. Like I told them back then.`], liar:[`${vF()} and I weren’t close. I was home that night, I told them.`], worker:[`I won’t pretend I liked ${vF()}. But I didn’t do anything to them.`], witness:[`Quiet, kept odd hours. I watched that house more than I should have.`], alibi:[`Came in now and then. ${byKind('killer').name} was the regular.`] }[p.kind];
+    say(pick(t));
+    if (p.kind === 'worker') motiveFact(p);
+  }
+  if (k === 'night') {
+    if (p.kind === 'killer') {
+      if (C.changes && !C.facts['st-' + p.id]) say(`I was at ${C.bar}. ${A.name} can tell you.`);
+      else if (C.changes) { say(`I was at ${C.bar} for a while… then I went home. Around ten, maybe. I was tired.`); fact('changed', p.id, 'opp', 1, `${p.name}’s story has changed: in ${C.year} ${them(p)} was at ${C.bar} until closing; now ${them(p)} says ${them(p)} went home around ten.`, 'interview'); }
+      else say(`Same as I told them in ${C.year}. ${c1(C.killerClaim)}. Ask ${A.name}.`);
+    }
+    if (p.kind === 'visitor') say(`Home. I hadn’t been near ${vF()}’s place in weeks.`);
+    if (p.kind === 'liar') say(`Home, all night. Alone. Like I said.`);
+    if (p.kind === 'worker') { say(`Night shift at the cannery. Six to six. They had time cards, you know.`); fact('alibi-' + p.id, p.id, 'alibi', 0, `${p.name} was on the cannery night shift, 6pm to 6am; the old time cards in the county archive confirm it.`, 'interview'); }
+  }
+  if (k === 'car') { say(`A ${p.car.join(' ')}. Loved that thing.`); fact('car-' + p.id, p.id, 'info', 0, `${p.name} drove a ${p.car.join(' ')} in ${C.year}.`, 'interview'); }
+  if (k === 'gossip') {
+    const g = gossipPool().filter(x => x !== p), gk = g.find(x => x.kind === 'killer'); const t = gk && R() < .5 ? gk : g.length ? pick(g) : null;   // the killer’s secret is what people whisper about most
+    if (!t) say('I’ve told you everything I know.');
+    else { say(`You didn’t hear it from me… ${MOTIVES[t.motive].t(t.name, vF())}`); motiveFact(t); }
+  }
+  if (k === 'alibiOf') {
+    say(`Back then I said ${K.name} was there all night. Truth is, ${them(K)} left before ten. Said ${them(K)} had to see somebody. ${Them(K)} asked me to say otherwise, and I was young and owed ${them(K)} money.`);
+    fact('alibibreak', K.id, 'opp', 2, `${A.name}, the bartender, now says ${K.name} left ${C.bar} before 10pm and asked ${them(A)} to lie about it.`, 'interview');
+  }
+  if (k === 'seen') {
+    say(`A ${K.car.join(' ')}, parked across from the house, around ten to eleven. Engine ticking. And ${L.name}’s place was dark, car gone.`);
+    fact('sighting', null, 'info', 0, `${wit.name} saw a ${K.car.join(' ')} parked outside around 10:50pm.`, 'interview');
+  }
+  if (k === 'lineup') {
+    if (R() < .7) { say(`(Long look.) That one. I saw that face get out of the car to light a cigarette. I didn’t say before… I didn’t want trouble.`); fact('lineup', K.id, 'proof', 2, `${wit.name} picked ${K.name} out of a photo lineup as the driver of the car.`, 'interview'); }
+    else say(`(A long look.) I’m sorry. It was dark, and it was ${C.now - C.year} years ago.`);
+  }
+  if (['dna', 'prints', 'hand'].includes(k)) {
+    const what = { dna:'swab', prints:'prints', hand:'writing sample' }[k];
+    if (p.kind === 'killer') { C.refused[p.id + k] = true; say(pick([`No. Not without a lawyer.`, `I don’t think so. Am I a suspect now?`, `You can get a warrant.`])); fact('refused-' + k, p.id, 'info', 0, `${p.name} refused to give a ${what}.`, 'interview'); C.pressure[p.id] = (C.pressure[p.id] || 0) + 0; }
+    else { C.samples[p.id] = C.samples[p.id] || {}; C.samples[p.id][k] = 'given voluntarily'; say(pick(['Fine. I’ve got nothing to hide.', 'If it helps you leave me alone.', 'Go ahead.'])); }
+  }
+  if (k === 'cup') { C.samples[p.id] = C.samples[p.id] || {}; C.samples[p.id].dna = C.samples[p.id].prints = 'their discarded coffee cup'; say('(You wait till they look away and bag the cup. Discarded property: fair game.)'); }
+  if (k === 'confront') {
+    const f = C.facts[arg]; me(`Confront: “${f.text}”`);
+    C.confronted[p.id + arg] = true;
+    if (p.kind === 'killer' && f.about === p.id && ['motive', 'opp', 'proof'].includes(f.kind)) {
+      C.pressure[p.id] = (C.pressure[p.id] || 0) + f.s;
+      const pr = C.pressure[p.id];
+      say(pr >= 6 ? pick(['(Hands shaking.) I… I need a minute.', '(Long silence. Their eyes are wet.) You don’t know what it was like.', `(Staring at the table.) ${vF()} was going to take everything.`]) : pr >= 4 ? pick(['(Jaw tight.) That proves nothing.', '(Reaches for water, misses the cup.) Where did you get that?', 'I think I want to stop now.']) : pick(['So?', 'That was a long time ago.', 'People say all kinds of things.']));
+    } else if (p.kind === 'visitor' && f.about === p.id) {
+      say(`(Deflates.) All right. I went round at six, to ${C.vis[0]}. We argued. I lied because I knew how it’d look. But I was at ${C.vis[1]}.`);
+      fact('alibi-' + p.id, p.id, 'alibi', 0, `${p.name} admits visiting ${vF()} at 6pm (to ${C.vis[0]}), but from 7pm was at ${C.vis[1]}. Checked: true.`, 'interview');
+    } else if (p.kind === 'liar' && f.about === p.id) {
+      say(`(Looks at the door.) I wasn’t home. I ${C.sec[0]}. I’ve never told anyone.`);
+      fact('alibi-' + p.id, p.id, 'alibi', 0, `${p.name} ${C.sec[0]}. ${C.sec[1]}`, 'interview');
+    } else if (p.kind === 'worker' && f.about === p.id) {
+      say(`Look it up. I was on the line at the cannery all night.`);
+      fact('alibi-' + p.id, p.id, 'alibi', 0, `${p.name} was on the cannery night shift, 6pm to 6am; the time cards confirm it.`, 'interview');
+    } else say(pick(['What’s that got to do with me?', 'I don’t see what you’re getting at.', 'Is that supposed to mean something?']));
+  }
+  if (k === 'press') {
+    if (p.kind === 'killer' && (C.pressure[p.id] || 0) >= 6) {
+      const why = { insurance:'the money. The policy. I was drowning', loan:`the money. ${vF()} was taking me to court, I’d have lost everything`, will:'the house. I told myself it was mine anyway', affair:`I found out about the other one. I only went to talk`, fired:`what ${vF()} did to me. Everyone knew. Everyone`, blackmail:`${vF()} had been bleeding me for years. I just wanted it to stop` }[p.motive];
+      say(`(A long breath.) It was ${why}. I didn’t plan it… I just did it. I’ve thought about it every day since.`);
+      log(`💬 ${p.name} confessed.`); save(); end(true, `${p.name} confessed on tape, with a lawyer present. ${vN()}’s killer, after ${C.now - C.year} years.`, 'confession'); return;
+    }
+    if (p.kind === 'killer') { C.lawyered[p.id] = true; say('I’m done talking. Talk to my lawyer.'); log(`⚖️ ${p.name} lawyered up. No more interviews.`); C.visit.left = 0; }
+    else say(pick(['Confess to what? I didn’t do it.', 'You’ve got the wrong person. I’m telling you.', '(Laughs, not kindly.) Is this how you people work?']));
+  }
+  save();
+}
+// ---------- the DA ----------
+function pitch(pid, ids) {
+  const p = P(pid); if (!spend(1)) return null;
+  const fs = ids.map(i => C.facts[i]).filter(f => f && f.about === pid);
+  const sum = k => fs.filter(f => f.kind === k).reduce((a, f) => a + f.s, 0), M = sum('motive'), O = sum('opp'), Pf = sum('proof');
+  const alibi = Object.values(C.facts).some(f => f.about === pid && f.kind === 'alibi');
+  let ok = false, say;
+  if (!p.alive) say = `${p.name} is dead. I can’t charge a dead ${p.f ? 'woman' : 'man'}.`;
+  else if (alibi) say = `Their alibi checks out. It’s in your own notebook. Any defence lawyer will wave it at the jury.`;
+  else if (!M) say = `Why? You’ve given me nothing on motive. Juries want a why.`;
+  else if (O < 2) say = `You haven’t put ${p.name} there. ${O ? 'One shaky point on timing isn’t enough.' : 'Where were they? Break the alibi, place them at the scene.'}`;
+  else if (Pf < 2) say = `It’s all circumstantial. I need something physical or an eyewitness: DNA, a print, a handwriting match, an ID.`;
+  else if (M + O + Pf < 6) say = `It’s close, but thin. Give me more of what you’ve got.`;
+  else { ok = true; say = `That’s a case. Motive, opportunity, and physical proof. I’ll take it to the grand jury.`; }
+  C.pitches.push({ day:C.day, who:pid, ok, say });
+  log(`⚖️ Pitched ${p.name} to the DA: ${ok ? 'ACCEPTED' : 'declined'}.`);
+  if (ok) {
+    if (p.kind === 'killer') end(true, `${p.name} is charged with the murder of ${vN()}. The jury convicts after two days. ${vF()}’s family are in the front row.`, 'trial');
+    else { const K = byKind('killer'); end(false, `${p.name} goes to trial. The defence produces an alibi you missed: ${Object.values(C.facts).find(f => f.about === pid && f.kind === 'alibi')?.text || ({ visitor:`${p.name} ${'was at ' + C.vis[1]}`, liar:`${p.name} ${C.sec[0]}. ${C.sec[1]}`, worker:`${p.name} was on the night shift all night` })[p.kind]}. Acquitted. The real killer, ${K.name}, is still out there, ${K.now} years old.`, 'wrong'); }
+  }
+  save(); return { ok, say };
+}
+function end(win, text, how) {
+  if (C.over) return;
+  const used = Math.min(C.day, C.maxDays), K = byKind('killer');
+  C.over = { win, text, how, used, reveal:`${K.name}, ${vF()}’s ${K.role}. Motive: ${MOTIVES[K.motive].t(K.name, vF())} ${Them(K)} left ${C.bar} before ten and drove to ${vF()}’s in ${their(K)} ${K.car.join(' ')}.` };
+  const st = stats(); st.played++; if (win) { st.solved++; if (how === 'confession') st.conf++; } save(); saveStats(st);
+}
+const SK = 'pixelmosher.detective.stats';
+const stats = () => { try { return Object.assign({ played:0, solved:0, conf:0 }, JSON.parse(localStorage.getItem(SK) || '{}')); } catch (e) { return { played:0, solved:0, conf:0 }; } };
+const saveStats = s => { try { localStorage.setItem(SK, JSON.stringify(s)); } catch (e) {} };
+// ---------- UI ----------
+let tab = 'file', who = null, daSel = null, daPick = new Set(), confronting = false, lastDA = null;
+const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k.startsWith('on')) e[k] = v; else if (k === 'cls') e.className = v; else if (v != null && v !== false) e.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c != null && c !== false) e.append(c); return e; };
+const btn = (t, fn, cls = '', dis = false) => { const b = h('button', { cls, onclick:fn }, t); b.disabled = dis; return b; };
+const msg = t => { q('dtmsg').textContent = t || ''; };
+function newCase() { C = gen((Date.now() ^ (Math.random() * 1e9)) | 0); C.log.push(`Day 1: The box from ${C.year} lands on your desk.`); tab = 'file'; who = null; daSel = null; daPick = new Set(); lastDA = null; save(); draw(); }
+function draw() {
+  q('dtcase').textContent = `Case ${C.year}-${String(Math.abs(C.seed) % 9000 + 1000)}`;
+  q('dtday').textContent = C.over ? (C.over.win ? 'SOLVED' : 'CLOSED') : `Day ${Math.min(C.day, C.maxDays)} of ${C.maxDays}`;
+  for (const b of q('dttabs').children) b.classList.toggle('on', b.dataset.t === tab);
+  const body = q('dtbody'); body.innerHTML = '';
+  if (C.over && tab !== 'notes') return drawOver(body);
+  ({ file:drawFile, box:drawBox, people:() => who ? drawTalk(body) : drawPeople(body), notes:drawNotes, da:drawDA })[tab](body);
+}
+const card = (...k) => h('div', { cls:'dtc' }, ...k);
+function drawOver(b) {
+  const o = C.over, st = stats();
+  b.append(h('div', { cls:'dtstamp ' + (o.win ? 'win' : 'lose') }, o.win ? (o.how === 'confession' ? 'CONFESSION' : 'CHARGED') : o.how === 'wrong' ? 'ACQUITTED' : 'COLD'),
+    card(h('p', {}, o.text), h('p', { cls:'dim' }, `Days used: ${o.used} of ${C.maxDays}.`)),
+    card(h('b', {}, 'What really happened'), h('p', {}, o.reveal)),
+    h('p', { cls:'dim' }, `Your record: ${st.solved} solved of ${st.played}${st.conf ? ` · ${st.conf} confession${st.conf > 1 ? 's' : ''}` : ''}.`),
+    h('div', { cls:'row' }, btn('📦 Next cold case', newCase, 'dtgo'), btn('📓 Notebook', () => { tab = 'notes'; draw(); })));
+}
+function drawFile(b) {
+  const alive = C.people.filter(p => p.alive).length;
+  b.append(card(h('div', { cls:'dtstamp small' }, 'UNSOLVED'),
+    h('p', {}, `${C.v.name}, ${C.v.age}, ${C.v.job}. Found dead in ${C.scene[0]} in ${pick2(['March', 'October', 'July', 'January', 'November'])} ${C.year}: ${CAUSES[C.cause].how}.`),
+    h('p', {}, `The case went cold. It’s been ${C.now - C.year} years. ${alive} of the ${C.people.length} people in the file are still alive.`)),
+    card(h('b', {}, 'Your job'), h('p', {}, `You have ${C.maxDays} days. Open the evidence box, send things to the lab, and re-interview anyone still alive. Then either get a confession, or take the DA a case with a motive, opportunity (put them there, break their alibi) and proof (DNA, prints, handwriting, an eyewitness).`),
+      h('p', { cls:'dim' }, 'Examining evidence is free. Lab tests take days. Each interview visit takes a day and gives you four questions. Comparing samples takes 2 days. Each pitch to the DA takes a day. Careful: some people lie for reasons that have nothing to do with murder, and pressing the killer for a confession too early makes them lawyer up.')),
+    card(h('b', {}, 'Recent'), ...C.log.slice(-5).reverse().map(t => h('p', { cls:'dim' }, t))),
+    h('div', { cls:'row' }, btn('📦 Open the box', () => { tab = 'box'; draw(); }, 'dtgo'), btn('🗂 New case', () => { if (confirm('Abandon this case and start another?')) { end(false, 'You asked to be taken off the case.', 'quit'); newCase(); } })));
+}
+const pick2 = a => a[Math.abs(C.seed) % a.length];
+function drawBox(b) {
+  for (const it of items()) {
+    const seen = C.seen.includes(it.id), res = h('div', {});
+    if (seen) for (const f of Object.values(C.facts).filter(f => f.src === srcOf(it.id))) res.append(h('p', { cls:'dtf ' + f.kind }, f.text));
+    const tests = (it.tests || []).map(([t, name, d]) => C.tests[it.id + ':' + t] ? h('span', { cls:'dtdone' }, `✓ ${name}`) : btn(`🔬 ${name} · ${d} days`, () => { runTest(it.id, t, d); save(); draw(); }, '', !!C.over));
+    b.append(card(h('b', {}, it.name), h('p', { cls:'dim' }, it.desc), res, h('div', { cls:'row l' }, seen ? null : btn('🔍 Examine', () => { const l = examine(it.id); if (l.length) msg(l.join(' ')); save(); draw(); }), ...tests)));
+  }
+  // the lab bench
+  const samp = Object.entries(C.samples).map(([pid, s]) => h('p', { cls:'dim' }, `${P(pid).name}: ${Object.entries(s).map(([k, v]) => `${{ dna:'DNA', prints:'prints', hand:'handwriting' }[k]} (${v})`).join(', ')}`));
+  b.append(card(h('b', {}, '🔬 Lab bench'),
+    h('p', { cls:'dim' }, C.profiles.length ? 'Profiles from the evidence: ' + C.profiles.map(p => `${p.label} (${{ dna:'DNA', prints:'print', hand:'handwriting' }[p.kind]}${p.partial ? ', partial' : ''})`).join(', ') : 'No profiles yet: run tests on the evidence.'),
+    ...(samp.length ? samp : [h('p', { cls:'dim' }, 'No samples from people yet: ask for them in interviews, or find signatures in the records.')]),
+    h('div', { cls:'row l' }, btn('⚖︎ Compare everything new · 2 days', () => { compare(); save(); draw(); }))));
+}
+const srcOf = id => ({ notes:'case file', photos:'photos', letter:'letter', money:'financial records', phone:'phone records', dna:'lab', weapon:'lab', butt:'lab' })[id] || '-';
+function drawPeople(b) {
+  b.append(h('p', { cls:'dim' }, 'Tap someone to visit them (1 day, four questions).'));
+  for (const p of C.people) {
+    const s = p.kind === 'witness' ? 'witness' : p.kind === 'alibi' ? 'alibi witness' : 'person of interest';
+    const alibi = Object.values(C.facts).some(f => f.about === p.id && f.kind === 'alibi');
+    b.append(h('div', { cls:'dtc dtp' + (p.alive ? '' : ' dead'), onclick:() => { if (!p.alive) { msg(`${p.name} died before you got the case.`); return; } if (C.lawyered[p.id]) { msg(`${p.name} has a lawyer now and won’t talk.`); return; } visit(p); } },
+      h('b', {}, p.name), h('span', {}, `${c1(p.role)} · ${s}`), h('i', {}, p.alive ? (C.lawyered[p.id] ? 'lawyered up' : `now ${p.now}`) : '✝ deceased'), alibi ? h('em', {}, 'alibi confirmed') : null));
+  }
+}
+function visit(p) {
+  if (C.visit && C.visit.who === p.id && C.visit.left > 0) { who = p.id; draw(); return; }
+  if (!spend(1)) { draw(); return; }
+  C.visit = { who:p.id, left:4, lines:[['n', `${pick([`${p.name} lets you in. The house smells of coffee and old carpet.`, `You find ${p.name} in the garden. ${Them(p)} knows why you’re here before you say.`, `${p.name} meets you at a diner. ${Them(p)} sits facing the door.`, `${p.name} opens the door on the chain, then takes it off.`])}`]] };
+  log(`Visited ${p.name}.`); who = p.id; confronting = false; save(); draw();
+}
+function drawTalk(b) {
+  const p = P(who), v = C.visit;
+  b.append(h('div', { cls:'dtnav' }, btn('‹ People', () => { who = null; draw(); }), h('span', {}, `${p.name} · ${v.left} question${v.left === 1 ? '' : 's'} left`)));
+  const tr = h('div', { cls:'dttr' }); for (const [w, t] of v.lines) tr.append(h('p', { cls:w }, t)); b.append(tr);
+  if (C.over) return;
+  if (v.left <= 0 || C.lawyered[p.id]) { b.append(h('div', { cls:'row' }, btn('Leave', () => { who = null; draw(); }, 'dtgo'))); return; }
+  if (confronting) {
+    const fs = Object.values(C.facts).filter(f => f.kind !== 'info' && f.kind !== 'alibi' || f.about === p.id).filter(f => !C.confronted[p.id + f.id]);
+    b.append(h('p', { cls:'dim' }, 'Put which fact to them?'), ...fs.map(f => h('button', { cls:'dtfact ' + f.kind, onclick:() => { confronting = false; ask(p, 'confront', f.id); draw(); } }, h('small', {}, KIND[f.kind]), ' ', f.text)), h('div', { cls:'row' }, btn('Never mind', () => { confronting = false; draw(); })));
+    if (!fs.length) b.append(h('p', { cls:'dim' }, 'You have nothing to confront them with yet.'));
+  } else b.append(h('div', { cls:'dtqs' }, questions(p).map(([k, t]) => btn(t, () => { if (k === 'confront') { confronting = true; draw(); return; } if (k === 'press' && !confirm('Press for a confession? If they’re guilty and not ready to break, they’ll lawyer up and you won’t get another interview.')) return; ask(p, k); draw(); requestAnimationFrame(() => { const t = q('dtbody').querySelector('.dttr'); if (t) t.scrollIntoView({ block:'end' }); }); }, k === 'press' ? 'warn' : ''))), h('div', { cls:'row' }, btn('End visit', () => { C.visit.left = 0; who = null; save(); draw(); })));
+}
+function drawNotes(b) {
+  const groups = [[null, 'The case'], ...C.people.map(p => [p.id, p.name])];
+  let any = false;
+  for (const [id, name] of groups) {
+    const fs = C.order.map(i => C.facts[i]).filter(f => f.about === id); if (!fs.length) continue; any = true;
+    b.append(card(h('b', {}, name + (id && !P(id).alive ? ' ✝' : '')), ...fs.map(f => h('p', { cls:'dtf ' + f.kind }, h('small', {}, KIND[f.kind] + (f.s ? ' ' + '●'.repeat(f.s) : '')), ' ', f.text))));
+  }
+  if (!any) b.append(h('p', { cls:'dim' }, 'Nothing yet. Start with the case file in the evidence box.'));
+  if (C.log.length) b.append(card(h('b', {}, 'Log'), ...C.log.slice().reverse().map(t => h('p', { cls:'dim' }, t))));
+}
+function drawDA(b) {
+  const sus = C.people.filter(p => ['killer', 'visitor', 'liar', 'worker'].includes(p.kind));
+  b.append(card(h('b', {}, 'District Attorney Harriet Okonjo'), h('p', { cls:'dim' }, '“Bring me a name, a motive, proof they were there, and something physical or an eyewitness. Don’t bring me a feeling. And if their alibi holds, don’t bring them at all.”')));
+  const sel = h('select', {}, h('option', { value:'' }, 'Charge who?'), ...sus.map(p => h('option', { value:p.id, selected:p.id === daSel }, p.name)));
+  sel.onchange = () => { daSel = sel.value || null; daPick = new Set(); lastDA = null; draw(); };
+  b.append(sel);
+  if (daSel) {
+    const fs = C.order.map(i => C.facts[i]).filter(f => f.about === daSel && ['motive', 'opp', 'proof', 'alibi'].includes(f.kind));
+    if (!fs.length) b.append(h('p', { cls:'dim' }, 'You have nothing on them yet.'));
+    for (const f of fs) {
+      if (f.kind === 'alibi') { b.append(h('p', { cls:'dtf alibi' }, h('small', {}, 'ALIBI CONFIRMED'), ' ', f.text)); continue; }
+      const on = daPick.has(f.id);
+      b.append(h('button', { cls:'dtfact ' + f.kind + (on ? ' on' : ''), onclick:() => { on ? daPick.delete(f.id) : daPick.add(f.id); draw(); } }, h('small', {}, (on ? '☑ ' : '☐ ') + KIND[f.kind] + ' ' + '●'.repeat(f.s)), ' ', f.text));
+    }
+    b.append(h('div', { cls:'row' }, btn(`⚖️ Make the case · 1 day`, () => { if (!daPick.size) { msg('Tick the facts you want to present.'); return; } lastDA = pitch(daSel, [...daPick]); draw(); }, 'dtgo', !daPick.size)));
+  }
+  if (lastDA && !C.over) b.append(card(h('b', {}, lastDA.ok ? 'Accepted' : 'Declined'), h('p', {}, `“${lastDA.say}”`)));
+  if (C.pitches.length) b.append(h('p', { cls:'dim' }, `Pitches so far: ${C.pitches.length}. Each costs a day.`));
+}
+// ---------- wiring ----------
+q('dtgo').onclick = () => { stopCams(); mode = null; document.querySelectorAll('.screen').forEach(s => s.classList.add('hide')); q('det').classList.remove('hide'); if (!C) newCase(); else draw(); msg(''); };
+q('dtmenu').onclick = () => { save(); q('det').classList.add('hide'); q('start').classList.remove('hide'); };
+for (const b of q('dttabs').children) b.onclick = () => { tab = b.dataset.t; if (tab !== 'people') who = null; msg(''); draw(); q('dtbody').scrollTop = 0; };
+window.__det = { get C() { return C; }, gen, newCase, examine, runTest, compare, ask, pitch, P, byKind, draw };
 })();
 
 // ---------- video stacker ----------
